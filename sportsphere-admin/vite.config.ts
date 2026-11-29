@@ -254,6 +254,20 @@ function sharedSyncPlugin(): Plugin {
                   createdAt: new Date().toISOString(),
                 };
                 db.scholarships.unshift(newScholarship);
+
+                // Automatically notify all athletes & coaches about the new grant opportunity
+                if (!Array.isArray(db.notifications)) db.notifications = [];
+                db.notifications.unshift({
+                  id: `notif_sch_${Date.now()}`,
+                  title: `New Grant Live: ${newScholarship.title}`,
+                  message: `${newScholarship.provider} has opened applications for "${newScholarship.title}" (${newScholarship.grant}). Review criteria and apply now!`,
+                  target: 'all',
+                  priority: 'high',
+                  sentAt: new Date().toISOString(),
+                  sentBy: 'Platform Governance Admin',
+                  readCount: 0,
+                });
+
                 writeDb(db);
                 res.end(JSON.stringify({ success: true, scholarship: newScholarship }));
                 return;
@@ -292,6 +306,24 @@ function sharedSyncPlugin(): Plugin {
                   app.status = status;
                   app.reviewedAt = new Date().toISOString();
                   if (notes) app.reviewNotes = notes;
+
+                  // Automatically notify the candidate athlete about their award or update
+                  if (!Array.isArray(db.notifications)) db.notifications = [];
+                  db.notifications.unshift({
+                    id: `notif_review_${Date.now()}`,
+                    title: status === 'approved'
+                      ? `🏆 Scholarship Awarded: ${app.scholarshipTitle}`
+                      : `⚠️ Scholarship Application Update: ${app.scholarshipTitle}`,
+                    message: status === 'approved'
+                      ? `Congratulations ${app.applicantName}! Your application for "${app.scholarshipTitle}" has been approved by the Admin Governance Board. ${notes || ''}`
+                      : `Your application for "${app.scholarshipTitle}" was reviewed. Note: ${notes || 'Criteria requirements not satisfied.'}`,
+                    target: 'athletes',
+                    recipientEmail: app.applicantEmail,
+                    priority: 'high',
+                    sentAt: new Date().toISOString(),
+                    sentBy: 'Platform Governance Admin',
+                    readCount: 0,
+                  });
                 }
                 writeDb(db);
                 res.end(JSON.stringify({ success: true, application: app }));
@@ -395,6 +427,20 @@ function sharedSyncPlugin(): Plugin {
                   createdAt: new Date().toISOString(),
                 };
                 db.scholarships.unshift(newScholarship);
+
+                // Automatically notify all athletes & coaches about the new grant opportunity
+                if (!Array.isArray(db.notifications)) db.notifications = [];
+                db.notifications.unshift({
+                  id: `notif_sch_${Date.now()}`,
+                  title: `New Grant Live: ${newScholarship.title}`,
+                  message: `${newScholarship.provider} has opened applications for "${newScholarship.title}" (${newScholarship.grant}). Review criteria and apply now!`,
+                  target: 'all',
+                  priority: 'high',
+                  sentAt: new Date().toISOString(),
+                  sentBy: 'Platform Governance Admin',
+                  readCount: 0,
+                });
+
                 writeDb(db);
                 res.end(JSON.stringify({ success: true, scholarship: newScholarship }));
                 return;
@@ -433,6 +479,24 @@ function sharedSyncPlugin(): Plugin {
                   app.status = status;
                   app.reviewedAt = new Date().toISOString();
                   if (notes) app.reviewNotes = notes;
+
+                  // Automatically notify the candidate athlete about their award or update
+                  if (!Array.isArray(db.notifications)) db.notifications = [];
+                  db.notifications.unshift({
+                    id: `notif_review_${Date.now()}`,
+                    title: status === 'approved'
+                      ? `🏆 Scholarship Awarded: ${app.scholarshipTitle}`
+                      : `⚠️ Scholarship Application Update: ${app.scholarshipTitle}`,
+                    message: status === 'approved'
+                      ? `Congratulations ${app.applicantName}! Your application for "${app.scholarshipTitle}" has been approved by the Admin Governance Board. ${notes || ''}`
+                      : `Your application for "${app.scholarshipTitle}" was reviewed. Note: ${notes || 'Criteria requirements not satisfied.'}`,
+                    target: 'athletes',
+                    recipientEmail: app.applicantEmail,
+                    priority: 'high',
+                    sentAt: new Date().toISOString(),
+                    sentBy: 'Platform Governance Admin',
+                    readCount: 0,
+                  });
                 }
                 writeDb(db);
                 res.end(JSON.stringify({ success: true, application: app }));

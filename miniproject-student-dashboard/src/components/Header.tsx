@@ -83,7 +83,7 @@ export const Header: React.FC<HeaderProps> = ({
     };
   }, [showToast]);
 
-  // Live Sync with Platform Admin Announcements
+  // Live Sync with Platform Admin Announcements & Scholarship Directives
   useEffect(() => {
     const fetchAdminBroadcasts = async () => {
       try {
@@ -91,19 +91,31 @@ export const Header: React.FC<HeaderProps> = ({
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data.notifications) && data.notifications.length > 0) {
-            const mapped = data.notifications.map((n: any) => ({
+            const relevantNotifs = data.notifications.filter((n: any) => {
+              if (n.recipientEmail && student.email) {
+                return n.recipientEmail.toLowerCase() === student.email.toLowerCase();
+              }
+              return true;
+            });
+
+            const mapped = relevantNotifs.map((n: any) => ({
               id: n.id,
-              title: `[ADMIN] ${n.title}`,
+              title: n.title.startsWith('[') || n.title.startsWith('🏆') ? n.title : `[ADMIN] ${n.title}`,
               desc: n.message,
-              time: 'Live Broadcast',
-              type: 'campaign',
+              time: 'Just now',
+              type: n.title.includes('Awarded') ? 'military_tech' : 'campaign',
               unread: true,
             }));
+
             setNotifications((prev) => {
               const existingIds = new Set(prev.map((p) => p.id));
               const fresh = mapped.filter((m: any) => !existingIds.has(m.id));
               if (fresh.length > 0) {
                 setUnreadCount((c) => c + fresh.length);
+                const awardNotif = fresh.find((f: any) => f.title.includes('Awarded'));
+                if (awardNotif) {
+                  showToast(`🎉 ${awardNotif.title}! Check your Scholarships section.`);
+                }
                 return [...fresh, ...prev];
               }
               return prev;
@@ -115,9 +127,9 @@ export const Header: React.FC<HeaderProps> = ({
       }
     };
     fetchAdminBroadcasts();
-    const timer = setInterval(fetchAdminBroadcasts, 10000);
+    const timer = setInterval(fetchAdminBroadcasts, 8000);
     return () => clearInterval(timer);
-  }, []);
+  }, [student.email, showToast]);
 
   const handleRoleSwitch = (role: UserRole) => {
     setCurrentRole(role);

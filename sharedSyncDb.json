@@ -454,6 +454,27 @@
   ],
   "notifications": [
     {
+      "id": "notif_review_1795964990458",
+      "title": "🏆 Scholarship Awarded: Adani Sportsline Emerging Sprinter Fellowship 2026",
+      "message": "Congratulations Rohit Sharma! Your application for \"Adani Sportsline Emerging Sprinter Fellowship 2026\" has been approved by the Admin Governance Board. Approved by SAI Screening Committee. First tranche ₹1,00,000 sanctioned.",
+      "target": "athletes",
+      "recipientEmail": "rohit.sharma@iitd.ac.in",
+      "priority": "high",
+      "sentAt": "2026-11-29T15:09:50.458Z",
+      "sentBy": "Platform Governance Admin",
+      "readCount": 0
+    },
+    {
+      "id": "notif_sch_1795964990413",
+      "title": "New Grant Live: Adani Sportsline Emerging Sprinter Fellowship 2026",
+      "message": "Adani Sportsline has opened applications for \"Adani Sportsline Emerging Sprinter Fellowship 2026\" (₹2,00,000 / Year + High-Performance Kit). Review criteria and apply now!",
+      "target": "all",
+      "priority": "high",
+      "sentAt": "2026-11-29T15:09:50.413Z",
+      "sentBy": "Platform Governance Admin",
+      "readCount": 0
+    },
+    {
       "id": "notif_1795962265715",
       "title": "Inter-Collegiate Athletics Championship 2026 Directives",
       "message": "Official event guidelines and rulebooks have been published across all circuits.",
@@ -484,6 +505,19 @@
     }
   ],
   "scholarships": [
+    {
+      "id": "sch_1795964990413",
+      "title": "Adani Sportsline Emerging Sprinter Fellowship 2026",
+      "provider": "Adani Sportsline",
+      "sport": "Track & Field",
+      "grant": "₹2,00,000 / Year + High-Performance Kit",
+      "eligibility": "State Meet Podium Finishers in 100m, 200m or 400m",
+      "deadline": "March 15, 2027",
+      "slots": "20 Athletes",
+      "status": "Open",
+      "description": "Elite junior sprint development aid.",
+      "createdAt": "2026-11-29T15:09:50.413Z"
+    },
     {
       "id": "sch_1795964254868",
       "title": "Tata Trust Olympic Athletics Grant 2026",
@@ -538,6 +572,23 @@
     }
   ],
   "scholarshipApplications": [
+    {
+      "id": "sch_app_1795964990444",
+      "scholarshipId": "sch_1795964990413",
+      "scholarshipTitle": "Adani Sportsline Emerging Sprinter Fellowship 2026",
+      "applicantUid": "usr_rohit_01",
+      "applicantName": "Rohit Sharma",
+      "applicantEmail": "rohit.sharma@iitd.ac.in",
+      "applicantCollege": "IIT Delhi",
+      "sport": "Track & Field",
+      "achievements": "Gold in Inter-IIT Athletics 100m",
+      "metricRecord": "100m: 10.72s PB",
+      "documentUrl": "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80",
+      "status": "approved",
+      "submittedAt": "2026-11-29T15:09:50.444Z",
+      "reviewedAt": "2026-11-29T15:09:50.458Z",
+      "reviewNotes": "Approved by SAI Screening Committee. First tranche ₹1,00,000 sanctioned."
+    },
     {
       "id": "sch_app_1795964254882",
       "scholarshipId": "sch_1795964254868",
