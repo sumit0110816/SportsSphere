@@ -482,5 +482,95 @@
       "sentAt": "2026-11-29T14:17:13.558Z",
       "sentBy": "Platform Governance Admin"
     }
+  ],
+  "scholarships": [
+    {
+      "id": "sch_1795964254868",
+      "title": "Tata Trust Olympic Athletics Grant 2026",
+      "provider": "Tata Trust Sports Division",
+      "sport": "Track & Field",
+      "grant": "₹3,00,000 / Year + European Training Excursion",
+      "eligibility": "All-India Inter-University Gold/Silver in Sprinting or Jumps",
+      "deadline": "Feb 28, 2027",
+      "slots": "15 Elite Athletes",
+      "status": "Open",
+      "description": "High-performance scholarship for Olympic development circuit.",
+      "createdAt": "2026-11-29T14:57:34.868Z"
+    },
+    {
+      "id": "sch_khelo_india_2026",
+      "title": "Khelo India University Podium Grant 2026",
+      "provider": "Sports Authority of India (SAI)",
+      "sport": "All Sports",
+      "grant": "₹2,50,000 / Year + Equipment Allowance",
+      "eligibility": "All-India Inter-University Top 8 finisher or State Gold Medalist",
+      "deadline": "Dec 31, 2026",
+      "slots": "50 Seats Nationwide",
+      "status": "Open",
+      "createdAt": "2026-10-15T10:00:00Z",
+      "description": "National excellence fellowship supporting varsity student-athletes representing recognized AIU collegiate teams."
+    },
+    {
+      "id": "sch_reliance_olympic_2026",
+      "title": "Reliance Foundation Youth Sports (RFYS) Incubator",
+      "provider": "Reliance Foundation",
+      "sport": "Athletics & Track",
+      "grant": "₹1,80,000 / Year + High-Performance Training Camp",
+      "eligibility": "U-21 Athletes with AFI/World Athletics verified trial times",
+      "deadline": "Jan 15, 2027",
+      "slots": "25 Athletes",
+      "status": "Open",
+      "createdAt": "2026-11-01T09:30:00Z",
+      "description": "Full-ride sports grant including biomechanics assessment and expert nutrition stipends."
+    },
+    {
+      "id": "sch_karnataka_state_2026",
+      "title": "Karnataka State Youth Sports Excellence Aid",
+      "provider": "DYES Karnataka",
+      "sport": "Football & Badminton",
+      "grant": "₹1,00,000 One-time Grant + Varsity Fee Waiver",
+      "eligibility": "Karnataka Domicile Varsity Students participating in Zonal Tournaments",
+      "deadline": "Jan 30, 2027",
+      "slots": "100 Recipients",
+      "status": "Open",
+      "createdAt": "2026-11-10T14:00:00Z",
+      "description": "State department grant aimed at grassroots university players transitioning into professional state leagues."
+    }
+  ],
+  "scholarshipApplications": [
+    {
+      "id": "sch_app_1795964254882",
+      "scholarshipId": "sch_1795964254868",
+      "scholarshipTitle": "Tata Trust Olympic Athletics Grant 2026",
+      "applicantUid": "usr_alex_01",
+      "applicantName": "Alex Striker",
+      "applicantEmail": "alex.striker@sportsphere.edu",
+      "applicantCollege": "Delhi University",
+      "sport": "Track & Field",
+      "achievements": "Gold Medal in State 100m Championship (10.68s), Silver in North Zone AIU",
+      "metricRecord": "100m: 10.68s PB (Laser Gate timing)",
+      "documentUrl": "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80",
+      "status": "approved",
+      "submittedAt": "2026-11-29T14:57:34.882Z",
+      "reviewedAt": "2026-11-29T14:57:34.891Z",
+      "reviewNotes": "State 10.68s laser timing authenticated with AFI officials. Approved for ₹3,00,000 disbursement."
+    },
+    {
+      "id": "sch_app_001",
+      "scholarshipId": "sch_khelo_india_2026",
+      "scholarshipTitle": "Khelo India University Podium Grant 2026",
+      "applicantUid": "usr_004",
+      "applicantName": "Priya Nair",
+      "applicantEmail": "priya.nair@annauniv.edu",
+      "applicantCollege": "Anna University",
+      "sport": "Track & Field",
+      "achievements": "National 400m Hurdles Silver Medalist (58.4s), South Zone AIU Champion",
+      "metricRecord": "400m Hurdles: 58.42s PB (Laser Gate)",
+      "documentUrl": "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80",
+      "status": "approved",
+      "submittedAt": "2026-11-15T11:20:00Z",
+      "reviewedAt": "2026-11-18T16:00:00Z",
+      "reviewNotes": "Verified AFI South Zone Certificate. Disbursed First Tranche (₹1,25,000)."
+    }
   ]
 }

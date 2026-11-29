@@ -6,6 +6,7 @@ export type AdminSection =
   | 'coach-verification'
   | 'organizer-verification'
   | 'events'
+  | 'scholarships'
   | 'moderation'
   | 'performance'
   | 'reports'
@@ -222,4 +223,36 @@ export interface PlatformStats {
   totalRevenue: number;
   totalHighlights: number;
   reportedContentCount: number;
+}
+
+export interface ScholarshipGrant {
+  id: string;
+  title: string;
+  provider: string;
+  sport: string;
+  grant: string;
+  eligibility: string;
+  deadline: string;
+  slots: string;
+  status: 'Open' | 'Closed' | 'Draft';
+  description?: string;
+  createdAt: string;
+}
+
+export interface ScholarshipApplication {
+  id: string;
+  scholarshipId: string;
+  scholarshipTitle: string;
+  applicantUid: string;
+  applicantName: string;
+  applicantEmail: string;
+  applicantCollege: string;
+  sport: string;
+  achievements: string;
+  metricRecord: string;
+  documentUrl?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  submittedAt: string;
+  reviewedAt?: string | null;
+  reviewNotes?: string;
 }

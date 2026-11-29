@@ -17,6 +17,7 @@ import {
   ChevronRight,
   Shield,
   ExternalLink,
+  Award,
 } from 'lucide-react';
 import type { AdminSection } from '../../types/admin';
 
@@ -69,6 +70,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       icon: Building2,
       badge: pendingBadges.organizers,
       badgeColor: '#3B82F6',
+      category: 'GOVERNANCE',
+    },
+    {
+      id: 'scholarships',
+      label: 'Scholarships & Grants',
+      icon: Award,
       category: 'GOVERNANCE',
     },
     {

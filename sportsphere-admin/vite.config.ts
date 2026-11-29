@@ -74,6 +74,26 @@ function sharedSyncPlugin(): Plugin {
           return;
         }
 
+        if (req.url?.startsWith('/api/sync/scholarships') && req.method === 'GET') {
+          const db = readDb();
+          const scholarships = Array.isArray(db.scholarships) ? db.scholarships : [];
+          res.end(JSON.stringify({ scholarships }));
+          return;
+        }
+
+        if (req.url?.startsWith('/api/sync/scholarship-applications') && req.method === 'GET') {
+          const db = readDb();
+          const allApps = Array.isArray(db.scholarshipApplications) ? db.scholarshipApplications : [];
+          const urlObj = new URL(req.url, 'http://localhost');
+          const email = urlObj.searchParams.get('applicantEmail')?.toLowerCase();
+          const uid = urlObj.searchParams.get('applicantUid');
+          const applications = email
+            ? allApps.filter((a: any) => a.applicantEmail?.toLowerCase() === email || a.applicantUid === uid)
+            : allApps;
+          res.end(JSON.stringify({ applications }));
+          return;
+        }
+
         if (req.method === 'POST') {
           let body = '';
           req.on('data', (chunk) => {
@@ -218,6 +238,66 @@ function sharedSyncPlugin(): Plugin {
                 return;
               }
 
+              if (req.url === '/api/sync/create-scholarship') {
+                if (!Array.isArray(db.scholarships)) db.scholarships = [];
+                const newScholarship = {
+                  id: payload.id || `sch_${Date.now()}`,
+                  title: payload.title,
+                  provider: payload.provider || 'State Athletics Board',
+                  sport: payload.sport || 'All Sports',
+                  grant: payload.grant,
+                  eligibility: payload.eligibility,
+                  deadline: payload.deadline || 'Dec 31, 2026',
+                  slots: payload.slots || '20 Slots',
+                  status: payload.status || 'Open',
+                  description: payload.description || '',
+                  createdAt: new Date().toISOString(),
+                };
+                db.scholarships.unshift(newScholarship);
+                writeDb(db);
+                res.end(JSON.stringify({ success: true, scholarship: newScholarship }));
+                return;
+              }
+
+              if (req.url === '/api/sync/apply-scholarship') {
+                if (!Array.isArray(db.scholarshipApplications)) db.scholarshipApplications = [];
+                const newApplication = {
+                  id: payload.id || `sch_app_${Date.now()}`,
+                  scholarshipId: payload.scholarshipId,
+                  scholarshipTitle: payload.scholarshipTitle,
+                  applicantUid: payload.applicantUid || `usr_${Date.now()}`,
+                  applicantName: payload.applicantName,
+                  applicantEmail: payload.applicantEmail,
+                  applicantCollege: payload.applicantCollege,
+                  sport: payload.sport,
+                  achievements: payload.achievements,
+                  metricRecord: payload.metricRecord,
+                  documentUrl: payload.documentUrl || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80',
+                  status: 'pending',
+                  submittedAt: new Date().toISOString(),
+                  reviewedAt: null,
+                  reviewNotes: '',
+                };
+                db.scholarshipApplications.unshift(newApplication);
+                writeDb(db);
+                res.end(JSON.stringify({ success: true, application: newApplication }));
+                return;
+              }
+
+              if (req.url === '/api/sync/review-scholarship') {
+                const { id, status, notes } = payload;
+                if (!Array.isArray(db.scholarshipApplications)) db.scholarshipApplications = [];
+                const app = db.scholarshipApplications.find((a: any) => a.id === id);
+                if (app) {
+                  app.status = status;
+                  app.reviewedAt = new Date().toISOString();
+                  if (notes) app.reviewNotes = notes;
+                }
+                writeDb(db);
+                res.end(JSON.stringify({ success: true, application: app }));
+                return;
+              }
+
               if (req.url === '/api/sync/reject') {
                 const { id, type, reason } = payload;
                 if (type === 'coach') {
@@ -296,6 +376,66 @@ function sharedSyncPlugin(): Plugin {
                 db.notifications.unshift(newNotif);
                 writeDb(db);
                 res.end(JSON.stringify({ success: true, notification: newNotif }));
+                return;
+              }
+
+              if (req.url === '/api/sync/create-scholarship') {
+                if (!Array.isArray(db.scholarships)) db.scholarships = [];
+                const newScholarship = {
+                  id: payload.id || `sch_${Date.now()}`,
+                  title: payload.title,
+                  provider: payload.provider || 'State Athletics Board',
+                  sport: payload.sport || 'All Sports',
+                  grant: payload.grant,
+                  eligibility: payload.eligibility,
+                  deadline: payload.deadline || 'Dec 31, 2026',
+                  slots: payload.slots || '20 Slots',
+                  status: payload.status || 'Open',
+                  description: payload.description || '',
+                  createdAt: new Date().toISOString(),
+                };
+                db.scholarships.unshift(newScholarship);
+                writeDb(db);
+                res.end(JSON.stringify({ success: true, scholarship: newScholarship }));
+                return;
+              }
+
+              if (req.url === '/api/sync/apply-scholarship') {
+                if (!Array.isArray(db.scholarshipApplications)) db.scholarshipApplications = [];
+                const newApplication = {
+                  id: payload.id || `sch_app_${Date.now()}`,
+                  scholarshipId: payload.scholarshipId,
+                  scholarshipTitle: payload.scholarshipTitle,
+                  applicantUid: payload.applicantUid || `usr_${Date.now()}`,
+                  applicantName: payload.applicantName,
+                  applicantEmail: payload.applicantEmail,
+                  applicantCollege: payload.applicantCollege,
+                  sport: payload.sport,
+                  achievements: payload.achievements,
+                  metricRecord: payload.metricRecord,
+                  documentUrl: payload.documentUrl || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80',
+                  status: 'pending',
+                  submittedAt: new Date().toISOString(),
+                  reviewedAt: null,
+                  reviewNotes: '',
+                };
+                db.scholarshipApplications.unshift(newApplication);
+                writeDb(db);
+                res.end(JSON.stringify({ success: true, application: newApplication }));
+                return;
+              }
+
+              if (req.url === '/api/sync/review-scholarship') {
+                const { id, status, notes } = payload;
+                if (!Array.isArray(db.scholarshipApplications)) db.scholarshipApplications = [];
+                const app = db.scholarshipApplications.find((a: any) => a.id === id);
+                if (app) {
+                  app.status = status;
+                  app.reviewedAt = new Date().toISOString();
+                  if (notes) app.reviewNotes = notes;
+                }
+                writeDb(db);
+                res.end(JSON.stringify({ success: true, application: app }));
                 return;
               }
             } catch (err) {

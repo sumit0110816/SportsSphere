@@ -18,6 +18,8 @@ import type {
   AdminNotification,
   AuditLog,
   PlatformStats,
+  ScholarshipGrant,
+  ScholarshipApplication,
 } from '../types/admin';
 import type { UserRole } from '../types/auth';
 
@@ -1223,6 +1225,102 @@ export const broadcastNotification = async (
   );
 
   return newNotif;
+};
+
+// SCHOLARSHIPS & TALENT GRANTS
+let cachedScholarships: ScholarshipGrant[] = [];
+let cachedScholarshipApplications: ScholarshipApplication[] = [];
+
+export const getScholarships = async (): Promise<ScholarshipGrant[]> => {
+  try {
+    const res = await fetch('/api/sync/scholarships');
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.scholarships)) {
+        cachedScholarships = data.scholarships;
+      }
+    }
+  } catch (e) {
+    console.warn('Failed to fetch scholarships:', e);
+  }
+  return cachedScholarships;
+};
+
+export const createScholarship = async (
+  grant: Omit<ScholarshipGrant, 'id' | 'createdAt'>
+): Promise<ScholarshipGrant | null> => {
+  try {
+    const res = await fetch('/api/sync/create-scholarship', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(grant),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.scholarship) {
+        cachedScholarships.unshift(data.scholarship);
+        await logAdminAudit(
+          'SETTINGS_UPDATE',
+          'System',
+          data.scholarship.id,
+          data.scholarship.title,
+          `Created scholarship grant: ${data.scholarship.title} (${data.scholarship.grant})`
+        );
+        return data.scholarship;
+      }
+    }
+  } catch (e) {
+    console.warn('Failed to create scholarship:', e);
+  }
+  return null;
+};
+
+export const getScholarshipApplications = async (): Promise<ScholarshipApplication[]> => {
+  try {
+    const res = await fetch('/api/sync/scholarship-applications');
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.applications)) {
+        cachedScholarshipApplications = data.applications;
+      }
+    }
+  } catch (e) {
+    console.warn('Failed to fetch scholarship applications:', e);
+  }
+  return cachedScholarshipApplications;
+};
+
+export const reviewScholarshipApplication = async (
+  id: string,
+  status: 'approved' | 'rejected',
+  notes?: string
+): Promise<boolean> => {
+  try {
+    const res = await fetch('/api/sync/review-scholarship', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, status, notes }),
+    });
+    if (res.ok) {
+      const app = cachedScholarshipApplications.find((a) => a.id === id);
+      if (app) {
+        app.status = status;
+        app.reviewedAt = new Date().toISOString();
+        if (notes) app.reviewNotes = notes;
+      }
+      await logAdminAudit(
+        status === 'approved' ? 'PERFORMANCE_VERIFICATION' : 'CONTENT_TAKEDOWN',
+        'User',
+        id,
+        app?.applicantName || id,
+        `Scholarship application ${status}. ${notes || ''}`
+      );
+      return true;
+    }
+  } catch (e) {
+    console.warn('Failed to review scholarship application:', e);
+  }
+  return false;
 };
 
 // 11. AUDIT LOGS

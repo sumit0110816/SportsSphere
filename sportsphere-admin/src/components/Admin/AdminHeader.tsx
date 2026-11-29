@@ -38,6 +38,10 @@ const sectionTitles: Record<AdminSection, { title: string; subtitle: string }> =
     title: 'Tournament & Event Approvals',
     subtitle: 'Pre-sanction review, AI circuit rules, entry fee, prize pool & schedule audits',
   },
+  scholarships: {
+    title: 'Scholarships & Talent Grants Management',
+    subtitle: 'Create national excellence grants and verify collegiate athletic merit applications',
+  },
   moderation: {
     title: 'Content Moderation',
     subtitle: 'Automated & user-reported highlight reels, athlete performance media triage',

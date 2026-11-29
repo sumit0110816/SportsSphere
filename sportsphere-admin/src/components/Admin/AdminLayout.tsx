@@ -6,6 +6,7 @@ import { UserManagementView } from './views/UserManagementView';
 import { CoachVerificationView } from './views/CoachVerificationView';
 import { OrganizerVerificationView } from './views/OrganizerVerificationView';
 import { EventApprovalsView } from './views/EventApprovalsView';
+import { ScholarshipsManagementView } from './views/ScholarshipsManagementView';
 import { ContentModerationView } from './views/ContentModerationView';
 import { PerformanceVerificationView } from './views/PerformanceVerificationView';
 import { ReportsComplaintsView } from './views/ReportsComplaintsView';
@@ -324,6 +325,12 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onExitAdmin, onOpenPor
               events={events}
               theme={theme}
               onUpdateStatus={handleUpdateEventStatus}
+            />
+          )}
+
+          {currentSection === 'scholarships' && (
+            <ScholarshipsManagementView
+              theme={theme}
             />
           )}
 

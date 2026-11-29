@@ -64,6 +64,26 @@ function sharedSyncPlugin(): Plugin {
           return;
         }
 
+        if (req.url?.startsWith('/api/sync/scholarships') && req.method === 'GET') {
+          const db = readDb();
+          const scholarships = Array.isArray(db.scholarships) ? db.scholarships : [];
+          res.end(JSON.stringify({ scholarships }));
+          return;
+        }
+
+        if (req.url?.startsWith('/api/sync/scholarship-applications') && req.method === 'GET') {
+          const db = readDb();
+          const allApps = Array.isArray(db.scholarshipApplications) ? db.scholarshipApplications : [];
+          const urlObj = new URL(req.url, 'http://localhost');
+          const email = urlObj.searchParams.get('applicantEmail')?.toLowerCase();
+          const uid = urlObj.searchParams.get('applicantUid');
+          const applications = email
+            ? allApps.filter((a: any) => a.applicantEmail?.toLowerCase() === email || a.applicantUid === uid)
+            : allApps;
+          res.end(JSON.stringify({ applications }));
+          return;
+        }
+
         if (req.url === '/api/sync/publish-event' && req.method === 'POST') {
           let body = '';
           req.on('data', (chunk) => {
@@ -103,6 +123,46 @@ function sharedSyncPlugin(): Plugin {
 
               writeDb(db);
               res.end(JSON.stringify({ success: true, event: publishedEvent }));
+              return;
+            } catch (err) {
+              res.statusCode = 400;
+              res.end(JSON.stringify({ error: String(err) }));
+              return;
+            }
+          });
+          return;
+        }
+
+        if (req.url === '/api/sync/apply-scholarship' && req.method === 'POST') {
+          let body = '';
+          req.on('data', (chunk) => {
+            body += chunk;
+          });
+          req.on('end', () => {
+            try {
+              const payload = JSON.parse(body || '{}');
+              const db = readDb();
+              if (!Array.isArray(db.scholarshipApplications)) db.scholarshipApplications = [];
+              const newApplication = {
+                id: payload.id || `sch_app_${Date.now()}`,
+                scholarshipId: payload.scholarshipId,
+                scholarshipTitle: payload.scholarshipTitle,
+                applicantUid: payload.applicantUid || `usr_${Date.now()}`,
+                applicantName: payload.applicantName,
+                applicantEmail: payload.applicantEmail,
+                applicantCollege: payload.applicantCollege,
+                sport: payload.sport,
+                achievements: payload.achievements,
+                metricRecord: payload.metricRecord,
+                documentUrl: payload.documentUrl || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80',
+                status: 'pending',
+                submittedAt: new Date().toISOString(),
+                reviewedAt: null,
+                reviewNotes: '',
+              };
+              db.scholarshipApplications.unshift(newApplication);
+              writeDb(db);
+              res.end(JSON.stringify({ success: true, application: newApplication }));
               return;
             } catch (err) {
               res.statusCode = 400;
