@@ -127,21 +127,32 @@ export const App: React.FC = () => {
       profile: result.profile || null,
     };
 
-    // 1. Student / Athlete: immediate access to Port 3000
-    if (assignedRole === 'student') {
-      newSession.verificationStatus = 'approved';
-      setSession(newSession);
-      setStep('success');
-      return;
-    }
-
-    // 2. Organizer & Coach: Verification check against Admin Registry
+    // Check status against Admin Registry for all roles (including suspension checks)
     try {
       const statusRes = await fetch(
         `/api/sync/check-status?email=${encodeURIComponent(newSession.email)}&role=${assignedRole}`
       );
       if (statusRes.ok) {
         const statusData = await statusRes.json();
+
+        // 1. Account Suspended Check
+        if (statusData.status === 'suspended') {
+          setAuthError(
+            `Account Suspended: ${statusData.rejectionReason || 'This account has been suspended by the Platform Administrator for policy violations.'} Please contact governance@sportsphere.org.`
+          );
+          setIsLoading(false);
+          return;
+        }
+
+        // 2. Student Athlete: access granted if not suspended
+        if (assignedRole === 'student') {
+          newSession.verificationStatus = 'approved';
+          setSession(newSession);
+          setStep('success');
+          return;
+        }
+
+        // 3. Organizer & Coach: Verification Check
         if (statusData.status === 'approved') {
           newSession.verificationStatus = 'approved';
           setSession(newSession);
@@ -166,6 +177,13 @@ export const App: React.FC = () => {
       }
     } catch {
       // Local sync fallback
+    }
+
+    if (assignedRole === 'student') {
+      newSession.verificationStatus = 'approved';
+      setSession(newSession);
+      setStep('success');
+      return;
     }
 
     // Fallback: Gate as pending verification
@@ -207,20 +225,32 @@ export const App: React.FC = () => {
       profile: result.profile || null,
     };
 
-    if (assignedRole === 'student') {
-      newSession.verificationStatus = 'approved';
-      setSession(newSession);
-      setStep('success');
-      return;
-    }
-
-    // Check status for Organizer and Coach
+    // Check status against Admin Registry for all roles (including suspension checks)
     try {
       const statusRes = await fetch(
         `/api/sync/check-status?email=${encodeURIComponent(newSession.email)}&role=${assignedRole}`
       );
       if (statusRes.ok) {
         const statusData = await statusRes.json();
+
+        // 1. Account Suspended Check
+        if (statusData.status === 'suspended') {
+          setAuthError(
+            `Account Suspended: ${statusData.rejectionReason || 'This account has been suspended by the Platform Administrator for policy violations.'} Please contact governance@sportsphere.org.`
+          );
+          setIsLoading(false);
+          return;
+        }
+
+        // 2. Student Athlete: access granted if not suspended
+        if (assignedRole === 'student') {
+          newSession.verificationStatus = 'approved';
+          setSession(newSession);
+          setStep('success');
+          return;
+        }
+
+        // 3. Organizer & Coach: Verification Check
         if (statusData.status === 'approved') {
           newSession.verificationStatus = 'approved';
           setSession(newSession);
@@ -236,6 +266,13 @@ export const App: React.FC = () => {
         }
       }
     } catch {}
+
+    if (assignedRole === 'student') {
+      newSession.verificationStatus = 'approved';
+      setSession(newSession);
+      setStep('success');
+      return;
+    }
 
     newSession.verificationStatus = 'pending';
     setPendingVerificationStatus('pending');

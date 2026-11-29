@@ -644,6 +644,34 @@ export const getPlatformStats = async (): Promise<PlatformStats> => {
 
 // 2. USER MANAGEMENT
 export const getUsers = async (): Promise<AdminUser[]> => {
+  // Sync with shared database first
+  try {
+    const res = await fetch('/api/sync/all');
+    if (res.ok) {
+      const syncDb = await res.json();
+      if (Array.isArray(syncDb.users) && syncDb.users.length > 0) {
+        const syncedUsers: AdminUser[] = syncDb.users.map((u: any) => ({
+          uid: u.uid || `usr_${u.email}`,
+          email: u.email || 'user@example.com',
+          fullName: u.fullName || 'Athletic User',
+          college: u.college || 'State University',
+          roles: Array.isArray(u.roles) ? u.roles : ['student'],
+          status: u.status || 'active',
+          createdAt: u.createdAt || new Date().toISOString(),
+          phone: u.phone || '',
+          bio: u.bio || '',
+          lastLogin: u.lastLogin || '',
+          verificationNotes: u.verificationNotes || '',
+        }));
+
+        const syncedUids = new Set(syncedUsers.map((u) => u.uid));
+        cachedUsers = [...syncedUsers, ...cachedUsers.filter((u) => !syncedUids.has(u.uid))];
+      }
+    }
+  } catch (e) {
+    console.warn('Failed to fetch synced users from sharedSyncDb:', e);
+  }
+
   if (isFirebaseConfigured() && db) {
     try {
       const snap = await getDocs(collection(db, 'users'));
@@ -698,6 +726,17 @@ export const updateUserStatus = async (
     if (reason) user.verificationNotes = reason;
   }
 
+  // Live Sync to sharedSyncDb across all 5 platforms
+  try {
+    await fetch('/api/sync/update-user-status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uid, status: newStatus, reason }),
+    });
+  } catch (e) {
+    console.warn('Live sync update-user-status failed:', e);
+  }
+
   if (isFirebaseConfigured() && db) {
     try {
       const userRef = doc(db, 'users', uid);
@@ -726,6 +765,17 @@ export const updateUserRoles = async (
   const user = cachedUsers.find((u) => u.uid === uid);
   if (user) {
     user.roles = roles;
+  }
+
+  // Live Sync to sharedSyncDb across all 5 platforms
+  try {
+    await fetch('/api/sync/update-user-roles', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uid, roles, reason }),
+    });
+  } catch (e) {
+    console.warn('Live sync update-user-roles failed:', e);
   }
 
   if (isFirebaseConfigured() && db) {
@@ -1117,6 +1167,19 @@ export const processPaymentRefund = async (paymentId: string, reason: string): P
 
 // 10. NOTIFICATIONS
 export const getNotifications = async (): Promise<AdminNotification[]> => {
+  try {
+    const res = await fetch('/api/sync/notifications');
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.notifications) && data.notifications.length > 0) {
+        const notifIds = new Set(data.notifications.map((n: any) => n.id));
+        const unmerged = cachedNotifications.filter((n) => !notifIds.has(n.id));
+        cachedNotifications = [...data.notifications, ...unmerged];
+      }
+    }
+  } catch (e) {
+    console.warn('Failed to fetch notifications from sync:', e);
+  }
   return cachedNotifications;
 };
 
@@ -1131,6 +1194,17 @@ export const broadcastNotification = async (
   };
 
   cachedNotifications.unshift(newNotif);
+
+  // Live Sync to shared database for Athlete, Coach, Organizer portals
+  try {
+    await fetch('/api/sync/broadcast-notification', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newNotif),
+    });
+  } catch (e) {
+    console.warn('Live sync broadcast-notification failed:', e);
+  }
 
   if (isFirebaseConfigured() && db) {
     try {

@@ -112,6 +112,31 @@
       "status": "approved",
       "phone": "+91 98765 43210",
       "createdAt": "2026-11-24T14:30:53.712Z"
+    },
+    {
+      "uid": "usr_004",
+      "email": "priya.nair@annauniv.edu",
+      "fullName": "Priya Nair",
+      "college": "Anna University",
+      "roles": [
+        "student"
+      ],
+      "status": "approved",
+      "phone": "+91 97444 55667",
+      "createdAt": "2026-10-02T11:20:00Z"
+    },
+    {
+      "uid": "usr_006",
+      "email": "tarun.verma@spammed.org",
+      "fullName": "Tarun Verma",
+      "college": "Apex Tech Institute",
+      "roles": [
+        "organizer"
+      ],
+      "status": "suspended",
+      "phone": "+91 91234 56789",
+      "createdAt": "2026-11-01T12:00:00Z",
+      "verificationNotes": "Unverified fee collection report"
     }
   ],
   "coachApplications": [
@@ -417,12 +442,45 @@
       "longitude": 72.8777,
       "registeredCount": 120,
       "totalCapacity": 200,
-      "status": "published",
+      "status": "cancelled",
       "fee": "₹500 / athlete",
       "feeAmount": 500,
       "organizerName": "University Athletics Board",
       "college": "Mumbai University",
-      "publishedAt": "2026-11-24T14:00:00Z"
+      "publishedAt": "2026-11-24T14:00:00Z",
+      "rejectionReason": "Tournament cancelled by admin safety decree",
+      "sanctionedAt": "2026-11-29T14:07:42.883Z"
+    }
+  ],
+  "notifications": [
+    {
+      "id": "notif_1795962265715",
+      "title": "Inter-Collegiate Athletics Championship 2026 Directives",
+      "message": "Official event guidelines and rulebooks have been published across all circuits.",
+      "target": "all",
+      "priority": "high",
+      "sentAt": "2026-11-29T14:24:25.715Z",
+      "sentBy": "Platform Governance Admin",
+      "readCount": 0
+    },
+    {
+      "id": "notif_1795962232688",
+      "title": "Inter-Collegiate Athletics Championship 2026 Directives",
+      "message": "Official event guidelines and rulebooks have been published across all circuits.",
+      "target": "all",
+      "priority": "high",
+      "sentAt": "2026-11-29T14:23:52.688Z",
+      "sentBy": "Platform Governance Admin",
+      "readCount": 0
+    },
+    {
+      "id": "notif_welcome_2026",
+      "title": "Welcome to All-India Inter-University Games 2026",
+      "message": "Registrations are now officially live across all Western, Southern, and Northern athletic circuits.",
+      "target": "all",
+      "priority": "high",
+      "sentAt": "2026-11-29T14:17:13.558Z",
+      "sentBy": "Platform Governance Admin"
     }
   ]
 }

@@ -79,6 +79,19 @@ function sharedSyncPlugin(): Plugin {
             app = db.coachApplications.find((c: any) => c.email?.toLowerCase() === email);
           }
 
+          if (user?.status === 'suspended') {
+            res.end(
+              JSON.stringify({
+                found: true,
+                status: 'suspended',
+                rejectionReason: user?.verificationNotes || 'Account suspended by Platform Administrator for policy violation.',
+                application: app,
+                user,
+              })
+            );
+            return;
+          }
+
           if (!user && !app) {
             res.end(JSON.stringify({ found: false, status: 'approved' }));
             return;

@@ -62,6 +62,18 @@ function sharedSyncPlugin(): Plugin {
           return;
         }
 
+        if (req.url?.startsWith('/api/sync/notifications') && req.method === 'GET') {
+          const db = readDb();
+          const allNotifs = Array.isArray(db.notifications) ? db.notifications : [];
+          const urlObj = new URL(req.url, 'http://localhost');
+          const target = urlObj.searchParams.get('target');
+          const notifications = target && target !== 'all'
+            ? allNotifs.filter((n: any) => n.target === 'all' || n.target === target)
+            : allNotifs;
+          res.end(JSON.stringify({ notifications }));
+          return;
+        }
+
         if (req.method === 'POST') {
           let body = '';
           req.on('data', (chunk) => {
@@ -163,6 +175,49 @@ function sharedSyncPlugin(): Plugin {
                 return;
               }
 
+              if (req.url === '/api/sync/update-user-status') {
+                const { uid, status, reason } = payload;
+                if (!Array.isArray(db.users)) db.users = [];
+                const u = db.users.find((user: any) => user.uid === uid);
+                if (u) {
+                  u.status = status;
+                  if (reason) u.verificationNotes = reason;
+                }
+                writeDb(db);
+                res.end(JSON.stringify({ success: true, user: u }));
+                return;
+              }
+
+              if (req.url === '/api/sync/update-user-roles') {
+                const { uid, roles } = payload;
+                if (!Array.isArray(db.users)) db.users = [];
+                const u = db.users.find((user: any) => user.uid === uid);
+                if (u) {
+                  u.roles = roles;
+                }
+                writeDb(db);
+                res.end(JSON.stringify({ success: true, user: u }));
+                return;
+              }
+
+              if (req.url === '/api/sync/broadcast-notification') {
+                if (!Array.isArray(db.notifications)) db.notifications = [];
+                const newNotif = {
+                  id: payload.id || `notif_${Date.now()}`,
+                  title: payload.title,
+                  message: payload.message,
+                  target: payload.target || 'all',
+                  priority: payload.priority || 'medium',
+                  sentAt: payload.sentAt || new Date().toISOString(),
+                  sentBy: payload.sentBy || 'Platform Governance Admin',
+                  readCount: 0,
+                };
+                db.notifications.unshift(newNotif);
+                writeDb(db);
+                res.end(JSON.stringify({ success: true, notification: newNotif }));
+                return;
+              }
+
               if (req.url === '/api/sync/reject') {
                 const { id, type, reason } = payload;
                 if (type === 'coach') {
@@ -198,6 +253,49 @@ function sharedSyncPlugin(): Plugin {
                 }
                 writeDb(db);
                 res.end(JSON.stringify({ success: true }));
+                return;
+              }
+
+              if (req.url === '/api/sync/update-user-status') {
+                const { uid, status, reason } = payload;
+                if (!Array.isArray(db.users)) db.users = [];
+                const u = db.users.find((user: any) => user.uid === uid);
+                if (u) {
+                  u.status = status;
+                  if (reason) u.verificationNotes = reason;
+                }
+                writeDb(db);
+                res.end(JSON.stringify({ success: true, user: u }));
+                return;
+              }
+
+              if (req.url === '/api/sync/update-user-roles') {
+                const { uid, roles } = payload;
+                if (!Array.isArray(db.users)) db.users = [];
+                const u = db.users.find((user: any) => user.uid === uid);
+                if (u) {
+                  u.roles = roles;
+                }
+                writeDb(db);
+                res.end(JSON.stringify({ success: true, user: u }));
+                return;
+              }
+
+              if (req.url === '/api/sync/broadcast-notification') {
+                if (!Array.isArray(db.notifications)) db.notifications = [];
+                const newNotif = {
+                  id: payload.id || `notif_${Date.now()}`,
+                  title: payload.title,
+                  message: payload.message,
+                  target: payload.target || 'all',
+                  priority: payload.priority || 'medium',
+                  sentAt: payload.sentAt || new Date().toISOString(),
+                  sentBy: payload.sentBy || 'Platform Governance Admin',
+                  readCount: 0,
+                };
+                db.notifications.unshift(newNotif);
+                writeDb(db);
+                res.end(JSON.stringify({ success: true, notification: newNotif }));
                 return;
               }
             } catch (err) {

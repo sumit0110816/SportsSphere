@@ -57,6 +57,18 @@ function sharedSyncPlugin(): Plugin {
           return;
         }
 
+        if (req.url?.startsWith('/api/sync/notifications') && req.method === 'GET') {
+          const db = readDb();
+          const allNotifs = Array.isArray(db.notifications) ? db.notifications : [];
+          const urlObj = new URL(req.url, 'http://localhost');
+          const target = urlObj.searchParams.get('target');
+          const notifications = target && target !== 'all'
+            ? allNotifs.filter((n: any) => n.target === 'all' || n.target === target || n.target === 'organizers' || n.targetAudience === 'all' || n.targetAudience === 'organizers')
+            : allNotifs;
+          res.end(JSON.stringify({ notifications }));
+          return;
+        }
+
         if (req.url === '/api/sync/publish-event' && req.method === 'POST') {
           let body = '';
           req.on('data', (chunk) => {

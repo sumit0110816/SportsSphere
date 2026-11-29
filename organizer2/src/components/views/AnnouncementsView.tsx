@@ -59,6 +59,24 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ showToast 
   const [selectedChannels, setSelectedChannels] = useState<string[]>(['app', 'whatsapp']);
   const [priority, setPriority] = useState<'Normal' | 'High' | 'Urgent'>('Normal');
   const [isSending, setIsSending] = useState(false);
+  const [adminBroadcasts, setAdminBroadcasts] = useState<any[]>([]);
+
+  React.useEffect(() => {
+    const fetchAdminDirectives = async () => {
+      try {
+        const res = await fetch('/api/sync/notifications?target=organizers');
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.notifications)) {
+            setAdminBroadcasts(data.notifications);
+          }
+        }
+      } catch {}
+    };
+    fetchAdminDirectives();
+    const interval = setInterval(fetchAdminDirectives, 10000);
+    return () => clearInterval(interval);
+  }, []);
 
   const toggleChannel = (id: string) => {
     setSelectedChannels(prev =>
@@ -91,6 +109,34 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ showToast 
         <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Announcements</h1>
         <p className="text-xs text-slate-500 mt-0.5">Send targeted broadcasts to athletes, teams, and coaches.</p>
       </div>
+
+      {/* Admin Governance Directives Banner */}
+      {adminBroadcasts.length > 0 && (
+        <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-4 shadow-2xs">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
+            <h3 className="text-xs font-bold uppercase tracking-wider text-amber-900">
+              Platform Governance Directives & Sanctions
+            </h3>
+          </div>
+          <div className="space-y-2">
+            {adminBroadcasts.slice(0, 3).map((item) => (
+              <div key={item.id} className="bg-white/90 border border-amber-200/60 rounded-xl p-3 text-xs">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="font-bold text-slate-900">{item.title}</span>
+                  <span className="text-[10px] text-amber-700 font-semibold px-2 py-0.5 bg-amber-100 rounded-full">
+                    {item.priority?.toUpperCase() || 'INFO'}
+                  </span>
+                </div>
+                <p className="text-slate-600 text-[11px] leading-relaxed">{item.message}</p>
+                <div className="text-[10px] text-slate-400 mt-1">
+                  Dispatched by: {item.sentBy || 'Platform Admin'} • {new Date(item.sentAt).toLocaleDateString()}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Main layout */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">

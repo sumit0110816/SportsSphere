@@ -57,6 +57,33 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
     },
   ]);
 
+  React.useEffect(() => {
+    const fetchAdminDirectives = async () => {
+      try {
+        const res = await fetch('/api/sync/notifications?target=coaches');
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.notifications) && data.notifications.length > 0) {
+            const mapped: NotificationItem[] = data.notifications.map((n: any) => ({
+              id: n.id,
+              title: `[ADMIN] ${n.title}`,
+              desc: n.message,
+              time: 'Broadcast',
+              unread: true,
+              type: 'alert',
+            }));
+            setNotifications((prev) => {
+              const prevIds = new Set(prev.map((p) => p.id));
+              const fresh = mapped.filter((m) => !prevIds.has(m.id));
+              return fresh.length > 0 ? [...fresh, ...prev] : prev;
+            });
+          }
+        }
+      } catch {}
+    };
+    fetchAdminDirectives();
+  }, []);
+
   const markAllRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
   };

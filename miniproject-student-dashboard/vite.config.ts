@@ -45,10 +45,22 @@ function sharedSyncPlugin(): Plugin {
           return;
         }
 
-        if (req.url === '/api/sync/events' && req.method === 'GET') {
+        if (req.url?.startsWith('/api/sync/events') && req.method === 'GET') {
           const db = readDb();
           const events = Array.isArray(db.events) ? db.events : [];
           res.end(JSON.stringify({ events }));
+          return;
+        }
+
+        if (req.url?.startsWith('/api/sync/notifications') && req.method === 'GET') {
+          const db = readDb();
+          const allNotifs = Array.isArray(db.notifications) ? db.notifications : [];
+          const urlObj = new URL(req.url, 'http://localhost');
+          const target = urlObj.searchParams.get('target');
+          const notifications = target && target !== 'all'
+            ? allNotifs.filter((n: any) => n.target === 'all' || n.target === target || n.target === 'athletes' || n.targetAudience === 'all' || n.targetAudience === 'athletes')
+            : allNotifs;
+          res.end(JSON.stringify({ notifications }));
           return;
         }
 
