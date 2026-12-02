@@ -132,28 +132,22 @@ export class SportSphereAPI {
    */
   static async submitRegistration(registrationPayload) {
     try {
-      console.log('Sending registration via Fetch API POST:', registrationPayload);
-      await new Promise(resolve => setTimeout(resolve, 600));
-
-      const confirmation = {
-        id: 'reg-' + Date.now(),
-        competitionTitle: registrationPayload.competitionTitle,
-        category: registrationPayload.category || 'Collegiate Division',
-        appliedDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-        eventDate: registrationPayload.eventDate || 'Upcoming',
-        venue: registrationPayload.venue || 'Sanctioned Arena',
-        fee: registrationPayload.fee || '₹500 (Paid)',
-        status: 'Confirmed',
-        bibNumber: 'SS-' + Math.floor(1000 + Math.random() * 9000),
-        laneInfo: 'Heat ' + Math.floor(1 + Math.random() * 4) + ', Lane ' + Math.floor(1 + Math.random() * 8),
-        qrCodeSeed: 'SS-' + Date.now()
-      };
-
-      return {
-        success: true,
-        message: 'Registration confirmed successfully!',
-        data: confirmation
-      };
+      const response = await fetch('/api/sync/register-event', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(registrationPayload),
+      });
+      if (response.ok) {
+        const resData = await response.json();
+        if (resData.success && resData.registration) {
+          return {
+            success: true,
+            message: 'Registration confirmed & synced with Organizer!',
+            data: resData.registration,
+          };
+        }
+      }
+      throw new Error('Sync registration endpoint unavailable');
     } catch (error) {
       console.error('Fetch registration error:', error);
       return {
@@ -161,6 +155,52 @@ export class SportSphereAPI {
         message: 'Registration submission failed. Please try again.'
       };
     }
+  }
+
+  static async getSyncedEvents() {
+    try {
+      const response = await fetch('/api/sync/events');
+      if (response.ok) {
+        const data = await response.json();
+        return Array.isArray(data.events) ? data.events : [];
+      }
+    } catch {}
+    return [];
+  }
+
+  static async getSyncedRegistrations(email = '') {
+    try {
+      const response = await fetch(`/api/sync/registrations?email=${encodeURIComponent(email)}`);
+      if (response.ok) {
+        const data = await response.json();
+        return Array.isArray(data.registrations) ? data.registrations : [];
+      }
+    } catch {}
+    return [];
+  }
+
+  static async saveAthleteCv(cvPayload) {
+    try {
+      const response = await fetch('/api/sync/save-athlete-cv', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cvPayload),
+      });
+      if (response.ok) {
+        return await response.json();
+      }
+    } catch {}
+    return { success: false };
+  }
+
+  static async getAthleteCv(handle) {
+    try {
+      const response = await fetch(`/api/sync/athlete-cv?handle=${encodeURIComponent(handle)}`);
+      if (response.ok) {
+        return await response.json();
+      }
+    } catch {}
+    return { found: false, cv: null };
   }
 
   /**

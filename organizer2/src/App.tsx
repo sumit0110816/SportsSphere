@@ -145,7 +145,45 @@ export default function App() {
       } catch {}
     };
     fetchSyncEvents();
-    const interval = setInterval(fetchSyncEvents, 3000);
+
+    const fetchSyncRegistrations = async () => {
+      try {
+        const res = await fetch('/api/sync/registrations');
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.registrations) && data.registrations.length > 0) {
+            const mapped: RegistrationApplicant[] = data.registrations.map((r: any) => ({
+              id: r.id,
+              name: r.athleteName || 'Student Athlete',
+              email: r.athleteEmail || 'athlete@sportsphere.edu',
+              teamOrCollege: r.teamOrCollege || 'Varsity Squad',
+              tournament: r.competitionTitle || 'Tournament Entry',
+              sport: r.category || 'Athletics',
+              appliedDate: r.appliedDate || 'Just now',
+              status: r.organizerStatus === 'Approved' ? 'Approved' : r.organizerStatus === 'Declined' ? 'Declined' : 'Pending',
+              feeStatus: 'Paid',
+              waiverSigned: true,
+              seedOrRank: r.bibNumber || 'Verified',
+            }));
+            setRegistrations((prev) => {
+              const prevIds = new Set(prev.map((p) => p.id));
+              const fresh = mapped.filter((m) => !prevIds.has(m.id));
+              const updatedPrev = prev.map((p) => {
+                const synced = mapped.find((m) => m.id === p.id);
+                return synced ? { ...p, status: synced.status } : p;
+              });
+              return fresh.length > 0 ? [...fresh, ...updatedPrev] : updatedPrev;
+            });
+          }
+        }
+      } catch {}
+    };
+
+    fetchSyncRegistrations();
+    const interval = setInterval(() => {
+      fetchSyncEvents();
+      fetchSyncRegistrations();
+    }, 3000);
     return () => clearInterval(interval);
   }, []);
 
@@ -190,6 +228,11 @@ export default function App() {
     setRegistrations((prev) =>
       prev.map((reg) => (reg.id === id ? { ...reg, status: decision } : reg))
     );
+    fetch('/api/sync/update-registration-status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, decision }),
+    }).catch(() => {});
     const applicant = registrations.find((r) => r.id === id);
     if (applicant) {
       setActivities((prev) => [

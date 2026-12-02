@@ -69,6 +69,13 @@ function sharedSyncPlugin(): Plugin {
           return;
         }
 
+        if (req.url?.startsWith('/api/sync/registrations') && req.method === 'GET') {
+          const db = readDb();
+          const registrations = Array.isArray(db.registrations) ? db.registrations : [];
+          res.end(JSON.stringify({ registrations }));
+          return;
+        }
+
         if (req.url === '/api/sync/publish-event' && req.method === 'POST') {
           let body = '';
           req.on('data', (chunk) => {
@@ -142,6 +149,31 @@ function sharedSyncPlugin(): Plugin {
               }
               writeDb(db);
               res.end(JSON.stringify({ success: true, event: ev }));
+            } catch (err) {
+              res.statusCode = 400;
+              res.end(JSON.stringify({ error: String(err) }));
+            }
+          });
+          return;
+        }
+
+        if (req.url === '/api/sync/update-registration-status' && req.method === 'POST') {
+          let body = '';
+          req.on('data', (chunk) => {
+            body += chunk;
+          });
+          req.on('end', () => {
+            try {
+              const { id, decision } = JSON.parse(body || '{}');
+              const db = readDb();
+              if (!Array.isArray(db.registrations)) db.registrations = [];
+              const reg = db.registrations.find((r: any) => r.id === id);
+              if (reg) {
+                reg.organizerStatus = decision;
+                reg.status = decision === 'Approved' ? 'Confirmed' : decision === 'Declined' ? 'Declined' : reg.status;
+              }
+              writeDb(db);
+              res.end(JSON.stringify({ success: true, registration: reg }));
             } catch (err) {
               res.statusCode = 400;
               res.end(JSON.stringify({ error: String(err) }));

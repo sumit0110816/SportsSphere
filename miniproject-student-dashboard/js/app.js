@@ -4,7 +4,63 @@
  */
 
 import { SportSphereAPI } from './api.js';
-import { getCloudinaryConfig, saveCloudinaryConfig, uploadVideoToCloudinary } from './cloudinary.js';
+import {
+  getCloudinaryConfig,
+  saveCloudinaryConfig,
+  uploadMediaToCloudinary,
+  validateMediaFile,
+} from './cloudinary.js';
+import { initializeApp, getApps } from 'firebase/app';
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  updateProfile,
+} from 'firebase/auth';
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  query,
+  where,
+  orderBy,
+  onSnapshot,
+  serverTimestamp,
+} from 'firebase/firestore';
+
+const FIREBASE_CFG = {
+  apiKey: import.meta.env?.VITE_FIREBASE_API_KEY || '',
+  authDomain: import.meta.env?.VITE_FIREBASE_AUTH_DOMAIN || '',
+  projectId: import.meta.env?.VITE_FIREBASE_PROJECT_ID || '',
+  storageBucket: import.meta.env?.VITE_FIREBASE_STORAGE_BUCKET || '',
+  messagingSenderId: import.meta.env?.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
+  appId: import.meta.env?.VITE_FIREBASE_APP_ID || '',
+};
+
+const isFirebaseReady = Boolean(
+  FIREBASE_CFG.apiKey &&
+    FIREBASE_CFG.projectId &&
+    FIREBASE_CFG.apiKey !== 'YOUR_FIREBASE_API_KEY' &&
+    FIREBASE_CFG.projectId !== 'YOUR_PROJECT_ID'
+);
+
+let fbAuth = null;
+let fbDb = null;
+let fbGoogleProvider = null;
+
+if (isFirebaseReady) {
+  try {
+    const fbApp = getApps().length === 0 ? initializeApp(FIREBASE_CFG) : getApps()[0];
+    fbAuth = getAuth(fbApp);
+    fbDb = getFirestore(fbApp);
+    fbGoogleProvider = new GoogleAuthProvider();
+    fbGoogleProvider.setCustomParameters({ prompt: 'select_account' });
+  } catch (err) {
+    console.warn('Firebase init warning:', err);
+  }
+}
 
 // Global Application State
 const state = {
@@ -30,6 +86,10 @@ const state = {
   categories: [],
   savedCompetitions: new Set(['comp-4']),
   selectedVenueId: 'ven-1',
+  calendarYear: new Date().getFullYear(),
+  calendarMonth: new Date().getMonth(),
+  publicCvMode: false,
+  publicCvData: null,
   activeModalComp: null
 };
 
@@ -161,6 +221,11 @@ export function getLoggedInStudent() {
     } catch (e) {
       // ignore
     }
+    try {
+      window.history.replaceState({}, '', window.location.pathname);
+    } catch (e) {
+      // ignore
+    }
     return studentData;
   }
 
@@ -273,8 +338,9 @@ export function applyLoggedInSessionToProfile(athProfile) {
 async function initApp() {
   try {
     // Initial fetch using Fetch API
-    const [comps, vens, ath, schs, hls, cats] = await Promise.all([
+    const [comps, syncedEvs, vens, ath, schs, hls, cats] = await Promise.all([
       SportSphereAPI.getCompetitions(),
+      SportSphereAPI.getSyncedEvents(),
       SportSphereAPI.getVenues(),
       SportSphereAPI.getAthleteProfile(),
       SportSphereAPI.getScholarships(),
@@ -282,12 +348,76 @@ async function initApp() {
       SportSphereAPI.getCategories()
     ]);
 
-    state.competitions = comps;
+    const mappedSynced = (syncedEvs || []).map((ev) => ({
+      id: ev.id,
+      title: ev.title,
+      category: ev.sport || 'Athletics',
+      circuitTier: ev.circuitTier || 'District',
+      organizer: ev.organizerName || 'Verified Collegiate Organizer',
+      dateRange: ev.date || 'Dec 15, 2026',
+      venue: ev.venue || 'University Main Ground',
+      city: ev.city || ev.district || 'Belagavi',
+      latitude: ev.latitude || 12.9716,
+      longitude: ev.longitude || 77.5946,
+      distanceKm: 0,
+      entryFee: ev.fee || '₹500 / team',
+      feeAmount: ev.feeAmount || 500,
+      deadline: `Closes in ${ev.daysLeft || 14} days`,
+      matchScore: 95,
+      image: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=1200&q=80',
+      registeredCount: ev.registeredCount || 0,
+      maxSlots: ev.totalCapacity || 16,
+      description: ev.subtitle || 'Sanctioned intercollegiate tournament.',
+      tags: [ev.sport || 'Athletics', ev.circuitTier || 'District'],
+    }));
+    const existingIds = new Set(mappedSynced.map((e) => e.id));
+    state.competitions = [...mappedSynced, ...(comps || []).filter((c) => !existingIds.has(c.id))];
     state.venues = vens;
     state.athleteProfile = applyLoggedInSessionToProfile(ath);
     state.scholarships = schs;
-    state.highlights = hls || [];
+    state.highlights = isFirebaseReady ? [] : (hls || []);
     state.categories = cats || [];
+
+    // Load persisted registrations from sharedSyncDb
+    const userEmail = state.athleteProfile?.profile?.email || '';
+    const syncedRegs = await SportSphereAPI.getSyncedRegistrations(userEmail);
+    if (Array.isArray(syncedRegs) && syncedRegs.length > 0) {
+      const existingRegIds = new Set((state.athleteProfile.registrations || []).map((r) => r.id));
+      const freshRegs = syncedRegs.filter((r) => !existingRegIds.has(r.id));
+      state.athleteProfile.registrations = [...freshRegs, ...(state.athleteProfile.registrations || [])];
+
+      // Also plot synced registrations onto Calendar upcomingEvents
+      freshRegs.forEach((r) => {
+        if (!state.athleteProfile.upcomingEvents.some((u) => u.id === r.id)) {
+          state.athleteProfile.upcomingEvents.unshift({
+            id: r.id,
+            title: r.competitionTitle,
+            dateStr: r.eventDate || r.appliedDate,
+            venue: r.venue || 'Sanctioned Arena',
+            callTime: `Bib ${r.bibNumber} • ${r.laneInfo}`,
+          });
+        }
+      });
+    }
+
+    // Check if opened via public CV share link (?cv=handle)
+    const cvHandle = new URLSearchParams(window.location.search).get('cv');
+    if (cvHandle) {
+      const cvRes = await SportSphereAPI.getAthleteCv(cvHandle);
+      if (cvRes.found && cvRes.cv) {
+        state.publicCvMode = true;
+        state.publicCvData = cvRes.cv;
+        state.activeTab = 'profile';
+      } else {
+        showToast(`Public CV for "@${cvHandle}" not found.`, 'warn');
+      }
+    } else {
+      syncProfileCvToBackend();
+    }
+
+    if (fbDb) {
+      subscribeFirestoreHighlights();
+    }
 
     updateAllDistances();
     bindGlobalEvents();
@@ -863,24 +993,29 @@ function getHighlightsHTML() {
             </div>
 
             <!-- Media Banner (Video/Image showcase) -->
-            <div class="relative bg-slate-900 max-h-[460px] overflow-hidden flex items-center justify-center group cursor-pointer" onclick="window.SportSphere.playHighlightMedia('${hl.id}')">
-              <img src="${hl.mediaUrl}" alt="${hl.title}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-102" />
-              <div class="absolute inset-0 bg-slate-950/30 flex items-center justify-center group-hover:bg-slate-950/15 transition-all">
-                <div class="w-16 h-16 rounded-full bg-white/90 backdrop-blur-md text-slate-900 flex items-center justify-center shadow-2xl transition-transform group-hover:scale-115">
-                  <span class="material-symbols-outlined text-3xl text-emerald-600">play_arrow</span>
+            ${(hl.mediaType === 'video' || (hl.mediaType !== 'image' && (/\.(mp4|webm)(\?|$)/i.test(hl.mediaUrl || '') || (hl.mediaUrl || '').includes('/video/upload/')))) ? `
+              <div class="relative bg-slate-950 max-h-[460px] overflow-hidden flex items-center justify-center">
+                <video src="${hl.mediaUrl}" controls preload="metadata" playsinline class="w-full max-h-[460px] object-contain bg-black"></video>
+                <div class="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none">
+                  <span class="px-2.5 py-1 rounded-xl bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-bold border border-white/20">
+                    ⚡ ${hl.stats?.timing || 'Video Highlight'}
+                  </span>
+                  ${hl.duration ? `<span class="px-2.5 py-1 rounded-xl bg-slate-900/80 backdrop-blur-md text-slate-200 text-[11px] font-mono border border-white/20">${hl.duration}s</span>` : ''}
                 </div>
               </div>
-
-              <!-- Stat Overlay Tag -->
-              <div class="absolute bottom-4 left-4 flex flex-wrap items-center gap-2">
-                <span class="px-3 py-1 rounded-xl bg-slate-900/80 backdrop-blur-md text-white text-xs font-bold border border-white/20">
-                  ⚡ ${hl.stats.timing}
-                </span>
-                <span class="px-3 py-1 rounded-xl bg-slate-900/80 backdrop-blur-md text-slate-300 text-xs font-medium border border-white/20">
-                  ${hl.stats.splitTime}
-                </span>
+            ` : `
+              <div class="relative bg-slate-900 max-h-[460px] overflow-hidden flex items-center justify-center group cursor-pointer" onclick="window.SportSphere.playHighlightMedia('${hl.id}')">
+                <img src="${hl.mediaUrl}" alt="${hl.title}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-102" />
+                <div class="absolute bottom-4 left-4 flex flex-wrap items-center gap-2">
+                  <span class="px-3 py-1 rounded-xl bg-slate-900/80 backdrop-blur-md text-white text-xs font-bold border border-white/20">
+                    ⚡ ${hl.stats?.timing || 'Photo Highlight'}
+                  </span>
+                  <span class="px-3 py-1 rounded-xl bg-slate-900/80 backdrop-blur-md text-slate-300 text-xs font-medium border border-white/20">
+                    ${hl.stats?.splitTime || 'Verified Media'}
+                  </span>
+                </div>
               </div>
-            </div>
+            `}
 
             <!-- Engagement & Actions Bar -->
             <div class="p-4 px-5 flex items-center justify-between border-t border-slate-100 text-xs text-slate-500">
@@ -921,15 +1056,27 @@ function setupHighlightsEvents() { }
 // VIEW: PROFILE (SEPARATE LINKEDIN-STYLE SECTION)
 // ==========================================
 function getProfileHTML() {
-  const profile = state.athleteProfile?.profile || {};
-  const experiences = state.athleteProfile?.experience || [];
-  const educations = state.athleteProfile?.education || [];
-  const skills = state.athleteProfile?.skills || [];
-  const recommendations = state.athleteProfile?.recommendations || [];
-  const achievements = state.athleteProfile?.achievements || [];
+  const activeData = state.publicCvMode && state.publicCvData ? state.publicCvData : state.athleteProfile;
+  const profile = activeData?.profile || {};
+  const experiences = activeData?.experience || [];
+  const educations = activeData?.education || [];
+  const skills = activeData?.skills || [];
+  const recommendations = activeData?.recommendations || [];
+  const achievements = activeData?.achievements || [];
 
   return `
     <div class="space-y-6 animate-fade-in max-w-5xl mx-auto">
+      ${state.publicCvMode ? `
+        <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-3 text-xs text-blue-900">
+          <div class="flex items-center gap-2 font-bold">
+            <span class="material-symbols-outlined text-blue-600">public</span>
+            <span>Viewing Public Athlete CV (@${profile.handle || 'athlete'}) — Read-Only</span>
+          </div>
+          <button onclick="window.SportSphere.exitPublicCv()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700 cursor-pointer">
+            Back to My Dashboard
+          </button>
+        </div>
+      ` : ''}
       
       <!-- TOP PROFILE HERO CARD (LINKEDIN STYLE) -->
       <div class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden relative">
@@ -1310,10 +1457,35 @@ export function endorseSkill(idx) {
 }
 
 // Share profile CV
-export function shareProfileCV() {
-  const profileUrl = `https://sportsphere.io/athlete/${state.athleteProfile?.profile?.handle || 'student-athlete'}`;
-  navigator.clipboard?.writeText(profileUrl);
-  showToast(`Sports CV Link copied to clipboard! (${profileUrl})`, 'info');
+export async function shareProfileCV() {
+  await syncProfileCvToBackend();
+  const handle = (state.athleteProfile?.profile?.handle || 'student_athlete').replace(/^@/, '');
+  const profileUrl = `${window.location.origin}/?cv=${encodeURIComponent(handle)}`;
+  try {
+    await navigator.clipboard?.writeText(profileUrl);
+  } catch {}
+  showToast(`Public Athlete CV link copied! Anyone can open: ${profileUrl}`, 'info');
+}
+
+export function exitPublicCv() {
+  state.publicCvMode = false;
+  state.publicCvData = null;
+  try {
+    window.history.replaceState({}, '', window.location.pathname);
+  } catch {}
+  switchTab('overview');
+}
+
+function syncProfileCvToBackend() {
+  if (!state.athleteProfile) return Promise.resolve();
+  return SportSphereAPI.saveAthleteCv({
+    profile: state.athleteProfile.profile,
+    experience: state.athleteProfile.experience || [],
+    education: state.athleteProfile.education || [],
+    skills: state.athleteProfile.skills || [],
+    recommendations: state.athleteProfile.recommendations || [],
+    achievements: state.athleteProfile.achievements || [],
+  });
 }
 
 // Highlight interactions
@@ -1348,7 +1520,10 @@ export function playHighlightMedia(hlId) {
   const modalContainer = document.getElementById('modal-container');
   if (!modalContainer) return;
 
-  const isVideo = hl.mediaUrl && (hl.mediaUrl.endsWith('.mp4') || hl.mediaUrl.endsWith('.webm') || hl.mediaUrl.includes('cloudinary') || hl.mediaUrl.includes('video') || hl.mediaType === 'video');
+  const isVideo =
+    hl.mediaType === 'video' ||
+    (hl.mediaType !== 'image' &&
+      (/\.(mp4|webm)(\?|$)/i.test(hl.mediaUrl || '') || (hl.mediaUrl || '').includes('/video/upload/')));
 
   modalContainer.innerHTML = `
     <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md animate-fade-in" onclick="if(event.target === this) window.SportSphere.closeModal()">
@@ -1797,24 +1972,75 @@ function setupRegistrationsEvents() { }
 // ==========================================
 function getCalendarHTML() {
   const events = state.athleteProfile?.upcomingEvents || [];
+  const year = state.calendarYear;
+  const month = state.calendarMonth;
+  const monthLabel = new Date(year, month, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const firstDayOfWeek = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const today = new Date();
+
+  const monthShort = new Date(year, month, 1).toLocaleDateString('en-US', { month: 'short' }).toLowerCase();
+
+  // Map upcomingEvents onto calendar days for the currently viewed month
+  const eventsByDay = {};
+  events.forEach((ev) => {
+    const str = String(ev.dateStr || '');
+    const parsed = new Date(str);
+    if (!Number.isNaN(parsed.getTime()) && parsed.getFullYear() === year && parsed.getMonth() === month) {
+      const d = parsed.getDate();
+      if (!eventsByDay[d]) eventsByDay[d] = [];
+      eventsByDay[d].push(ev);
+      return;
+    }
+    if (str.toLowerCase().includes(monthShort)) {
+      const m = str.match(/\b(\d{1,2})\b/);
+      if (m) {
+        const d = Number(m[1]);
+        if (d >= 1 && d <= daysInMonth) {
+          if (!eventsByDay[d]) eventsByDay[d] = [];
+          eventsByDay[d].push(ev);
+        }
+      }
+    }
+  });
+
+  const leadingCells = Array.from({ length: firstDayOfWeek }, () => `<div class="h-16 rounded-xl bg-slate-50/40"></div>`).join('');
+  const dayCells = Array.from({ length: daysInMonth }, (_, i) => {
+    const day = i + 1;
+    const isToday = today.getFullYear() === year && today.getMonth() === month && today.getDate() === day;
+    const dayEvents = eventsByDay[day] || [];
+    const hasEvent = dayEvents.length > 0;
+    return `
+      <div class="h-16 p-1.5 rounded-xl border ${hasEvent ? 'border-blue-500 bg-blue-50/60' : isToday ? 'border-emerald-500 bg-emerald-50/40' : 'border-slate-100 bg-slate-50'} flex flex-col justify-between text-left overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="font-bold ${hasEvent ? 'text-blue-600' : isToday ? 'text-emerald-700' : 'text-slate-700'}">${day}</span>
+          ${isToday ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500" title="Today"></span>` : ''}
+        </div>
+        ${hasEvent ? `<span class="text-[9px] bg-blue-600 text-white rounded px-1 py-0.5 font-bold truncate" title="${dayEvents[0].title}">${dayEvents[0].title}</span>` : ''}
+      </div>
+    `;
+  }).join('');
 
   return `
     <div class="space-y-6 animate-fade-in">
       <div>
-        <h1 class="text-2xl font-black text-slate-900">Sprint & Tournament Calendar</h1>
-        <p class="text-xs text-slate-500">Upcoming race days, selection trials, and technical inspection deadlines.</p>
+        <h1 class="text-2xl font-black text-slate-900">Sprint &amp; Tournament Calendar</h1>
+        <p class="text-xs text-slate-500">Interactive schedule synced with your registered meets and upcoming trials.</p>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Calendar Grid -->
         <div class="lg:col-span-2 bg-white rounded-3xl p-6 border border-slate-200 shadow-xs">
           <div class="flex items-center justify-between mb-6">
-            <h2 class="text-base font-bold text-slate-900">October - November 2025</h2>
+            <h2 class="text-base font-bold text-slate-900">${monthLabel}</h2>
             <div class="flex items-center gap-2">
-              <button class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100">
+              <button type="button" id="cal-prev-btn" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 cursor-pointer" title="Previous Month">
                 <span class="material-symbols-outlined text-sm">chevron_left</span>
               </button>
-              <button class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100">
+              <button type="button" id="cal-today-btn" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer">
+                Today
+              </button>
+              <button type="button" id="cal-next-btn" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 cursor-pointer" title="Next Month">
                 <span class="material-symbols-outlined text-sm">chevron_right</span>
               </button>
             </div>
@@ -1825,23 +2051,15 @@ function getCalendarHTML() {
           </div>
 
           <div class="grid grid-cols-7 gap-2 text-xs">
-            ${Array.from({ length: 31 }, (_, i) => {
-    const day = i + 1;
-    const hasRace = day === 28;
-    return `
-                <div class="h-16 p-1.5 rounded-xl border ${hasRace ? 'border-blue-500 bg-blue-50/50' : 'border-slate-100 bg-slate-50'} flex flex-col justify-between text-left">
-                  <span class="font-bold ${hasRace ? 'text-blue-600' : 'text-slate-700'}">${day}</span>
-                  ${hasRace ? `<span class="text-[9px] bg-blue-600 text-white rounded px-1 py-0.5 font-bold truncate">State Trials</span>` : ''}
-                </div>
-              `;
-  }).join('')}
+            ${leadingCells}
+            ${dayCells}
           </div>
         </div>
 
         <!-- Event Details List -->
         <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4">
-          <h2 class="text-base font-bold text-slate-900">Upcoming Timeline</h2>
-          <div class="space-y-3">
+          <h2 class="text-base font-bold text-slate-900">Upcoming Timeline (${events.length})</h2>
+          <div class="space-y-3 max-h-[430px] overflow-y-auto">
             ${events.map(ev => `
               <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
                 <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold">${ev.dateStr}</span>
@@ -1857,7 +2075,32 @@ function getCalendarHTML() {
   `;
 }
 
-function setupCalendarEvents() { }
+function setupCalendarEvents() {
+  document.getElementById('cal-prev-btn')?.addEventListener('click', () => {
+    if (state.calendarMonth === 0) {
+      state.calendarMonth = 11;
+      state.calendarYear -= 1;
+    } else {
+      state.calendarMonth -= 1;
+    }
+    renderActiveTab();
+  });
+  document.getElementById('cal-next-btn')?.addEventListener('click', () => {
+    if (state.calendarMonth === 11) {
+      state.calendarMonth = 0;
+      state.calendarYear += 1;
+    } else {
+      state.calendarMonth += 1;
+    }
+    renderActiveTab();
+  });
+  document.getElementById('cal-today-btn')?.addEventListener('click', () => {
+    const now = new Date();
+    state.calendarYear = now.getFullYear();
+    state.calendarMonth = now.getMonth();
+    renderActiveTab();
+  });
+}
 
 // ==========================================
 // VIEW: ACHIEVEMENTS
@@ -2145,9 +2388,11 @@ export async function handleRegistrationSubmit(e) {
     competitionTitle: state.activeModalComp.title,
     venue: state.activeModalComp.venue,
     eventDate: state.activeModalComp.dateRange,
-    category: document.getElementById('reg-category')?.value,
-    athleteName: document.getElementById('reg-athlete-name')?.value,
-    athleteUid: document.getElementById('reg-athlete-uid')?.value,
+    category: document.getElementById('reg-category')?.value || state.activeModalComp.category,
+    athleteName: document.getElementById('reg-athlete-name')?.value || state.athleteProfile?.profile?.name || 'Student Athlete',
+    athleteEmail: state.athleteProfile?.profile?.email || fbAuth?.currentUser?.email || '',
+    athleteUid: document.getElementById('reg-athlete-uid')?.value || fbAuth?.currentUser?.uid || '',
+    teamOrCollege: state.athleteProfile?.profile?.institution || state.athleteProfile?.profile?.location || 'Varsity Squad',
     fee: state.activeModalComp.entryFee
   };
 
@@ -2155,9 +2400,21 @@ export async function handleRegistrationSubmit(e) {
     const result = await SportSphereAPI.submitRegistration(payload);
     if (result.success) {
       state.athleteProfile.registrations.unshift(result.data);
+      if (!Array.isArray(state.athleteProfile.upcomingEvents)) {
+        state.athleteProfile.upcomingEvents = [];
+      }
+      state.athleteProfile.upcomingEvents.unshift({
+        id: result.data.id,
+        title: result.data.competitionTitle,
+        dateStr: result.data.eventDate || result.data.appliedDate,
+        venue: result.data.venue || 'Sanctioned Arena',
+        callTime: `Bib ${result.data.bibNumber} • ${result.data.laneInfo}`,
+      });
       closeModal();
-      showToast(`🎉 Registration confirmed for ${payload.competitionTitle}! Bib assigned: ${result.data.bibNumber}`, 'info');
+      showToast(`🎉 Registration saved & synced! Bib assigned: ${result.data.bibNumber}`, 'info');
       switchTab('registrations');
+    } else {
+      showToast(result.message || 'Registration failed.', 'error');
     }
   } catch (err) {
     showToast('Failed to submit registration. Please try again.', 'error');
@@ -2374,23 +2631,43 @@ export function openModal(type, targetId = null) {
               </select>
             </div>
 
-            <!-- Direct Cloudinary Video Uploader Dropzone -->
+            <!-- Direct Cloudinary Image & Video Uploader Dropzone -->
             <div class="p-3.5 bg-slate-50 border border-slate-200/90 rounded-2xl space-y-2.5">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-1.5 text-xs font-bold text-slate-800">
                   <span class="material-symbols-outlined text-blue-600 text-base">cloud_upload</span>
-                  <span>Cloudinary Video Upload</span>
+                  <span>Cloudinary Image &amp; Video Upload</span>
                 </div>
                 <button type="button" onclick="window.SportSphere.openModal('cloudinarySettings')" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 underline cursor-pointer">
                   Cloud: ${cldConfig.cloudName} ⚙️
                 </button>
               </div>
 
+              ${isFirebaseReady && fbAuth && !fbAuth.currentUser ? `
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold text-amber-900">Sign in with Firebase Auth to publish</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <input type="email" id="hl-fb-email" placeholder="Email" class="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-[11px]" />
+                    <input type="password" id="hl-fb-pass" placeholder="Password" class="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-[11px]" />
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button type="button" onclick="window.SportSphere.handleInlineFirebaseLogin()" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold cursor-pointer">Sign In</button>
+                    <button type="button" onclick="window.SportSphere.handleInlineGoogleLogin()" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-800 text-[11px] font-semibold cursor-pointer">Google Sign-In</button>
+                  </div>
+                </div>
+              ` : isFirebaseReady && fbAuth?.currentUser ? `
+                <div class="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800 font-semibold flex items-center justify-between">
+                  <span>✓ Firebase Auth: ${fbAuth.currentUser.displayName || fbAuth.currentUser.email}</span>
+                </div>
+              ` : ''}
+
               <div class="p-4 border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl text-center cursor-pointer bg-white transition-all group" onclick="document.getElementById('hl-video-file-input').click()">
-                <span class="material-symbols-outlined text-2xl text-slate-400 group-hover:text-blue-600 group-hover:scale-110 transition-transform">video_library</span>
-                <p class="text-xs font-bold text-slate-700 mt-1">Select Video / Highlight Clip</p>
-                <p class="text-[10px] text-slate-400">Directly uploads to Cloudinary via Fetch API (.mp4, .mov, .webm)</p>
-                <input type="file" id="hl-video-file-input" accept="video/*,image/*" class="hidden" onchange="window.SportSphere.handleCloudinaryVideoUpload(event)" />
+                <span class="material-symbols-outlined text-2xl text-slate-400 group-hover:text-blue-600 group-hover:scale-110 transition-transform">perm_media</span>
+                <p class="text-xs font-bold text-slate-700 mt-1">Select Photo or Video Highlight</p>
+                <p class="text-[10px] text-slate-400">Images: .jpg, .jpeg, .png (max ${cldConfig.maxImageSizeMB}MB) • Videos: .mp4, .webm (max ${cldConfig.maxVideoDurationSec}s, ${cldConfig.maxVideoSizeMB}MB)</p>
+                <input type="file" id="hl-video-file-input" accept=".jpg,.jpeg,.png,.mp4,.webm,image/jpeg,image/png,video/mp4,video/webm" class="hidden" onchange="window.SportSphere.handleCloudinaryVideoUpload(event)" />
               </div>
 
               <!-- Upload Progress -->
@@ -2405,6 +2682,9 @@ export function openModal(type, targetId = null) {
               </div>
 
               <div id="hl-media-preview-box"></div>
+              <input type="hidden" id="hl-media-type" value="" />
+              <input type="hidden" id="hl-public-id" value="" />
+              <input type="hidden" id="hl-duration" value="0" />
             </div>
 
             <div>
@@ -2425,7 +2705,7 @@ export function openModal(type, targetId = null) {
 
             <div>
               <label class="block font-bold text-slate-700 mb-1">Media URL (Auto-filled by Cloudinary)</label>
-              <input type="text" id="hl-media-url" value="https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1200&q=80" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-600" />
+              <input type="text" id="hl-media-url" value="" placeholder="Upload an image or video above to auto-fill Cloudinary secure URL" required readonly class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-600" />
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-2">
@@ -2695,15 +2975,264 @@ export function closeModal() {
   if (modalContainer) modalContainer.innerHTML = '';
 }
 
+// Subscribe to real-time Firestore highlights
+let highlightsUnsub = null;
+function subscribeFirestoreHighlights() {
+  if (!fbDb) return;
+  if (highlightsUnsub) {
+    highlightsUnsub();
+    highlightsUnsub = null;
+  }
+  try {
+    const q = query(
+      collection(fbDb, 'highlights'),
+      where('status', '==', 'published'),
+      orderBy('createdAt', 'desc')
+    );
+    highlightsUnsub = onSnapshot(
+      q,
+      (snapshot) => {
+        state.highlights = snapshot.docs.map((docSnap) => mapFirestoreHighlight(docSnap));
+        if (state.activeTab === 'highlights' || state.activeTab === 'overview') {
+          renderActiveTab();
+        }
+      },
+      (err) => {
+        if (err.code === 'failed-precondition') {
+          // Composite index not created yet: query by status only (satisfies firestore.rules) and sort client-side
+          const fallbackQ = query(collection(fbDb, 'highlights'), where('status', '==', 'published'));
+          highlightsUnsub = onSnapshot(
+            fallbackQ,
+            (snap) => {
+              state.highlights = snap.docs
+                .map((docSnap) => mapFirestoreHighlight(docSnap))
+                .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+              if (state.activeTab === 'highlights' || state.activeTab === 'overview') {
+                renderActiveTab();
+              }
+            },
+            (fallbackErr) => {
+              console.warn('Firestore highlights fallback error:', fallbackErr);
+              showToast(fallbackErr?.message || 'Unable to load highlights from Firestore.', 'error');
+            }
+          );
+        } else {
+          console.warn('Firestore highlights listener error:', err);
+          showToast(err?.message || 'Unable to load highlights from Firestore.', 'error');
+        }
+      }
+    );
+  } catch (e) {
+    console.warn('Failed to subscribe to Firestore highlights:', e);
+  }
+}
+
+if (fbAuth) {
+  onAuthStateChanged(fbAuth, () => {
+    if (fbDb) subscribeFirestoreHighlights();
+  });
+}
+
+function mapFirestoreHighlight(docSnap) {
+  const d = docSnap.data();
+  const createdDate = d.createdAt?.toDate ? d.createdAt.toDate() : null;
+  const createdStr = createdDate
+    ? createdDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+    : 'Just now';
+  return {
+    id: docSnap.id,
+    userId: d.userId || '',
+    createdAtMs: createdDate ? createdDate.getTime() : Date.now(),
+    author: {
+      name: d.athleteName || 'SportSync Athlete',
+      handle: '@' + String(d.athleteName || 'athlete').toLowerCase().replace(/\s+/g, '_'),
+      role: 'Verified Athlete',
+      avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(d.athleteName || 'Athlete')}&background=2563eb&color=fff&size=150`,
+      verified: true,
+    },
+    timestamp: createdStr,
+    sport: d.sport || 'Athletics',
+    title: d.caption ? String(d.caption).slice(0, 60) : 'Athletic Highlight',
+    caption: d.caption || '',
+    mediaUrl: d.mediaUrl || '',
+    publicId: d.publicId || '',
+    mediaType: d.mediaType === 'image' ? 'image' : 'video',
+    duration: Number(d.duration || 0),
+    status: d.status || 'published',
+    stats: {
+      timing: d.mediaType === 'video' && d.duration ? `${d.duration}s Clip` : 'Verified Media',
+      splitTime: d.sport || 'SportSync',
+    },
+    likes: 0,
+    hasLiked: false,
+    commentsCount: 0,
+    shares: 0,
+    views: 'Live',
+  };
+}
+
+export async function handleInlineFirebaseLogin() {
+  if (!fbAuth) return;
+  const email = document.getElementById('hl-fb-email')?.value?.trim();
+  const pass = document.getElementById('hl-fb-pass')?.value;
+  if (!email || !pass) {
+    showToast('Enter email and password to sign in.', 'error');
+    return;
+  }
+  try {
+    await signInWithEmailAndPassword(fbAuth, email, pass);
+    showToast('Signed in with Firebase Authentication!', 'info');
+    openModal('postHighlight');
+  } catch (err) {
+    showToast(err?.message || 'Firebase login failed.', 'error');
+  }
+}
+
+export async function handleInlineGoogleLogin() {
+  if (!fbAuth || !fbGoogleProvider) return;
+  try {
+    await signInWithPopup(fbAuth, fbGoogleProvider);
+    showToast('Signed in with Google!', 'info');
+    openModal('postHighlight');
+  } catch (err) {
+    showToast(err?.message || 'Google sign-in failed.', 'error');
+  }
+}
+
+export async function handleCloudinaryVideoUpload(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+
+  const progressBox = document.getElementById('cloudinary-progress-box');
+  const progressBar = document.getElementById('cloudinary-progress-bar');
+  const progressPct = document.getElementById('cloudinary-progress-pct');
+  const progressLabel = document.getElementById('cloudinary-progress-label');
+  const previewBox = document.getElementById('hl-media-preview-box');
+  const mediaUrlInput = document.getElementById('hl-media-url');
+  const mediaTypeInput = document.getElementById('hl-media-type');
+  const publicIdInput = document.getElementById('hl-public-id');
+  const durationInput = document.getElementById('hl-duration');
+  const submitBtn = document.getElementById('hl-submit-btn');
+
+  if (previewBox) previewBox.innerHTML = '';
+
+  const validation = await validateMediaFile(file);
+  if (!validation.valid || !validation.mediaType) {
+    showToast(validation.error || 'Invalid file.', 'error');
+    if (previewBox) {
+      previewBox.innerHTML = `<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold">${validation.error}</div>`;
+    }
+    e.target.value = '';
+    return;
+  }
+
+  // Show local preview before uploading
+  const localUrl = URL.createObjectURL(file);
+  if (previewBox) {
+    previewBox.innerHTML =
+      validation.mediaType === 'video'
+        ? `<div class="rounded-xl overflow-hidden bg-black border border-slate-200"><video src="${localUrl}" controls class="w-full max-h-48 object-contain mx-auto"></video><div class="px-2.5 py-1 bg-slate-900 text-white text-[10px]">Video Preview • ${validation.duration}s</div></div>`
+        : `<div class="rounded-xl overflow-hidden bg-slate-900 border border-slate-200"><img src="${localUrl}" alt="Preview" class="w-full max-h-48 object-contain mx-auto" /><div class="px-2.5 py-1 bg-slate-900 text-white text-[10px]">Image Preview • ${validation.sizeMB.toFixed(2)} MB</div></div>`;
+  }
+
+  if (progressBox) progressBox.classList.remove('hidden');
+  if (progressLabel) progressLabel.textContent = `Uploading ${validation.mediaType} to Cloudinary...`;
+  if (submitBtn) submitBtn.disabled = true;
+
+  const res = await uploadMediaToCloudinary(file, (pct) => {
+    if (progressBar) progressBar.style.width = `${pct}%`;
+    if (progressPct) progressPct.textContent = `${pct}%`;
+  });
+
+  if (submitBtn) submitBtn.disabled = false;
+
+  if (!res.success) {
+    if (progressLabel) progressLabel.textContent = 'Upload failed';
+    showToast(res.error || 'Cloudinary upload failed.', 'error');
+    if (previewBox) {
+      previewBox.innerHTML = `<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold">${res.error}</div>`;
+    }
+    return;
+  }
+
+  if (progressLabel) progressLabel.textContent = 'Uploaded to Cloudinary ✓';
+  if (mediaUrlInput) mediaUrlInput.value = res.secureUrl || '';
+  if (mediaTypeInput) mediaTypeInput.value = res.mediaType || validation.mediaType;
+  if (publicIdInput) publicIdInput.value = res.publicId || '';
+  if (durationInput) durationInput.value = String(res.duration ?? validation.duration ?? 0);
+
+  showToast(`${validation.mediaType === 'video' ? 'Video' : 'Image'} uploaded to Cloudinary!`, 'info');
+}
+
+export function handleCloudinarySettingsSubmit(e) {
+  e.preventDefault();
+  const cloudName = document.getElementById('cld-cloud-name')?.value?.trim();
+  const uploadPreset = document.getElementById('cld-upload-preset')?.value?.trim();
+  const folder = document.getElementById('cld-folder')?.value?.trim();
+  saveCloudinaryConfig({ cloudName, uploadPreset, folder });
+  showToast('Cloudinary settings updated!', 'info');
+  openModal('postHighlight');
+}
+
 // Handle posting highlight
 export async function handleHighlightPostSubmit(e) {
   e.preventDefault();
-  const title = document.getElementById('hl-title')?.value;
+  const title = document.getElementById('hl-title')?.value?.trim();
   const sport = document.getElementById('hl-sport')?.value;
-  const caption = document.getElementById('hl-caption')?.value;
+  const caption = document.getElementById('hl-caption')?.value?.trim();
   const timingStat = document.getElementById('hl-stat-timing')?.value;
   const splitStat = document.getElementById('hl-stat-split')?.value;
-  const mediaUrl = document.getElementById('hl-media-url')?.value;
+  const mediaUrl = document.getElementById('hl-media-url')?.value?.trim();
+  const mediaType = document.getElementById('hl-media-type')?.value || 'image';
+  const publicId = document.getElementById('hl-public-id')?.value?.trim();
+  const duration = Number(document.getElementById('hl-duration')?.value || 0);
+
+  if (!mediaUrl || !publicId) {
+    showToast('Please select and upload an image or video to Cloudinary first.', 'error');
+    return;
+  }
+
+  if (mediaType === 'video' && duration > 30) {
+    showToast('Videos longer than 30 seconds cannot be published.', 'error');
+    return;
+  }
+
+  if (fbDb) {
+    if (!fbAuth?.currentUser) {
+      showToast('Please sign in with Firebase Auth above before publishing.', 'error');
+      return;
+    }
+
+    try {
+      const profileName = state.athleteProfile?.profile?.name?.trim();
+      const athleteName =
+        (profileName && profileName !== 'Student Athlete' ? profileName : '') ||
+        fbAuth.currentUser.displayName ||
+        fbAuth.currentUser.email?.split('@')[0] ||
+        'SportSync Athlete';
+
+      await addDoc(collection(fbDb, 'highlights'), {
+        userId: fbAuth.currentUser.uid,
+        athleteName,
+        sport,
+        caption: title ? `${title} — ${caption}` : caption,
+        mediaUrl,
+        publicId,
+        mediaType,
+        duration,
+        createdAt: serverTimestamp(),
+        status: 'published',
+      });
+
+      closeModal();
+      showToast('Highlight published to Firestore in real time!', 'info');
+      switchTab('highlights');
+      return;
+    } catch (err) {
+      showToast(err?.message || 'Failed to save highlight to Firestore.', 'error');
+      return;
+    }
+  }
 
   const result = await SportSphereAPI.postHighlight({
     title,
@@ -2711,7 +3240,10 @@ export async function handleHighlightPostSubmit(e) {
     caption,
     timingStat,
     splitStat,
-    mediaUrl
+    mediaUrl,
+    mediaType,
+    publicId,
+    duration,
   });
 
   if (result.success) {
@@ -2816,6 +3348,18 @@ export function handleProfileEditSubmit(e) {
   try {
     localStorage.setItem('sportsphere_student_user', JSON.stringify(studentUser));
   } catch {}
+
+  try {
+    if (window.location.search) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  } catch {}
+
+  if (fbAuth?.currentUser) {
+    updateProfile(fbAuth.currentUser, { displayName: name }).catch(() => {});
+  }
+
+  syncProfileCvToBackend();
 
   // Also update sportsphere_auth_user
   try {
@@ -3386,9 +3930,14 @@ window.SportSphere = {
   playHighlightMedia,
   openHighlightComments,
   handleHighlightPostSubmit,
+  handleCloudinaryVideoUpload,
+  handleCloudinarySettingsSubmit,
+  handleInlineFirebaseLogin,
+  handleInlineGoogleLogin,
   openCategory,
   endorseSkill,
   shareProfileCV,
+  exitPublicCv,
   openSidebar,
   closeSidebar,
   toggleSidebar,

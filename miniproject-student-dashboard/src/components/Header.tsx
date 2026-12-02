@@ -13,6 +13,7 @@ interface HeaderProps {
   onOpenCvModal: () => void;
   onOpenQuickTrialModal: () => void;
   onOpenUploadSprintModal: () => void;
+  onOpenPostHighlightModal: () => void;
   showToast: (message: string) => void;
 }
 
@@ -26,6 +27,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenCvModal,
   onOpenQuickTrialModal,
   onOpenUploadSprintModal,
+  onOpenPostHighlightModal,
   showToast,
 }) => {
   const [quickActionOpen, setQuickActionOpen] = useState(false);
@@ -264,6 +266,19 @@ export const Header: React.FC<HeaderProps> = ({
                     radar
                   </span>
                   <span>Find National Trials</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuickActionOpen(false);
+                    onOpenPostHighlightModal();
+                  }}
+                  className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-slate-50 text-slate-700 hover:text-blue-600 text-left transition-colors cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-blue-600">
+                    movie
+                  </span>
+                  <span>Post Highlight (Cloudinary)</span>
                 </button>
                 <button
                   type="button"
@@ -511,6 +526,20 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <span className="material-symbols-outlined text-[18px]">emoji_events</span>
               <span>Discover Competitions</span>
+            </button>
+
+            {/* 2b. Highlights Feed */}
+            <button
+              type="button"
+              onClick={() => setActiveTab('highlights')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all shrink-0 cursor-pointer ${
+                activeTab === 'highlights'
+                  ? 'bg-blue-50 text-blue-700 font-bold'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px]">movie</span>
+              <span>Highlights Feed</span>
             </button>
 
             {/* 3. Nearby Events Map */}

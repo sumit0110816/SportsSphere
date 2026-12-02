@@ -20,6 +20,8 @@ import { RegistrationModal } from './components/RegistrationModal';
 import { AthleteCvModal } from './components/AthleteCvModal';
 import { SubmitTrialTimeModal } from './components/SubmitTrialTimeModal';
 import { UploadSprintModal } from './components/UploadSprintModal';
+import { PostHighlightModal } from './components/PostHighlightModal';
+import { HighlightsFeedView } from './components/HighlightsFeedView';
 import { Toast } from './components/Toast';
 
 export default function App() {
@@ -48,6 +50,7 @@ export default function App() {
   const [athleteCvOpen, setAthleteCvOpen] = useState(false);
   const [submitTrialOpen, setSubmitTrialOpen] = useState(false);
   const [uploadSprintOpen, setUploadSprintOpen] = useState(false);
+  const [postHighlightOpen, setPostHighlightOpen] = useState(false);
 
   // Toast state
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -246,6 +249,7 @@ export default function App() {
         onOpenCvModal={() => setAthleteCvOpen(true)}
         onOpenQuickTrialModal={() => setSubmitTrialOpen(true)}
         onOpenUploadSprintModal={() => setUploadSprintOpen(true)}
+        onOpenPostHighlightModal={() => setPostHighlightOpen(true)}
         showToast={showToast}
       />
 
@@ -273,6 +277,13 @@ export default function App() {
             setSearchQuery={setSearchQuery}
             onOpenRegisterModal={(comp) => setRegisterModalComp(comp)}
             onToggleBookmark={handleToggleBookmark}
+            showToast={showToast}
+          />
+        )}
+
+        {activeTab === 'highlights' && (
+          <HighlightsFeedView
+            onOpenPostModal={() => setPostHighlightOpen(true)}
             showToast={showToast}
           />
         )}
@@ -330,6 +341,13 @@ export default function App() {
         isOpen={uploadSprintOpen}
         onClose={() => setUploadSprintOpen(false)}
         showToast={showToast}
+      />
+
+      <PostHighlightModal
+        isOpen={postHighlightOpen}
+        onClose={() => setPostHighlightOpen(false)}
+        showToast={showToast}
+        onPublished={() => setActiveTab('highlights')}
       />
 
       {/* Global Feedback Toast */}

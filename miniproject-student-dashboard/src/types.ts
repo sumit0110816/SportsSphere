@@ -3,6 +3,7 @@ export type UserRole = 'Athlete' | 'Organizer' | 'Coach';
 export type NavTabId =
   | 'overview'
   | 'discover'
+  | 'highlights'
   | 'map'
   | 'registrations'
   | 'calendar'
@@ -10,6 +11,20 @@ export type NavTabId =
   | 'analytics'
   | 'scholarships'
   | 'saved';
+
+export interface HighlightItem {
+  id: string;
+  userId: string;
+  athleteName: string;
+  sport: string;
+  caption: string;
+  mediaUrl: string;
+  publicId: string;
+  mediaType: 'image' | 'video';
+  duration: number;
+  createdAt: string;
+  status: 'published' | 'pending' | 'rejected';
+}
 
 export interface UserLocation {
   latitude: number;

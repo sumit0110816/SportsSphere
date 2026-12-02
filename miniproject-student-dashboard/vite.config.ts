@@ -84,6 +84,30 @@ function sharedSyncPlugin(): Plugin {
           return;
         }
 
+        if (req.url?.startsWith('/api/sync/registrations') && req.method === 'GET') {
+          const db = readDb();
+          const allRegs = Array.isArray(db.registrations) ? db.registrations : [];
+          const urlObj = new URL(req.url, 'http://localhost');
+          const email = urlObj.searchParams.get('email')?.toLowerCase();
+          const registrations = email
+            ? allRegs.filter((r: any) => !r.athleteEmail || r.athleteEmail.toLowerCase() === email)
+            : allRegs;
+          res.end(JSON.stringify({ registrations }));
+          return;
+        }
+
+        if (req.url?.startsWith('/api/sync/athlete-cv') && req.method === 'GET') {
+          const db = readDb();
+          const cvs = Array.isArray(db.athleteCvs) ? db.athleteCvs : [];
+          const urlObj = new URL(req.url, 'http://localhost');
+          const handle = urlObj.searchParams.get('handle')?.toLowerCase().replace(/^@/, '');
+          const cv = handle
+            ? cvs.find((c: any) => (c.profile?.handle || '').toLowerCase().replace(/^@/, '') === handle)
+            : null;
+          res.end(JSON.stringify({ found: Boolean(cv), cv: cv || null, cvs }));
+          return;
+        }
+
         if (req.url === '/api/sync/publish-event' && req.method === 'POST') {
           let body = '';
           req.on('data', (chunk) => {
@@ -163,6 +187,88 @@ function sharedSyncPlugin(): Plugin {
               db.scholarshipApplications.unshift(newApplication);
               writeDb(db);
               res.end(JSON.stringify({ success: true, application: newApplication }));
+              return;
+            } catch (err) {
+              res.statusCode = 400;
+              res.end(JSON.stringify({ error: String(err) }));
+              return;
+            }
+          });
+          return;
+        }
+
+        if (req.url === '/api/sync/register-event' && req.method === 'POST') {
+          let body = '';
+          req.on('data', (chunk) => {
+            body += chunk;
+          });
+          req.on('end', () => {
+            try {
+              const payload = JSON.parse(body || '{}');
+              const db = readDb();
+              if (!Array.isArray(db.registrations)) db.registrations = [];
+              const reg = {
+                id: payload.id || `reg-${Date.now()}`,
+                competitionId: payload.competitionId || '',
+                competitionTitle: payload.competitionTitle || 'Tournament Entry',
+                category: payload.category || 'Collegiate Division',
+                appliedDate: payload.appliedDate || new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+                eventDate: payload.eventDate || 'Upcoming',
+                venue: payload.venue || 'Sanctioned Arena',
+                fee: payload.fee || '₹500 (Paid)',
+                status: payload.status || 'Confirmed',
+                organizerStatus: payload.organizerStatus || 'Pending',
+                bibNumber: payload.bibNumber || `SS-${Math.floor(1000 + Math.random() * 9000)}`,
+                laneInfo: payload.laneInfo || `Heat ${Math.floor(1 + Math.random() * 4)}, Lane ${Math.floor(1 + Math.random() * 8)}`,
+                qrCodeSeed: payload.qrCodeSeed || `SS-${Date.now()}`,
+                athleteName: payload.athleteName || 'Student Athlete',
+                athleteEmail: payload.athleteEmail || '',
+                athleteUid: payload.athleteUid || '',
+                teamOrCollege: payload.teamOrCollege || 'Varsity Squad',
+                createdAt: new Date().toISOString(),
+              };
+              db.registrations.unshift(reg);
+              if (Array.isArray(db.events) && reg.competitionId) {
+                const ev = db.events.find((e: any) => e.id === reg.competitionId);
+                if (ev) ev.registeredCount = (Number(ev.registeredCount) || 0) + 1;
+              }
+              writeDb(db);
+              res.end(JSON.stringify({ success: true, registration: reg }));
+              return;
+            } catch (err) {
+              res.statusCode = 400;
+              res.end(JSON.stringify({ error: String(err) }));
+              return;
+            }
+          });
+          return;
+        }
+
+        if (req.url === '/api/sync/save-athlete-cv' && req.method === 'POST') {
+          let body = '';
+          req.on('data', (chunk) => {
+            body += chunk;
+          });
+          req.on('end', () => {
+            try {
+              const payload = JSON.parse(body || '{}');
+              const db = readDb();
+              if (!Array.isArray(db.athleteCvs)) db.athleteCvs = [];
+              const handle = String(payload.profile?.handle || 'student_athlete').toLowerCase().replace(/^@/, '');
+              const idx = db.athleteCvs.findIndex(
+                (c: any) => (c.profile?.handle || '').toLowerCase().replace(/^@/, '') === handle
+              );
+              const cvRecord = {
+                ...payload,
+                updatedAt: new Date().toISOString(),
+              };
+              if (idx >= 0) {
+                db.athleteCvs[idx] = cvRecord;
+              } else {
+                db.athleteCvs.unshift(cvRecord);
+              }
+              writeDb(db);
+              res.end(JSON.stringify({ success: true, cv: cvRecord }));
               return;
             } catch (err) {
               res.statusCode = 400;

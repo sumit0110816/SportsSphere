@@ -623,5 +623,395 @@
       "reviewedAt": "2026-11-18T16:00:00Z",
       "reviewNotes": "Verified AFI South Zone Certificate. Disbursed First Tranche (₹1,25,000)."
     }
+  ],
+  "registrations": [
+    {
+      "id": "reg-1796239992293",
+      "competitionId": "comp-1",
+      "competitionTitle": "All-India Inter-University Football Cup",
+      "category": "Football",
+      "appliedDate": "Dec 3, 2026",
+      "eventDate": "Dec 15, 2026",
+      "venue": "Bengaluru Football Stadium",
+      "fee": "₹1,500 / team",
+      "status": "Confirmed",
+      "organizerStatus": "Pending",
+      "bibNumber": "SS-5613",
+      "laneInfo": "Heat 4, Lane 6",
+      "qrCodeSeed": "SS-1796239992310",
+      "athleteName": "sumeeet",
+      "athleteEmail": "sumeeet@sportsphere.edu",
+      "athleteUid": "",
+      "teamOrCollege": "Jain College of Engineering",
+      "createdAt": "2026-12-02T19:33:12.310Z"
+    }
+  ],
+  "athleteCvs": [
+    {
+      "profile": {
+        "name": "Sumeet",
+        "handle": "sumit_athlete",
+        "headline": "Athletics Competitor | Student Athlete • Varsity Sports Hub | Scout Index: 94/100 | Open for Scouting & Trials Competitor | Athletics Competitor | Student Athlete • Varsity Sports Hub | Scout Index: 94/100 | Open for Scouting & Trials • Varsity Sports Federation | Scout Index: 94/100 | Open for Scouting & Trials",
+        "role": "Athletics Competitor | Student Athlete • Varsity Sports Hub | Scout Index: 94/100 | Open for Scouting & Trials • Athletics Competitor | Student Athlete • Varsity Sports Hub | Scout Index: 94/100 | Open for Scouting & Trials",
+        "institution": "Varsity Sports Federation",
+        "department": "Sports Sciences & Athletics Department",
+        "location": "Regional Hub",
+        "regNumber": "BCU-2023-ATH-0941",
+        "avatar": "https://ui-avatars.com/api/?name=Sumit%20Margankop&background=2563eb&color=fff&size=400&bold=true",
+        "banner": "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1600&q=80",
+        "isOpenToScout": true,
+        "scoutingRoles": [
+          "National Track League Squads",
+          "World University Games Relay Trials",
+          "Corporate Sports Quota Officer"
+        ],
+        "scoutIndex": 94,
+        "stateRank": 2,
+        "nationalPercentile": "Top 2% Varsity Sprinters",
+        "personalBest": "46.82s (400m)",
+        "secondaryBest": "21.14s (200m)",
+        "reactionTime": "0.142s (Blocks)",
+        "trainingPace": "8.85 m/s",
+        "connectionsCount": "840+ Sports Network Connections",
+        "verifiedBadges": [
+          "AFI Electronic Photofinish Certified",
+          "AIU National Collegiate Champion",
+          "NADA Anti-Doping Cleared (A-Pool)",
+          "SAI High Performance Talent Node"
+        ],
+        "bio": "Competitive Athletics student athlete representing Varsity Sports Hub. Actively training and competing in championship trials."
+      },
+      "experience": [
+        {
+          "id": "exp-1",
+          "role": "Team Athlete • Athletics Competitor | Student Athlete • Varsity Sports Hub | Scout Index: 94/100 | Open for Scouting & Trials",
+          "organization": "Varsity Sports Federation",
+          "duration": "Jul 2023 – Present • 2 yrs 4 mos",
+          "location": "Regional Hub",
+          "description": "Leading the 5-member varsity relay squad. Anchored the team to victory at the South Zone Games with a split of 45.92s. Overseeing daily acceleration drills and blocks reaction training."
+        },
+        {
+          "id": "exp-2",
+          "role": "Senior Men 400m Sprinter",
+          "organization": "Karnataka State Athletics Association (KSAA)",
+          "duration": "Jan 2022 – Present • 3 yrs 10 mos",
+          "location": "Sree Kanteerava Outdoor Stadium",
+          "description": "Ranked #2 statewide in Under-23 Men division. Secured Silver Medal at the Karnataka State Open with 47.05s."
+        },
+        {
+          "id": "exp-3",
+          "role": "Junior National Sprint Trainee",
+          "organization": "Sports Authority of India (SAI) Regional Centre",
+          "duration": "Jun 2020 – Dec 2021 • 1 yr 7 mos",
+          "location": "SAI Southern Centre, Bengaluru",
+          "description": "Selected under the National Talent Scouting Scheme. Underwent specialized cadence pacing and electronic gate speed analysis."
+        }
+      ],
+      "education": [
+        {
+          "id": "edu-1",
+          "degree": "Bachelor of Physical Education & Sports Sciences (B.P.Ed)",
+          "institution": "Varsity Sports Federation",
+          "duration": "2022 – 2026 (Expected)",
+          "grade": "First Class with Distinction (CGPA: 8.8/10)",
+          "activities": "Captain of University Track Team, Sports Council Representative, Dean's Sports Honor Roll"
+        }
+      ],
+      "skills": [
+        {
+          "name": "400m Pacing & Acceleration Curve",
+          "endorsements": 42
+        },
+        {
+          "name": "Starting Blocks Reaction Drive",
+          "endorsements": 38
+        },
+        {
+          "name": "Blind Baton Exchange (20m Box)",
+          "endorsements": 35
+        },
+        {
+          "name": "VO2 Max Anaerobic Conditioning",
+          "endorsements": 29
+        },
+        {
+          "name": "Photofinish Velocity Analysis",
+          "endorsements": 26
+        },
+        {
+          "name": "Sports Psychology & Race Focus",
+          "endorsements": 24
+        }
+      ],
+      "recommendations": [
+        {
+          "id": "rec-1",
+          "author": "Coach Rameshwar Singh",
+          "role": "Chief Athletics Coach • AFI Level-3 Certified",
+          "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80",
+          "relation": "Coached student athlete for 3+ years in University & State Circuits",
+          "text": "Possesses rare competitive drive and mental toughness in pressure situations. Their ability to maintain focus and technique under fatigue is exemplary. Any national club or university program would benefit tremendously from their discipline and leadership."
+        },
+        {
+          "id": "rec-2",
+          "author": "Dr. Sunita Murthy",
+          "role": "Director of Physical Education • Collegiate Sports Board",
+          "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=120&q=80",
+          "relation": "University Sports Faculty & Athletic Board Overseer",
+          "text": "Exemplifies outstanding student-athlete balance. Leads by example in training attendance, ethical sportsmanship, and anti-doping integrity. A true role model for upcoming collegiate athletes."
+        }
+      ],
+      "achievements": [
+        {
+          "id": "ach-1",
+          "title": "Gold Medal - All India Inter-University 400m",
+          "year": "2024",
+          "tier": "National",
+          "icon": "military_tech",
+          "verifiedBy": "AIU Sports Federation",
+          "recordStat": "46.82s (PB)",
+          "description": "Gold in collegiate division with electronic photofinish timing recorded by AFI officials."
+        },
+        {
+          "id": "ach-2",
+          "title": "Silver Medal - Karnataka State Athletics Open",
+          "year": "2024",
+          "tier": "State",
+          "icon": "verified",
+          "verifiedBy": "Karnataka Athletic Assoc.",
+          "recordStat": "47.05s",
+          "description": "Runner-up finish in senior men 400m final at Sree Kanteerava Stadium."
+        },
+        {
+          "id": "ach-3",
+          "title": "AFI National Electronic Timing Clearance",
+          "year": "2024",
+          "tier": "National",
+          "icon": "speed",
+          "verifiedBy": "Athletics Federation of India",
+          "recordStat": "46.82s Gate Standard",
+          "description": "Certified sub-47 timing index officially logged in National Scouting Registry."
+        },
+        {
+          "id": "ach-4",
+          "title": "South Zone 4x400m Relay Record Anchor",
+          "year": "2023",
+          "tier": "University",
+          "icon": "bolt",
+          "verifiedBy": "South Zone University Board",
+          "recordStat": "3:08.41 Squad Time",
+          "description": "Split time 45.92s running final anchor leg in university championship victory."
+        },
+        {
+          "id": "ach-5",
+          "title": "State 200m Sprint Gold Standard",
+          "year": "2023",
+          "tier": "State",
+          "icon": "workspace_premium",
+          "verifiedBy": "State Olympic Committee",
+          "recordStat": "21.14s",
+          "description": "Personal best 200m performance with -0.4 m/s legal headwind recorded."
+        },
+        {
+          "id": "ach-6",
+          "title": "Elite Scout Index 94/100 Certification",
+          "year": "2025",
+          "tier": "Special",
+          "icon": "radar",
+          "verifiedBy": "Sports Authority of India (SAI)",
+          "recordStat": "Rank #2 in State U-23",
+          "description": "Ranked in the top 2% of varsity sprinters nationally based on biometric sprint analysis."
+        }
+      ],
+      "updatedAt": "2026-12-02T19:39:15.348Z"
+    },
+    {
+      "profile": {
+        "name": "Google Demo User",
+        "handle": "google_athlete",
+        "headline": "Athletics Competitor | Student Athlete • Varsity Sports Hub | Scout Index: 94/100 | Open for Scouting & Trials",
+        "role": "Athletics • Student Athlete",
+        "institution": "Varsity Sports Hub",
+        "department": "Sports Sciences & Athletics Department",
+        "location": "Regional Hub",
+        "regNumber": "BCU-2023-ATH-0941",
+        "avatar": "https://ui-avatars.com/api/?name=Google%20Demo%20User&background=2563eb&color=fff&size=400&bold=true",
+        "banner": "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1600&q=80",
+        "isOpenToScout": true,
+        "scoutingRoles": [
+          "National Track League Squads",
+          "World University Games Relay Trials",
+          "Corporate Sports Quota Officer"
+        ],
+        "scoutIndex": 94,
+        "stateRank": 2,
+        "nationalPercentile": "Top 2% Varsity Sprinters",
+        "personalBest": "46.82s (400m)",
+        "secondaryBest": "21.14s (200m)",
+        "reactionTime": "0.142s (Blocks)",
+        "trainingPace": "8.85 m/s",
+        "connectionsCount": "840+ Sports Network Connections",
+        "verifiedBadges": [
+          "AFI Electronic Photofinish Certified",
+          "AIU National Collegiate Champion",
+          "NADA Anti-Doping Cleared (A-Pool)",
+          "SAI High Performance Talent Node"
+        ],
+        "bio": "Competitive Athletics student athlete representing Varsity Sports Hub. Actively training and competing in championship trials."
+      },
+      "experience": [
+        {
+          "id": "exp-1",
+          "role": "Team Athlete • Athletics",
+          "organization": "Varsity Sports Hub",
+          "duration": "Jul 2023 – Present • 2 yrs 4 mos",
+          "location": "Regional Hub",
+          "description": "Leading the 5-member varsity relay squad. Anchored the team to victory at the South Zone Games with a split of 45.92s. Overseeing daily acceleration drills and blocks reaction training."
+        },
+        {
+          "id": "exp-2",
+          "role": "Senior Men 400m Sprinter",
+          "organization": "Karnataka State Athletics Association (KSAA)",
+          "duration": "Jan 2022 – Present • 3 yrs 10 mos",
+          "location": "Sree Kanteerava Outdoor Stadium",
+          "description": "Ranked #2 statewide in Under-23 Men division. Secured Silver Medal at the Karnataka State Open with 47.05s."
+        },
+        {
+          "id": "exp-3",
+          "role": "Junior National Sprint Trainee",
+          "organization": "Sports Authority of India (SAI) Regional Centre",
+          "duration": "Jun 2020 – Dec 2021 • 1 yr 7 mos",
+          "location": "SAI Southern Centre, Bengaluru",
+          "description": "Selected under the National Talent Scouting Scheme. Underwent specialized cadence pacing and electronic gate speed analysis."
+        }
+      ],
+      "education": [
+        {
+          "id": "edu-1",
+          "degree": "Bachelor of Physical Education & Sports Sciences (B.P.Ed)",
+          "institution": "Varsity Sports Hub",
+          "duration": "2022 – 2026 (Expected)",
+          "grade": "First Class with Distinction (CGPA: 8.8/10)",
+          "activities": "Captain of University Track Team, Sports Council Representative, Dean's Sports Honor Roll"
+        }
+      ],
+      "skills": [
+        {
+          "name": "400m Pacing & Acceleration Curve",
+          "endorsements": 42
+        },
+        {
+          "name": "Starting Blocks Reaction Drive",
+          "endorsements": 38
+        },
+        {
+          "name": "Blind Baton Exchange (20m Box)",
+          "endorsements": 35
+        },
+        {
+          "name": "VO2 Max Anaerobic Conditioning",
+          "endorsements": 29
+        },
+        {
+          "name": "Photofinish Velocity Analysis",
+          "endorsements": 26
+        },
+        {
+          "name": "Sports Psychology & Race Focus",
+          "endorsements": 24
+        }
+      ],
+      "recommendations": [
+        {
+          "id": "rec-1",
+          "author": "Coach Rameshwar Singh",
+          "role": "Chief Athletics Coach • AFI Level-3 Certified",
+          "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80",
+          "relation": "Coached student athlete for 3+ years in University & State Circuits",
+          "text": "Possesses rare competitive drive and mental toughness in pressure situations. Their ability to maintain focus and technique under fatigue is exemplary. Any national club or university program would benefit tremendously from their discipline and leadership."
+        },
+        {
+          "id": "rec-2",
+          "author": "Dr. Sunita Murthy",
+          "role": "Director of Physical Education • Collegiate Sports Board",
+          "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=120&q=80",
+          "relation": "University Sports Faculty & Athletic Board Overseer",
+          "text": "Exemplifies outstanding student-athlete balance. Leads by example in training attendance, ethical sportsmanship, and anti-doping integrity. A true role model for upcoming collegiate athletes."
+        }
+      ],
+      "achievements": [
+        {
+          "id": "ach-1",
+          "title": "Gold Medal - All India Inter-University 400m",
+          "year": "2024",
+          "tier": "National",
+          "icon": "military_tech",
+          "verifiedBy": "AIU Sports Federation",
+          "recordStat": "46.82s (PB)",
+          "description": "Gold in collegiate division with electronic photofinish timing recorded by AFI officials."
+        },
+        {
+          "id": "ach-2",
+          "title": "Silver Medal - Karnataka State Athletics Open",
+          "year": "2024",
+          "tier": "State",
+          "icon": "verified",
+          "verifiedBy": "Karnataka Athletic Assoc.",
+          "recordStat": "47.05s",
+          "description": "Runner-up finish in senior men 400m final at Sree Kanteerava Stadium."
+        },
+        {
+          "id": "ach-3",
+          "title": "AFI National Electronic Timing Clearance",
+          "year": "2024",
+          "tier": "National",
+          "icon": "speed",
+          "verifiedBy": "Athletics Federation of India",
+          "recordStat": "46.82s Gate Standard",
+          "description": "Certified sub-47 timing index officially logged in National Scouting Registry."
+        },
+        {
+          "id": "ach-4",
+          "title": "South Zone 4x400m Relay Record Anchor",
+          "year": "2023",
+          "tier": "University",
+          "icon": "bolt",
+          "verifiedBy": "South Zone University Board",
+          "recordStat": "3:08.41 Squad Time",
+          "description": "Split time 45.92s running final anchor leg in university championship victory."
+        },
+        {
+          "id": "ach-5",
+          "title": "State 200m Sprint Gold Standard",
+          "year": "2023",
+          "tier": "State",
+          "icon": "workspace_premium",
+          "verifiedBy": "State Olympic Committee",
+          "recordStat": "21.14s",
+          "description": "Personal best 200m performance with -0.4 m/s legal headwind recorded."
+        },
+        {
+          "id": "ach-6",
+          "title": "Elite Scout Index 94/100 Certification",
+          "year": "2025",
+          "tier": "Special",
+          "icon": "radar",
+          "verifiedBy": "Sports Authority of India (SAI)",
+          "recordStat": "Rank #2 in State U-23",
+          "description": "Ranked in the top 2% of varsity sprinters nationally based on biometric sprint analysis."
+        }
+      ],
+      "updatedAt": "2026-12-02T19:39:15.393Z"
+    },
+    {
+      "profile": {
+        "name": "sumeeet",
+        "handle": "sumeeet",
+        "headline": "400m Sprinter"
+      },
+      "experience": [],
+      "education": [],
+      "updatedAt": "2026-12-02T19:33:12.343Z"
+    }
   ]
 }
