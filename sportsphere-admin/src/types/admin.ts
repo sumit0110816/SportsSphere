@@ -229,13 +229,19 @@ export interface ScholarshipGrant {
   id: string;
   title: string;
   provider: string;
+  schemeCode?: string;
+  authorityType?: string;
   sport: string;
   grant: string;
   eligibility: string;
+  ageLimit?: string;
+  incomeLimit?: string;
+  requiredDocuments?: string[];
   deadline: string;
   slots: string;
   status: 'Open' | 'Closed' | 'Draft';
   description?: string;
+  guidelines?: string;
   createdAt: string;
 }
 

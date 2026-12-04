@@ -28,6 +28,7 @@ import { CommandPalette } from './components/common/CommandPalette';
 import { CreateEventModal } from './components/modals/CreateEventModal';
 import { ReviewApplicantModal } from './components/modals/ReviewApplicantModal';
 import { SupportModal } from './components/modals/SupportModal';
+import { ReportFairnessModal } from './components/modals/ReportFairnessModal';
 
 import { OverviewView } from './components/views/OverviewView';
 import { MyEventsView } from './components/views/MyEventsView';
@@ -64,6 +65,7 @@ export default function App() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isCmdPaletteOpen, setIsCmdPaletteOpen] = useState(false);
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [reviewApplicant, setReviewApplicant] = useState<RegistrationApplicant | null>(null);
 
   // Toast System
@@ -313,6 +315,7 @@ export default function App() {
       <Header
         currentView={currentView}
         onOpenCreateModal={() => setIsCreateModalOpen(true)}
+        onOpenReportModal={() => setIsReportModalOpen(true)}
         onOpenCmdPalette={() => setIsCmdPaletteOpen(true)}
         onNavigate={(view) => {
           setCurrentView(view);
@@ -549,6 +552,12 @@ export default function App() {
       <SupportModal
         isOpen={isSupportModalOpen}
         onClose={() => setIsSupportModalOpen(false)}
+        showToast={showToast}
+      />
+
+      <ReportFairnessModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
         showToast={showToast}
       />
 

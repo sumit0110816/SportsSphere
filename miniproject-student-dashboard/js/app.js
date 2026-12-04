@@ -421,6 +421,7 @@ async function initApp() {
     if (fbDb) {
       subscribeFirestoreHighlights();
       subscribeFirestorePublishedEvents();
+      subscribeFirestoreScholarships();
       subscribeFirestoreAthleteNotifications();
     }
 
@@ -597,6 +598,8 @@ function renderHeaderProfile() {
   if (savedBadge) {
     savedBadge.textContent = state.savedCompetitions.size;
   }
+
+  updateNotificationBadge();
 }
 
 // Render active tab view
@@ -1052,44 +1055,6 @@ function getHighlightsHTML() {
           </div>
         `).join('')}
       </div>
-
-      <!-- Real-Time Organizer Announcements & Notifications -->
-      <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4 mt-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-lg font-black text-slate-900">Organizer Announcements</h2>
-            <p class="text-xs text-slate-500">Event-specific updates sent only for competitions you registered in.</p>
-          </div>
-          <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
-            ${(state.organizerNotifications || []).filter((n) => !n.read).length} Unread
-          </span>
-        </div>
-        ${(state.organizerNotifications || []).length === 0
-          ? '<p class="text-xs text-slate-400 py-4 text-center">No organizer announcements for your registered events yet.</p>'
-          : `<div class="space-y-3">
-              ${(state.organizerNotifications || []).map((n) => `
-                <div class="p-4 rounded-2xl border ${n.read ? 'bg-slate-50 border-slate-200' : 'bg-blue-50/60 border-blue-200'} flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div class="space-y-1">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <span class="font-bold text-slate-900 text-sm">${n.title}</span>
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${n.read ? 'bg-slate-200 text-slate-600' : 'bg-blue-600 text-white'}">
-                        ${n.read ? 'Read' : 'Unread'}
-                      </span>
-                    </div>
-                    <div class="text-[11px] font-semibold text-blue-700">${n.eventTitle} • By ${n.organizerName}</div>
-                    <p class="text-xs text-slate-600 leading-relaxed">${n.message}</p>
-                    <div class="text-[10px] text-slate-400">${n.createdAtStr}</div>
-                  </div>
-                  ${!n.read ? `
-                    <button onclick="window.SportSphere.markOrganizerNotificationRead('${n.id}')" class="px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-blue-700 text-xs font-bold hover:bg-blue-50 shrink-0 cursor-pointer">
-                      Mark as Read
-                    </button>
-                  ` : ''}
-                </div>
-              `).join('')}
-            </div>`
-        }
-      </div>
     </div>
   `;
 }
@@ -1157,7 +1122,12 @@ function getProfileHTML() {
                   <span class="material-symbols-outlined text-base">edit</span>
                   Edit Profile
                 </button>
-              ` : ''}
+              ` : `
+                <button onclick="window.SportSphere.openReportModal('${state.publicCvData?.userId || 'athlete'}', '${String(profile.name || '').replace(/'/g, "\\'")}', 'athlete')" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition-all cursor-pointer">
+                  <span class="material-symbols-outlined text-base">flag</span>
+                  Report Athlete
+                </button>
+              `}
               <button onclick="window.SportSphere.shareProfileCV()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md transition-all">
                 <span class="material-symbols-outlined text-base">share</span>
                 Share Sports CV
@@ -1532,44 +1502,6 @@ function getCategoriesHTML() {
             </div>
           </div>
         `).join('')}
-      </div>
-
-      <!-- Real-Time Organizer Announcements & Notifications -->
-      <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4 mt-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-lg font-black text-slate-900">Organizer Announcements</h2>
-            <p class="text-xs text-slate-500">Event-specific updates sent only for competitions you registered in.</p>
-          </div>
-          <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
-            ${(state.organizerNotifications || []).filter((n) => !n.read).length} Unread
-          </span>
-        </div>
-        ${(state.organizerNotifications || []).length === 0
-          ? '<p class="text-xs text-slate-400 py-4 text-center">No organizer announcements for your registered events yet.</p>'
-          : `<div class="space-y-3">
-              ${(state.organizerNotifications || []).map((n) => `
-                <div class="p-4 rounded-2xl border ${n.read ? 'bg-slate-50 border-slate-200' : 'bg-blue-50/60 border-blue-200'} flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div class="space-y-1">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <span class="font-bold text-slate-900 text-sm">${n.title}</span>
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${n.read ? 'bg-slate-200 text-slate-600' : 'bg-blue-600 text-white'}">
-                        ${n.read ? 'Read' : 'Unread'}
-                      </span>
-                    </div>
-                    <div class="text-[11px] font-semibold text-blue-700">${n.eventTitle} • By ${n.organizerName}</div>
-                    <p class="text-xs text-slate-600 leading-relaxed">${n.message}</p>
-                    <div class="text-[10px] text-slate-400">${n.createdAtStr}</div>
-                  </div>
-                  ${!n.read ? `
-                    <button onclick="window.SportSphere.markOrganizerNotificationRead('${n.id}')" class="px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-blue-700 text-xs font-bold hover:bg-blue-50 shrink-0 cursor-pointer">
-                      Mark as Read
-                    </button>
-                  ` : ''}
-                </div>
-              `).join('')}
-            </div>`
-        }
       </div>
     </div>
   `;
@@ -2385,44 +2317,6 @@ function getAchievementsHTML() {
           </div>
         `).join('')}
       </div>
-
-      <!-- Real-Time Organizer Announcements & Notifications -->
-      <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4 mt-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-lg font-black text-slate-900">Organizer Announcements</h2>
-            <p class="text-xs text-slate-500">Event-specific updates sent only for competitions you registered in.</p>
-          </div>
-          <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
-            ${(state.organizerNotifications || []).filter((n) => !n.read).length} Unread
-          </span>
-        </div>
-        ${(state.organizerNotifications || []).length === 0
-          ? '<p class="text-xs text-slate-400 py-4 text-center">No organizer announcements for your registered events yet.</p>'
-          : `<div class="space-y-3">
-              ${(state.organizerNotifications || []).map((n) => `
-                <div class="p-4 rounded-2xl border ${n.read ? 'bg-slate-50 border-slate-200' : 'bg-blue-50/60 border-blue-200'} flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div class="space-y-1">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <span class="font-bold text-slate-900 text-sm">${n.title}</span>
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${n.read ? 'bg-slate-200 text-slate-600' : 'bg-blue-600 text-white'}">
-                        ${n.read ? 'Read' : 'Unread'}
-                      </span>
-                    </div>
-                    <div class="text-[11px] font-semibold text-blue-700">${n.eventTitle} • By ${n.organizerName}</div>
-                    <p class="text-xs text-slate-600 leading-relaxed">${n.message}</p>
-                    <div class="text-[10px] text-slate-400">${n.createdAtStr}</div>
-                  </div>
-                  ${!n.read ? `
-                    <button onclick="window.SportSphere.markOrganizerNotificationRead('${n.id}')" class="px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-blue-700 text-xs font-bold hover:bg-blue-50 shrink-0 cursor-pointer">
-                      Mark as Read
-                    </button>
-                  ` : ''}
-                </div>
-              `).join('')}
-            </div>`
-        }
-      </div>
     </div>
   `;
 }
@@ -2514,52 +2408,25 @@ function getScholarshipsHTML() {
               <div class="text-xs text-slate-600 space-y-1">
                 <span class="text-slate-400 font-bold">Eligibility:</span>
                 <p class="text-slate-700">${sch.eligibility}</p>
+                ${sch.schemeCode ? `<p class="text-[11px] text-indigo-700 font-bold pt-1">Scheme Code: ${sch.schemeCode} • ${sch.authorityType || 'Govt Grant'}</p>` : ''}
+                ${sch.ageLimit || sch.incomeLimit ? `<p class="text-[11px] text-slate-500">Age: ${sch.ageLimit || 'Open'} • Income Cap: ${sch.incomeLimit || 'N/A'}</p>` : ''}
+                ${Array.isArray(sch.requiredDocuments) && sch.requiredDocuments.length > 0
+                  ? `<div class="pt-2">
+                      <span class="text-[10px] font-bold uppercase text-slate-400">Required Govt Documents (${sch.requiredDocuments.length}):</span>
+                      <ul class="list-disc pl-4 text-[11px] text-slate-600 mt-1 space-y-0.5">
+                        ${sch.requiredDocuments.slice(0, 4).map((d) => `<li>${d}</li>`).join('')}
+                        ${sch.requiredDocuments.length > 4 ? `<li class="text-blue-600 font-semibold">+ ${sch.requiredDocuments.length - 4} more required...</li>` : ''}
+                      </ul>
+                    </div>`
+                  : ''}
               </div>
             </div>
 
-            <button onclick="window.SportSphere.showToast('Application drafted with your verified Athlete CV!')" class="mt-6 w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-all">
-              Apply via Sports CV
+            <button onclick="window.SportSphere.openScholarshipApplyModal('${sch.id}')" class="mt-6 w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-all cursor-pointer">
+              Apply & Upload Govt Docs
             </button>
           </div>
         `).join('')}
-      </div>
-
-      <!-- Real-Time Organizer Announcements & Notifications -->
-      <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4 mt-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-lg font-black text-slate-900">Organizer Announcements</h2>
-            <p class="text-xs text-slate-500">Event-specific updates sent only for competitions you registered in.</p>
-          </div>
-          <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
-            ${(state.organizerNotifications || []).filter((n) => !n.read).length} Unread
-          </span>
-        </div>
-        ${(state.organizerNotifications || []).length === 0
-          ? '<p class="text-xs text-slate-400 py-4 text-center">No organizer announcements for your registered events yet.</p>'
-          : `<div class="space-y-3">
-              ${(state.organizerNotifications || []).map((n) => `
-                <div class="p-4 rounded-2xl border ${n.read ? 'bg-slate-50 border-slate-200' : 'bg-blue-50/60 border-blue-200'} flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div class="space-y-1">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <span class="font-bold text-slate-900 text-sm">${n.title}</span>
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${n.read ? 'bg-slate-200 text-slate-600' : 'bg-blue-600 text-white'}">
-                        ${n.read ? 'Read' : 'Unread'}
-                      </span>
-                    </div>
-                    <div class="text-[11px] font-semibold text-blue-700">${n.eventTitle} • By ${n.organizerName}</div>
-                    <p class="text-xs text-slate-600 leading-relaxed">${n.message}</p>
-                    <div class="text-[10px] text-slate-400">${n.createdAtStr}</div>
-                  </div>
-                  ${!n.read ? `
-                    <button onclick="window.SportSphere.markOrganizerNotificationRead('${n.id}')" class="px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-blue-700 text-xs font-bold hover:bg-blue-50 shrink-0 cursor-pointer">
-                      Mark as Read
-                    </button>
-                  ` : ''}
-                </div>
-              `).join('')}
-            </div>`
-        }
       </div>
     </div>
   `;
@@ -2655,13 +2522,18 @@ export function openEventDetailsModal(compId) {
           <div class="sm:col-span-2"><span class="text-slate-400 block text-[10px] font-bold uppercase">Eligibility Criteria</span><strong class="text-slate-900">${comp.eligibility || 'Valid Athlete / College ID required'}</strong></div>
         </div>
 
-        <div class="flex items-center justify-end gap-3 pt-2">
-          <button type="button" onclick="window.SportSphere.closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 cursor-pointer">
-            Close
+        <div class="flex items-center justify-between gap-3 pt-2">
+          <button type="button" onclick="window.SportSphere.openReportModal('${comp.id}', '${String(comp.title || '').replace(/'/g, "\\'")}')" class="px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+            <span class="material-symbols-outlined text-sm">flag</span> Report Fairness
           </button>
-          <button type="button" onclick="window.SportSphere.openRegistrationModal('${comp.id}')" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md cursor-pointer">
-            Register Now
-          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="window.SportSphere.closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 cursor-pointer">
+              Close
+            </button>
+            <button type="button" onclick="window.SportSphere.openRegistrationModal('${comp.id}')" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md cursor-pointer">
+              Register Now
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -2822,6 +2694,25 @@ export function subscribeFirestorePublishedEvents() {
 }
 
 let notifUnsub = null;
+let globalNotifUnsub = null;
+export function subscribeFirestoreScholarships() {
+  if (!fbDb) return;
+  try {
+    onSnapshot(collection(fbDb, 'scholarships'), (snap) => {
+      const fsSchs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (!Array.isArray(state.scholarships)) state.scholarships = [];
+      const fsIds = new Set(fsSchs.map((s) => s.id));
+      const nonFs = state.scholarships.filter((s) => !fsIds.has(s.id));
+      state.scholarships = [...fsSchs, ...nonFs];
+      if (state.activeTab === 'scholarships') {
+        renderActiveTab();
+      }
+    });
+  } catch (err) {
+    console.warn('Firestore scholarships listener error:', err);
+  }
+}
+
 export function subscribeFirestoreAthleteNotifications() {
   if (!fbDb) return;
   const uid = fbAuth?.currentUser?.uid;
@@ -2830,37 +2721,333 @@ export function subscribeFirestoreAthleteNotifications() {
     return;
   }
   if (notifUnsub) notifUnsub();
+  if (globalNotifUnsub) globalNotifUnsub();
+
+  let personalList = [];
+  let globalList = [];
+  const mergeAndRender = () => {
+    const map = new Map();
+    [...personalList, ...globalList].forEach((item) => map.set(item.id, item));
+    state.organizerNotifications = Array.from(map.values()).sort((a, b) => b.ms - a.ms);
+    updateNotificationBadge();
+    if (state.activeTab === 'registrations' || state.activeTab === 'overview' || state.activeTab === 'scholarships') {
+      renderActiveTab();
+    }
+  };
+
+  const mapDoc = (d) => {
+    const data = d.data();
+    const ms = data.createdAt?.toDate ? data.createdAt.toDate().getTime() : Date.now();
+    return {
+      id: d.id,
+      ms,
+      title: data.title || 'Update',
+      message: data.message || '',
+      eventTitle: data.eventTitle || 'SportSync Update',
+      organizerName: data.organizerName || 'SportSync Admin',
+      read: Boolean(data.read),
+      createdAtStr: data.createdAt?.toDate ? data.createdAt.toDate().toLocaleString() : 'Just now',
+    };
+  };
+
   try {
-    const q = query(
-      collection(fbDb, 'notifications'),
-      where('recipientId', '==', uid)
-    );
-    notifUnsub = onSnapshot(q, (snap) => {
-      state.organizerNotifications = snap.docs
-        .map((d) => {
-          const data = d.data();
-          const ms = data.createdAt?.toDate ? data.createdAt.toDate().getTime() : 0;
-          return {
-            id: d.id,
-            ms,
-            title: data.title || 'Event Update',
-            message: data.message || '',
-            eventTitle: data.eventTitle || 'Registered Event',
-            organizerName: data.organizerName || 'Organizer',
-            read: Boolean(data.read),
-            createdAtStr: data.createdAt?.toDate
-              ? data.createdAt.toDate().toLocaleString()
-              : 'Just now',
-          };
-        })
-        .sort((a, b) => b.ms - a.ms);
-      if (state.activeTab === 'registrations' || state.activeTab === 'overview') {
-        renderActiveTab();
+    notifUnsub = onSnapshot(
+      query(collection(fbDb, 'notifications'), where('recipientId', '==', uid)),
+      (snap) => {
+        personalList = snap.docs.map(mapDoc);
+        mergeAndRender();
       }
-    });
+    );
+    globalNotifUnsub = onSnapshot(
+      query(collection(fbDb, 'notifications'), where('recipientId', '==', 'ALL_ATHLETES')),
+      (snap) => {
+        globalList = snap.docs.map(mapDoc);
+        mergeAndRender();
+      }
+    );
   } catch (err) {
     console.warn('Firestore notifications listener error:', err);
   }
+}
+
+export function openScholarshipApplyModal(schId) {
+  const sch = (state.scholarships || []).find((s) => s.id === schId);
+  if (!sch) return;
+  const modalContainer = document.getElementById('modal-container');
+  if (!modalContainer) return;
+
+  const reqDocs = Array.isArray(sch.requiredDocuments) && sch.requiredDocuments.length > 0
+    ? sch.requiredDocuments
+    : [
+        'Aadhaar Card / Govt Photo ID',
+        'Domicile / Residence Certificate',
+        'Family Income Certificate',
+        'Bonafide Student / College ID & Marksheet',
+        'Verified Sports Merit Certificate',
+        'Aadhaar-Seeded Bank Passbook (DBT)',
+      ];
+
+  modalContainer.innerHTML = `
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay animate-fade-in" onclick="if(event.target === this) window.SportSphere.closeModal()">
+      <form onsubmit="window.SportSphere.submitScholarshipApplication(event, '${sch.id}')" class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 relative animate-slide-up space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div>
+            <span class="text-[10px] font-black uppercase text-blue-600">${sch.authorityType || 'Govt Scholarship'} • ${sch.schemeCode || 'OFFICIAL'}</span>
+            <h2 class="text-lg font-black text-slate-900">${sch.title}</h2>
+            <p class="text-xs text-slate-500">${sch.provider} • ${sch.grant}</p>
+          </div>
+          <button type="button" onclick="window.SportSphere.closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer">
+            <span class="material-symbols-outlined text-lg">close</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+          <div><span class="text-slate-400 block">Age Limit</span><strong class="text-slate-800">${sch.ageLimit || 'Open'}</strong></div>
+          <div><span class="text-slate-400 block">Family Income Cap</span><strong class="text-slate-800">${sch.incomeLimit || 'As per Govt norms'}</strong></div>
+          <div class="sm:col-span-2"><span class="text-slate-400 block">Eligibility</span><strong class="text-slate-800">${sch.eligibility}</strong></div>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <h3 class="font-extrabold text-slate-800 uppercase tracking-wider text-[11px]">Mandatory Government Documents Verification</h3>
+          ${reqDocs.map((docLabel, idx) => `
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+              <label class="block font-bold text-slate-800">${idx + 1}. ${docLabel} *</label>
+              <input type="text" required data-doc-label="${docLabel}" placeholder="Enter Certificate/ID No. or Document Link (Drive/Cloudinary URL)" class="sch-doc-input w-full px-3 py-2 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="text-xs">
+          <label class="block font-bold text-slate-700 mb-1">Sports Achievements & Bank DBT Confirmation *</label>
+          <textarea id="sch-achievements-summary" rows="2" required placeholder="Mention State/National medals and confirm Aadhaar-linked DBT bank account..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="window.SportSphere.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer">Submit Govt Scholarship Application</button>
+        </div>
+      </form>
+    </div>
+  `;
+}
+
+export async function submitScholarshipApplication(e, schId) {
+  e.preventDefault();
+  if (!fbDb || !fbAuth?.currentUser) {
+    showToast('Please sign in with Firebase Auth to apply.', 'error');
+    return;
+  }
+  const sch = (state.scholarships || []).find((s) => s.id === schId);
+  const docInputs = Array.from(document.querySelectorAll('.sch-doc-input'));
+  const proofUrls = docInputs.map((inp) => `${inp.dataset.docLabel}: ${inp.value.trim()}`);
+  const summary = document.getElementById('sch-achievements-summary')?.value?.trim() || '';
+
+  try {
+    await addDoc(collection(fbDb, 'scholarshipApplications'), {
+      scholarshipId: schId,
+      scholarshipTitle: sch?.title || 'Scholarship Grant',
+      athleteId: fbAuth.currentUser.uid,
+      athleteUid: fbAuth.currentUser.uid,
+      athleteName: fbAuth.currentUser.displayName || state.athleteProfile?.profile?.name || 'Athlete',
+      athleteEmail: fbAuth.currentUser.email || '',
+      sport: sch?.sport || state.athleteProfile?.profile?.sport || 'All Sports',
+      institution: state.athleteProfile?.profile?.institution || 'Collegiate Varsity',
+      achievementsSummary: summary,
+      proofUrls,
+      status: 'pending',
+      appliedAt: new Date().toISOString(),
+    });
+    closeModal();
+    showToast('Scholarship application & Govt documents submitted to Admin for verification!', 'info');
+  } catch (err) {
+    showToast(err?.message || 'Failed to submit scholarship application.', 'error');
+  }
+}
+
+function updateNotificationBadge() {
+  const badge = document.getElementById('header-notif-badge');
+  if (!badge) return;
+  const unread = (state.organizerNotifications || []).filter((n) => !n.read).length;
+  if (unread > 0) {
+    badge.textContent = unread > 99 ? '99+' : String(unread);
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+}
+
+export function openReportModal(targetId = 'general', targetName = '', defaultRole = 'athlete') {
+  const modalContainer = document.getElementById('modal-container');
+  if (!modalContainer) return;
+
+  modalContainer.innerHTML = `
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay animate-fade-in" onclick="if(event.target === this) window.SportSphere.closeModal()">
+      <form onsubmit="window.SportSphere.submitFairnessReport(event)" class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 relative animate-slide-up space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+              <span class="material-symbols-outlined">flag</span>
+            </div>
+            <div>
+              <h2 class="text-base font-black text-slate-900">Report Fairness / Integrity Issue</h2>
+              <p class="text-[11px] text-slate-500">Sent directly to Admin Console for verification</p>
+            </div>
+          </div>
+          <button type="button" onclick="window.SportSphere.closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer">
+            <span class="material-symbols-outlined text-lg">close</span>
+          </button>
+        </div>
+
+        <input type="hidden" id="report-target-id" value="${targetId}" />
+
+        <div class="text-xs">
+          <label class="block font-bold text-slate-700 mb-1">Who / What are you reporting? *</label>
+          <select id="report-target-role" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="athlete" ${defaultRole === 'athlete' ? 'selected' : ''}>Athlete (Athlete-to-Athlete Report)</option>
+            <option value="coach" ${defaultRole === 'coach' ? 'selected' : ''}>Coach</option>
+            <option value="organizer" ${defaultRole === 'organizer' ? 'selected' : ''}>Organizer / Event</option>
+            <option value="match" ${defaultRole === 'match' ? 'selected' : ''}>Match / Scoring Result</option>
+          </select>
+        </div>
+
+        <div class="space-y-2 text-xs">
+          <label class="block font-bold text-slate-700">Select Reason for Fairness Review *</label>
+          <div class="space-y-2">
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="radio" name="reportCategory" value="misleading_record" checked class="text-amber-600" />
+              <div>
+                <div class="font-bold text-slate-900">Unfair Match / Scoring Bias</div>
+                <div class="text-[11px] text-slate-500">Manipulated results, biased officiating, or altered leaderboard</div>
+              </div>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="radio" name="reportCategory" value="fake_tournament" class="text-amber-600" />
+              <div>
+                <div class="font-bold text-slate-900">Fake or Fraudulent Tournament</div>
+                <div class="text-[11px] text-slate-500">Misleading event details, fake organizer, or fee scam</div>
+              </div>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="radio" name="reportCategory" value="fake_profile" class="text-amber-600" />
+              <div>
+                <div class="font-bold text-slate-900">Eligibility / Age / Identity Fraud</div>
+                <div class="text-[11px] text-slate-500">Impersonation or ineligible participant competing</div>
+              </div>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="radio" name="reportCategory" value="harassment" class="text-amber-600" />
+              <div>
+                <div class="font-bold text-slate-900">Harassment / Unsportsmanlike Conduct</div>
+                <div class="text-[11px] text-slate-500">Abuse, threats, or rule violations</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="text-xs">
+          <label class="block font-bold text-slate-700 mb-1">Event / User / Match Name *</label>
+          <input type="text" id="report-target-name" required value="${targetName}" placeholder="e.g., Inter-Collegiate Football Cup or Player Name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+
+        <div class="text-xs">
+          <label class="block font-bold text-slate-700 mb-1">Details & Evidence Notes *</label>
+          <textarea id="report-description" rows="3" required placeholder="Describe what happened so Admin can verify..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="window.SportSphere.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm cursor-pointer">Submit to Admin</button>
+        </div>
+      </form>
+    </div>
+  `;
+}
+
+export async function submitFairnessReport(e) {
+  e.preventDefault();
+  if (!fbDb || !fbAuth?.currentUser) {
+    showToast('Please sign in with Firebase Auth to submit a report.', 'error');
+    return;
+  }
+  const category = document.querySelector('input[name="reportCategory"]:checked')?.value || 'misleading_record';
+  const targetRole = document.getElementById('report-target-role')?.value || 'athlete';
+  const targetId = document.getElementById('report-target-id')?.value || 'general';
+  const targetName = document.getElementById('report-target-name')?.value?.trim() || 'SportSync Entity';
+  const description = document.getElementById('report-description')?.value?.trim() || '';
+  if (!description) return;
+
+  try {
+    await addDoc(collection(fbDb, 'reports'), {
+      reporterId: fbAuth.currentUser.uid,
+      reporterRole: state.currentRole || 'athlete',
+      reporterName: fbAuth.currentUser.displayName || state.athleteProfile?.profile?.name || 'Athlete',
+      reporterEmail: fbAuth.currentUser.email || '',
+      targetRole,
+      category,
+      priority: category === 'fake_tournament' || category === 'harassment' ? 'urgent' : 'high',
+      targetEntityId: targetId,
+      targetEntityName: `${targetName} (${targetRole})`,
+      description,
+      status: 'open',
+      createdAt: serverTimestamp(),
+    });
+    closeModal();
+    showToast('Fairness report submitted to Admin for verification.', 'info');
+  } catch (err) {
+    showToast(err?.message || 'Failed to submit report.', 'error');
+  }
+}
+
+export function openNotificationsModal() {
+  const modalContainer = document.getElementById('modal-container');
+  if (!modalContainer) return;
+  const items = state.organizerNotifications || [];
+  const unreadCount = items.filter((n) => !n.read).length;
+
+  modalContainer.innerHTML = `
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay animate-fade-in" onclick="if(event.target === this) window.SportSphere.closeModal()">
+      <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 relative animate-slide-up space-y-4 max-h-[85vh] flex flex-col">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
+              <span class="material-symbols-outlined">notifications</span>
+            </div>
+            <div>
+              <h2 class="text-base font-black text-slate-900">Organizer Announcements</h2>
+              <p class="text-[11px] text-slate-500">${unreadCount} unread notification(s)</p>
+            </div>
+          </div>
+          <button onclick="window.SportSphere.closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer">
+            <span class="material-symbols-outlined text-lg">close</span>
+          </button>
+        </div>
+
+        <div class="space-y-3 overflow-y-auto flex-1 pr-1">
+          ${items.length === 0
+            ? `<div class="text-center py-10 text-xs text-slate-400">No announcements for your registered events yet.</div>`
+            : items.map((n) => `
+                <div class="p-4 rounded-2xl border ${n.read ? 'bg-slate-50 border-slate-200' : 'bg-blue-50/70 border-blue-200'} space-y-1.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="font-bold text-slate-900 text-sm">${n.title}</div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${n.read ? 'bg-slate-200 text-slate-600' : 'bg-blue-600 text-white'}">${n.read ? 'Read' : 'Unread'}</span>
+                  </div>
+                  <div class="text-[11px] font-semibold text-blue-700">${n.eventTitle} • By ${n.organizerName}</div>
+                  <p class="text-xs text-slate-600 leading-relaxed">${n.message}</p>
+                  <div class="flex items-center justify-between pt-1">
+                    <span class="text-[10px] text-slate-400">${n.createdAtStr}</span>
+                    ${!n.read ? `
+                      <button onclick="window.SportSphere.markOrganizerNotificationRead('${n.id}'); window.SportSphere.openNotificationsModal();" class="px-2.5 py-1 rounded-lg bg-white border border-blue-200 text-blue-700 text-[11px] font-bold hover:bg-blue-50 cursor-pointer">
+                        Mark as Read
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+              `).join('')
+          }
+        </div>
+      </div>
+    </div>
+  `;
 }
 
 export async function markOrganizerNotificationRead(notifId) {
@@ -3562,7 +3749,10 @@ function subscribeFirestoreHighlights() {
 
 if (fbAuth) {
   onAuthStateChanged(fbAuth, () => {
-    if (fbDb) subscribeFirestoreHighlights();
+    if (fbDb) {
+      subscribeFirestoreHighlights();
+      subscribeFirestoreAthleteNotifications();
+    }
   });
 }
 
@@ -4457,6 +4647,11 @@ window.SportSphere = {
   openEventDetailsModal,
   handleRegistrationSubmit,
   markOrganizerNotificationRead,
+  openNotificationsModal,
+  openReportModal,
+  submitFairnessReport,
+  openScholarshipApplyModal,
+  submitScholarshipApplication,
   openModal,
   closeModal,
   handleTrialTimeSubmit,

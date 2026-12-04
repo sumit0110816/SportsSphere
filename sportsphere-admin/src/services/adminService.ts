@@ -1198,6 +1198,35 @@ export const disputePerformanceClaim = async (id: string, disputeReason: string)
 
 // 8. REPORTS & COMPLAINTS
 export const getReports = async (): Promise<ReportComplaint[]> => {
+  if (isFirebaseConfigured() && db) {
+    try {
+      const snap = await getDocs(collection(db, 'reports'));
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const existing = cachedReports.find((r) => r.id === docSnap.id);
+        const mapped: ReportComplaint = {
+          id: docSnap.id,
+          category: d.category || 'misleading_record',
+          priority: d.priority || 'high',
+          reporterName: d.reporterName || 'Platform User',
+          reporterEmail: d.reporterEmail || '',
+          targetEntityId: d.targetEntityId || 'general',
+          targetEntityName: d.targetEntityName || 'SportSync Entity',
+          description: d.description || d.reasonLabel || '',
+          evidenceUrls: Array.isArray(d.evidenceUrls) ? d.evidenceUrls : [],
+          status: d.status || 'open',
+          adminNotes: d.adminNotes || '',
+          createdAt: d.createdAt?.toDate ? d.createdAt.toDate().toISOString() : new Date().toISOString(),
+        };
+        if (existing) {
+          existing.status = mapped.status;
+          existing.adminNotes = mapped.adminNotes;
+        } else {
+          cachedReports.unshift(mapped);
+        }
+      });
+    } catch {}
+  }
   return cachedReports;
 };
 
@@ -1210,6 +1239,14 @@ export const updateReportStatus = async (
   if (rep) {
     rep.status = newStatus;
     if (notes) rep.adminNotes = notes;
+  }
+  if (isFirebaseConfigured() && db) {
+    try {
+      await updateDoc(doc(db, 'reports', id), {
+        status: newStatus,
+        adminNotes: notes || '',
+      });
+    } catch {}
   }
   return true;
 };
@@ -1301,12 +1338,46 @@ let cachedScholarships: ScholarshipGrant[] = [];
 let cachedScholarshipApplications: ScholarshipApplication[] = [];
 
 export const getScholarships = async (): Promise<ScholarshipGrant[]> => {
+  if (isFirebaseConfigured() && db) {
+    try {
+      const snap = await getDocs(collection(db, 'scholarships'));
+      const fsList: ScholarshipGrant[] = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        fsList.push({
+          id: docSnap.id,
+          title: d.title || '',
+          provider: d.provider || '',
+          schemeCode: d.schemeCode || '',
+          authorityType: d.authorityType || '',
+          sport: d.sport || 'All Sports',
+          grant: d.grant || '',
+          eligibility: d.eligibility || '',
+          ageLimit: d.ageLimit || '',
+          incomeLimit: d.incomeLimit || '',
+          requiredDocuments: Array.isArray(d.requiredDocuments) ? d.requiredDocuments : [],
+          deadline: d.deadline || '',
+          slots: d.slots || '',
+          status: d.status || 'Open',
+          description: d.description || '',
+          guidelines: d.guidelines || '',
+          createdAt: d.createdAt || new Date().toISOString(),
+        });
+      });
+      if (fsList.length > 0) {
+        cachedScholarships = fsList;
+      }
+    } catch {}
+  }
+
   try {
     const res = await fetch('/api/sync/scholarships');
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data.scholarships)) {
-        cachedScholarships = data.scholarships;
+        const existingIds = new Set(cachedScholarships.map((s) => s.id));
+        const extra = data.scholarships.filter((s: ScholarshipGrant) => !existingIds.has(s.id));
+        cachedScholarships = [...cachedScholarships, ...extra];
       }
     }
   } catch (e) {
@@ -1318,6 +1389,38 @@ export const getScholarships = async (): Promise<ScholarshipGrant[]> => {
 export const createScholarship = async (
   grant: Omit<ScholarshipGrant, 'id' | 'createdAt'>
 ): Promise<ScholarshipGrant | null> => {
+  let created: ScholarshipGrant | null = null;
+
+  if (isFirebaseConfigured() && db) {
+    try {
+      const docRef = await addDoc(collection(db, 'scholarships'), {
+        ...grant,
+        createdAt: new Date().toISOString(),
+      });
+      created = {
+        ...grant,
+        id: docRef.id,
+        createdAt: new Date().toISOString(),
+      };
+      cachedScholarships.unshift(created);
+
+      // Broadcast scholarship notification to all athletes in Firestore
+      await addDoc(collection(db, 'notifications'), {
+        recipientId: 'ALL_ATHLETES',
+        type: 'scholarship',
+        scholarshipId: docRef.id,
+        eventTitle: `${grant.provider} (${grant.schemeCode || 'Govt Grant'})`,
+        organizerName: grant.provider || 'SportSync Govt Grant Board',
+        title: `New Scholarship Open: ${grant.title}`,
+        message: `${grant.grant} • Deadline: ${grant.deadline}. Required Govt Docs: ${(grant.requiredDocuments || []).join(', ')}.`,
+        read: false,
+        createdAt: new Date(),
+      }).catch(() => {});
+    } catch (fsErr) {
+      console.warn('Firestore scholarship create skipped:', fsErr);
+    }
+  }
+
   try {
     const res = await fetch('/api/sync/create-scholarship', {
       method: 'POST',
@@ -1327,30 +1430,65 @@ export const createScholarship = async (
     if (res.ok) {
       const data = await res.json();
       if (data.scholarship) {
-        cachedScholarships.unshift(data.scholarship);
-        await logAdminAudit(
-          'SETTINGS_UPDATE',
-          'System',
-          data.scholarship.id,
-          data.scholarship.title,
-          `Created scholarship grant: ${data.scholarship.title} (${data.scholarship.grant})`
-        );
-        return data.scholarship;
+        if (!created) {
+          created = data.scholarship;
+          cachedScholarships.unshift(data.scholarship);
+        }
+        if (created) {
+          await logAdminAudit(
+            'SETTINGS_UPDATE',
+            'System',
+            created.id,
+            created.title,
+            `Created scholarship grant: ${created.title} (${created.grant})`
+          );
+        }
       }
     }
   } catch (e) {
     console.warn('Failed to create scholarship:', e);
   }
-  return null;
+  return created;
 };
 
 export const getScholarshipApplications = async (): Promise<ScholarshipApplication[]> => {
+  if (isFirebaseConfigured() && db) {
+    try {
+      const snap = await getDocs(collection(db, 'scholarshipApplications'));
+      const fsApps: ScholarshipApplication[] = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        fsApps.push({
+          id: docSnap.id,
+          scholarshipId: d.scholarshipId || '',
+          scholarshipTitle: d.scholarshipTitle || '',
+          applicantUid: d.athleteId || d.athleteUid || '',
+          applicantName: d.athleteName || 'Athlete',
+          applicantEmail: d.athleteEmail || '',
+          applicantCollege: d.institution || 'Collegiate Varsity',
+          sport: d.sport || 'All Sports',
+          achievements: d.achievementsSummary || '',
+          metricRecord: Array.isArray(d.proofUrls) ? d.proofUrls.join(' | ') : '',
+          documentUrl: Array.isArray(d.proofUrls) ? d.proofUrls[0] || '' : '',
+          status: d.status || 'pending',
+          submittedAt: d.appliedAt || new Date().toISOString(),
+          reviewNotes: d.reviewNotes || '',
+        });
+      });
+      if (fsApps.length > 0) {
+        cachedScholarshipApplications = fsApps;
+      }
+    } catch {}
+  }
+
   try {
     const res = await fetch('/api/sync/scholarship-applications');
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data.applications)) {
-        cachedScholarshipApplications = data.applications;
+        const existingIds = new Set(cachedScholarshipApplications.map((a) => a.id));
+        const extra = data.applications.filter((a: ScholarshipApplication) => !existingIds.has(a.id));
+        cachedScholarshipApplications = [...cachedScholarshipApplications, ...extra];
       }
     }
   } catch (e) {

@@ -8,7 +8,8 @@ import {
   Sparkles,
   Menu,
   X,
-  LogOut
+  LogOut,
+  Flag,
 } from 'lucide-react';
 import { ViewId } from '../../types';
 import { getLoggedInOrganizer } from '../../utils/userSession';
@@ -16,6 +17,7 @@ import { getLoggedInOrganizer } from '../../utils/userSession';
 interface HeaderProps {
   currentView: ViewId;
   onOpenCreateModal: () => void;
+  onOpenReportModal?: () => void;
   onOpenCmdPalette: () => void;
   onNavigate: (view: ViewId) => void;
   showToast: (msg: string) => void;
@@ -35,6 +37,7 @@ const HEADER_NAV_TABS: { id: ViewId; label: string }[] = [
 export const Header: React.FC<HeaderProps> = ({
   currentView,
   onOpenCreateModal,
+  onOpenReportModal,
   onOpenCmdPalette,
   onNavigate,
   showToast,
@@ -184,6 +187,17 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="hidden sm:inline">Create Event</span>
             <span className="sm:hidden inline">Create</span>
           </button>
+
+          {onOpenReportModal && (
+            <button
+              onClick={onOpenReportModal}
+              title="Report Fairness Issue to Admin"
+              className="inline-flex items-center gap-1 px-2.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold rounded-lg cursor-pointer"
+            >
+              <Flag className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Report</span>
+            </button>
+          )}
 
           {/* Organizer Credits Pill */}
           <div className="relative hidden xl:block" ref={creditsRef}>

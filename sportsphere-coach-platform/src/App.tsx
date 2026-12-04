@@ -19,6 +19,7 @@ import { NetworkView } from './components/Network/NetworkView';
 import { VideoModal } from './components/Common/VideoModal';
 import { SearchModal } from './components/Common/SearchModal';
 import { NotificationsDrawer } from './components/Common/NotificationsDrawer';
+import { ReportFairnessModal } from './components/Common/ReportFairnessModal';
 import { ToastContainer, ToastMessage } from './components/Common/Toast';
 import { HighlightReel, TabView } from './types/sports';
 
@@ -30,6 +31,7 @@ export default function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [isReportOpen, setIsReportOpen] = useState(false);
   const [activeVideoReel, setActiveVideoReel] = useState<HighlightReel | null>(null);
 
   // Role selector state
@@ -81,6 +83,7 @@ export default function App() {
         onOpenSidebar={() => setIsSidebarOpen(true)}
         onOpenSearch={() => setIsSearchOpen(true)}
         onOpenNotifications={() => setIsNotificationsOpen(true)}
+        onOpenReport={() => setIsReportOpen(true)}
         unreadCount={2}
       />
 
@@ -188,6 +191,12 @@ export default function App() {
       />
 
       {/* Toast Notification Container */}
+      <ReportFairnessModal
+        isOpen={isReportOpen}
+        onClose={() => setIsReportOpen(false)}
+        onToast={addToast}
+      />
+
       <ToastContainer toasts={toasts} onDismiss={handleDismissToast} />
     </div>
   );

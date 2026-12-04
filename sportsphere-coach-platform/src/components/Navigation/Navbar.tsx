@@ -13,6 +13,7 @@ import {
   Award,
   Video,
   Users,
+  Flag,
 } from 'lucide-react';
 import { TabView } from '../../types/sports';
 import { getLoggedInCoach } from '../../utils/userSession';
@@ -23,6 +24,7 @@ interface NavbarProps {
   onOpenSidebar: () => void;
   onOpenSearch: () => void;
   onOpenNotifications: () => void;
+  onOpenReport?: () => void;
   unreadCount?: number;
 }
 
@@ -32,6 +34,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenSidebar,
   onOpenSearch,
   onOpenNotifications,
+  onOpenReport,
   unreadCount = 2,
 }) => {
   const [coach, setCoach] = React.useState(() => getLoggedInCoach());
@@ -125,6 +128,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
             <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
           </button>
+
+          {/* Report Fairness Button */}
+          {onOpenReport && (
+            <button
+              onClick={onOpenReport}
+              title="Report Fairness Issue (Coach, Athlete, or Event)"
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold border border-amber-200 transition-colors cursor-pointer"
+            >
+              <Flag className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Report</span>
+            </button>
+          )}
 
           {/* Logout Button */}
           <button

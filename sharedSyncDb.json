@@ -476,6 +476,16 @@
   ],
   "notifications": [
     {
+      "id": "notif_sch_1796409772499",
+      "title": "New Grant Live: chaloo",
+      "message": "me has opened applications for \"chaloo\" (2). Review criteria and apply now!",
+      "target": "all",
+      "priority": "high",
+      "sentAt": "2026-12-04T18:42:52.499Z",
+      "sentBy": "Platform Governance Admin",
+      "readCount": 0
+    },
+    {
       "id": "notif_review_1795964990458",
       "title": "🏆 Scholarship Awarded: Adani Sportsline Emerging Sprinter Fellowship 2026",
       "message": "Congratulations Rohit Sharma! Your application for \"Adani Sportsline Emerging Sprinter Fellowship 2026\" has been approved by the Admin Governance Board. Approved by SAI Screening Committee. First tranche ₹1,00,000 sanctioned.",
@@ -527,6 +537,19 @@
     }
   ],
   "scholarships": [
+    {
+      "id": "sch_1796409772499",
+      "title": "chaloo",
+      "provider": "me",
+      "sport": "All Sports",
+      "grant": "2",
+      "eligibility": "v",
+      "deadline": "Jan 30, 2027",
+      "slots": "25 Athletes",
+      "status": "Open",
+      "description": "",
+      "createdAt": "2026-12-04T18:42:52.499Z"
+    },
     {
       "id": "sch_1795964990413",
       "title": "Adani Sportsline Emerging Sprinter Fellowship 2026",
@@ -1263,7 +1286,7 @@
           "description": "Ranked in the top 2% of varsity sprinters nationally based on biometric sprint analysis."
         }
       ],
-      "updatedAt": "2026-12-04T18:15:44.260Z"
+      "updatedAt": "2026-12-04T18:47:54.457Z"
     },
     {
       "profile": {

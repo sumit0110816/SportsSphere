@@ -39,6 +39,21 @@ export const ScholarshipsManagementView: React.FC<ScholarshipsManagementViewProp
   const [newDeadline, setNewDeadline] = useState('Jan 30, 2027');
   const [newSlots, setNewSlots] = useState('25 Athletes');
   const [newDescription, setNewDescription] = useState('');
+  const [newSchemeCode, setNewSchemeCode] = useState('');
+  const [newAuthorityType, setNewAuthorityType] = useState('Central Govt (SAI / MYAS)');
+  const [newAgeLimit, setNewAgeLimit] = useState('16 - 25 Years');
+  const [newIncomeLimit, setNewIncomeLimit] = useState('≤ ₹8,00,000 / annum');
+  const [newGuidelines, setNewGuidelines] = useState('');
+  const [requiredDocs, setRequiredDocs] = useState<string[]>([
+    'Aadhaar Card / Govt Photo ID',
+    'Domicile / Residence Certificate',
+    'Family Income Certificate (Revenue / Tehsildar)',
+    'Bonafide Student / College ID & Latest Marksheet',
+    'Verified Sports Merit / Federation Certificate (Last 2 Years)',
+    'Aadhaar-Seeded Bank Passbook / Cancelled Cheque (DBT)',
+    'Medical Fitness & Anti-Doping Undertaking',
+  ]);
+  const [customDocInput, setCustomDocInput] = useState('');
 
   // Review Modal State
   const [selectedApp, setSelectedApp] = useState<ScholarshipApplication | null>(null);
@@ -68,21 +83,29 @@ export const ScholarshipsManagementView: React.FC<ScholarshipsManagementViewProp
     await createScholarship({
       title: newTitle.trim(),
       provider: newProvider.trim() || 'National Sports Board',
+      schemeCode: newSchemeCode.trim() || `GOV-${Date.now().toString().slice(-5)}`,
+      authorityType: newAuthorityType,
       sport: newSport,
       grant: newGrant.trim(),
       eligibility: newEligibility.trim(),
+      ageLimit: newAgeLimit.trim(),
+      incomeLimit: newIncomeLimit.trim(),
+      requiredDocuments: requiredDocs,
       deadline: newDeadline,
       slots: newSlots,
       status: 'Open',
       description: newDescription.trim(),
+      guidelines: newGuidelines.trim(),
     });
 
     setIsCreateModalOpen(false);
     setNewTitle('');
     setNewProvider('');
+    setNewSchemeCode('');
     setNewGrant('');
     setNewEligibility('');
     setNewDescription('');
+    setNewGuidelines('');
     loadData();
   };
 
@@ -704,6 +727,8 @@ export const ScholarshipsManagementView: React.FC<ScholarshipsManagementViewProp
               maxWidth: '560px',
               width: '100%',
               padding: '28px',
+              maxHeight: '90vh',
+              overflowY: 'auto',
               boxShadow: '0 20px 40px -10px rgba(0,0,0,0.3)',
             }}
           >
@@ -880,6 +905,180 @@ export const ScholarshipsManagementView: React.FC<ScholarshipsManagementViewProp
                     }}
                   />
                 </div>
+              </div>
+
+              {/* Government Scheme Metadata */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: isDark ? '#CBD5E1' : '#475569', marginBottom: '4px' }}>
+                    Govt Scheme / Order Code *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. MYAS-KI-2026-04"
+                    value={newSchemeCode}
+                    onChange={(e) => setNewSchemeCode(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: `1px solid ${isDark ? '#334155' : '#CBD5E1'}`,
+                      backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                      color: isDark ? '#FFFFFF' : '#0F172A',
+                      fontSize: '13px',
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: isDark ? '#CBD5E1' : '#475569', marginBottom: '4px' }}>
+                    Sanctioning Authority
+                  </label>
+                  <select
+                    value={newAuthorityType}
+                    onChange={(e) => setNewAuthorityType(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: `1px solid ${isDark ? '#334155' : '#CBD5E1'}`,
+                      backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                      color: isDark ? '#FFFFFF' : '#0F172A',
+                      fontSize: '13px',
+                    }}
+                  >
+                    <option>Central Govt (SAI / MYAS)</option>
+                    <option>State Govt Sports Dept</option>
+                    <option>University / AIU</option>
+                    <option>District Sports Council</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: isDark ? '#CBD5E1' : '#475569', marginBottom: '4px' }}>
+                    Age Limit
+                  </label>
+                  <input
+                    type="text"
+                    value={newAgeLimit}
+                    onChange={(e) => setNewAgeLimit(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: `1px solid ${isDark ? '#334155' : '#CBD5E1'}`,
+                      backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                      color: isDark ? '#FFFFFF' : '#0F172A',
+                      fontSize: '13px',
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: isDark ? '#CBD5E1' : '#475569', marginBottom: '4px' }}>
+                    Annual Family Income Cap
+                  </label>
+                  <input
+                    type="text"
+                    value={newIncomeLimit}
+                    onChange={(e) => setNewIncomeLimit(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: `1px solid ${isDark ? '#334155' : '#CBD5E1'}`,
+                      backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                      color: isDark ? '#FFFFFF' : '#0F172A',
+                      fontSize: '13px',
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Mandatory Government Documents Checklist */}
+              <div style={{ padding: '12px', borderRadius: '10px', border: `1px solid ${isDark ? '#334155' : '#E2E8F0'}`, backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }}>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 800, color: isDark ? '#CBD5E1' : '#334155', marginBottom: '8px' }}>
+                  Required Government Documents Checklist (Athletes must submit all checked)
+                </label>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  {[
+                    'Aadhaar Card / Govt Photo ID',
+                    'Domicile / Residence Certificate',
+                    'Family Income Certificate (Revenue / Tehsildar)',
+                    'Caste / Category Certificate (if applicable)',
+                    'Bonafide Student / College ID & Latest Marksheet',
+                    'Verified Sports Merit / Federation Certificate (Last 2 Years)',
+                    'Aadhaar-Seeded Bank Passbook / Cancelled Cheque (DBT)',
+                    'Medical Fitness & Anti-Doping Undertaking',
+                  ].map((docItem) => {
+                    const checked = requiredDocs.includes(docItem);
+                    return (
+                      <label key={docItem} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: isDark ? '#E2E8F0' : '#334155', cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            setRequiredDocs((prev) =>
+                              checked ? prev.filter((d) => d !== docItem) : [...prev, docItem]
+                            )
+                          }
+                        />
+                        <span>{docItem}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                  <input
+                    type="text"
+                    placeholder="Add extra required document..."
+                    value={customDocInput}
+                    onChange={(e) => setCustomDocInput(e.target.value)}
+                    style={{
+                      flex: 1,
+                      padding: '6px 10px',
+                      borderRadius: '6px',
+                      border: `1px solid ${isDark ? '#334155' : '#CBD5E1'}`,
+                      backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
+                      color: isDark ? '#FFFFFF' : '#0F172A',
+                      fontSize: '12px',
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (customDocInput.trim() && !requiredDocs.includes(customDocInput.trim())) {
+                        setRequiredDocs((prev) => [...prev, customDocInput.trim()]);
+                        setCustomDocInput('');
+                      }
+                    }}
+                    style={{ padding: '6px 12px', borderRadius: '6px', backgroundColor: '#2563EB', color: '#FFF', border: 'none', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
+                  >
+                    + Add
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: isDark ? '#CBD5E1' : '#475569', marginBottom: '4px' }}>
+                  Official Guidelines / Verification Notes
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="e.g. DBT disbursement only to Aadhaar-linked bank accounts after physical verification."
+                  value={newGuidelines}
+                  onChange={(e) => setNewGuidelines(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '9px 12px',
+                    borderRadius: '8px',
+                    border: `1px solid ${isDark ? '#334155' : '#CBD5E1'}`,
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    color: isDark ? '#FFFFFF' : '#0F172A',
+                    fontSize: '12.5px',
+                  }}
+                />
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>

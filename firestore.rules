@@ -69,10 +69,13 @@ service cloud.firestore {
       allow create: if isSignedIn() && request.resource.data.organizerId == request.auth.uid;
     }
 
-    // Per-recipient Athlete Notifications
+    // Per-recipient Athlete Notifications + Global Scholarship Broadcasts
     match /notifications/{notifId} {
-      allow read: if isOwner(resource.data.recipientId) || isOwner(resource.data.organizerId);
-      allow create: if isSignedIn() && request.resource.data.organizerId == request.auth.uid;
+      allow read: if resource.data.recipientId == 'ALL_ATHLETES'
+        || isOwner(resource.data.recipientId)
+        || isOwner(resource.data.organizerId);
+      allow create: if isSignedIn()
+        && (request.resource.data.organizerId == request.auth.uid || request.resource.data.recipientId == 'ALL_ATHLETES');
       allow update: if isOwner(resource.data.recipientId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
     }
@@ -103,6 +106,26 @@ service cloud.firestore {
     match /organizerLogs/{logId} {
       allow read: if isOwner(resource.data.organizerId);
       allow create: if isSignedIn() && request.resource.data.organizerId == request.auth.uid;
+    }
+
+    // Fairness & Integrity Reports (submitted by Athletes, Organizers, Coaches; verified by Admin)
+    match /reports/{reportId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.status == 'open';
+      allow update: if isSignedIn();
+    }
+    // Scholarships & Government Document Applications
+    match /scholarships/{schId} {
+      allow read: if true;
+      allow create, update: if isSignedIn();
+    }
+
+    match /scholarshipApplications/{appId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.athleteId == request.auth.uid;
+      allow update: if isSignedIn();
     }
   }
 }
