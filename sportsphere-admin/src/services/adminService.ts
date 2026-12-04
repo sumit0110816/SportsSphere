@@ -952,6 +952,54 @@ export const suspendOrganizerRole = async (id: string, reason: string): Promise<
 
 // 5. EVENT APPROVALS
 export const getEvents = async (): Promise<TournamentEvent[]> => {
+  if (isFirebaseConfigured() && db) {
+    try {
+      const snap = await getDocs(collection(db, 'events'));
+      snap.forEach((docSnap) => {
+        const ev = docSnap.data();
+        const existing = cachedEvents.find((e) => e.id === docSnap.id);
+        const mappedStatus: TournamentEvent['status'] =
+          ev.publicationStatus === 'published' || ev.status === 'published'
+            ? 'published'
+            : ev.status === 'rejected' || ev.approvalStatus === 'Rejected'
+            ? 'rejected'
+            : ev.status === 'cancelled'
+            ? 'cancelled'
+            : 'pending';
+        if (existing) {
+          existing.status = mappedStatus;
+          existing.registeredCount = Number(ev.registeredCount ?? existing.registeredCount);
+          if (ev.rejectionReason) existing.rejectionReason = ev.rejectionReason;
+        } else {
+          cachedEvents.unshift({
+            id: docSnap.id,
+            title: ev.title || 'Untitled Event',
+            sport: ev.sport || 'Football',
+            organizerId: ev.organizerId || '',
+            organizerName: ev.organizerName || ev.organizationId || 'Verified Organizer',
+            college: ev.organizationId || ev.organizerName || 'University Sports Council',
+            venue: ev.venue || '',
+            city: ev.city || ev.district || '',
+            circuitTier:
+              ev.circuitTier === 'District' || ev.circuitTier === 'State' || ev.circuitTier === 'National'
+                ? ev.circuitTier
+                : 'University',
+            dates: { start: ev.date || '', end: ev.registrationDeadline || ev.date || '' },
+            maxTeams: Number(ev.totalCapacity || 32),
+            registeredCount: Number(ev.registeredCount || 0),
+            registrationFee: Number(ev.feeAmount || 0),
+            prizePool: ev.prizePool || 'Official Trophy',
+            posterUrl: ev.posterUrl || '',
+            status: mappedStatus,
+            isAiSanctioned: false,
+            rejectionReason: ev.rejectionReason || '',
+            submittedAt: ev.date || new Date().toISOString(),
+          });
+        }
+      });
+    } catch {}
+  }
+
   try {
     const res = await fetch('/api/sync/events?all=true');
     if (res.ok) {
@@ -1028,6 +1076,27 @@ export const updateEventStatus = async (
   if (ev) {
     ev.status = newStatus;
     if (reason) ev.rejectionReason = reason;
+
+    if (isFirebaseConfigured() && db) {
+      try {
+        await updateDoc(doc(db, 'events', eventId), {
+          status: newStatus,
+          approvalStatus:
+            newStatus === 'published' || newStatus === 'approved'
+              ? 'Approved'
+              : newStatus === 'rejected'
+              ? 'Rejected'
+              : newStatus === 'cancelled'
+              ? 'Cancelled'
+              : 'Pending',
+          publicationStatus:
+            newStatus === 'published' || newStatus === 'approved'
+              ? 'published'
+              : 'unpublished',
+          rejectionReason: reason || '',
+        });
+      } catch {}
+    }
 
     try {
       await fetch('/api/sync/update-event-status', {

@@ -193,9 +193,18 @@ export class SportSphereAPI {
     return { success: false };
   }
 
-  static async getAthleteCv(handle) {
+  static async getAthleteCv(queryOrHandle) {
     try {
-      const response = await fetch(`/api/sync/athlete-cv?handle=${encodeURIComponent(handle)}`);
+      const params = new URLSearchParams();
+      if (typeof queryOrHandle === 'string') {
+        params.set('handle', queryOrHandle);
+      } else if (queryOrHandle && typeof queryOrHandle === 'object') {
+        if (queryOrHandle.handle) params.set('handle', queryOrHandle.handle);
+        if (queryOrHandle.uid) params.set('uid', queryOrHandle.uid);
+        if (queryOrHandle.email) params.set('email', queryOrHandle.email);
+        if (queryOrHandle.name) params.set('name', queryOrHandle.name);
+      }
+      const response = await fetch(`/api/sync/athlete-cv?${params.toString()}`);
       if (response.ok) {
         return await response.json();
       }

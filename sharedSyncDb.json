@@ -336,6 +336,28 @@
   ],
   "events": [
     {
+      "id": "MPtNyNql2cxOGBDNSJmt",
+      "title": "lagori",
+      "subtitle": "Individual • Inter-University Level • Open",
+      "sport": "Football",
+      "date": "2026-12-20",
+      "daysLeft": 16,
+      "venue": "jcer",
+      "city": "belgaum",
+      "district": "belgavi",
+      "state": "karnataka",
+      "circuitTier": "Inter-University",
+      "registeredCount": 1,
+      "totalCapacity": 1,
+      "status": "published",
+      "fee": "₹500",
+      "feeAmount": 500,
+      "organizerName": "Sumit Margankop",
+      "publishedAt": "2026-12-04T17:55:51.487Z",
+      "rejectionReason": "Sanctioned & Published by Admin",
+      "sanctionedAt": "2026-12-04T18:11:09.432Z"
+    },
+    {
       "id": "evt_belagavi_cup_2026",
       "title": "Belagavi Inter-Collegiate Football Cup",
       "subtitle": "Men's Open . Belagavi District Championship",
@@ -347,7 +369,7 @@
       "district": "Belagavi District",
       "state": "Karnataka",
       "circuitTier": "District",
-      "registeredCount": 0,
+      "registeredCount": 2,
       "totalCapacity": 16,
       "status": "published",
       "fee": "?500 / team",
@@ -626,6 +648,66 @@
   ],
   "registrations": [
     {
+      "id": "reg-1796407932419",
+      "competitionId": "MPtNyNql2cxOGBDNSJmt",
+      "competitionTitle": "lagori",
+      "category": "400m Varsity Men (Individual)",
+      "appliedDate": "Dec 4, 2026",
+      "eventDate": "2026-12-20",
+      "venue": "jcer",
+      "fee": "₹500",
+      "status": "Confirmed",
+      "organizerStatus": "Pending",
+      "bibNumber": "SS-9043",
+      "laneInfo": "Heat 4, Lane 7",
+      "qrCodeSeed": "SS-1796407932420",
+      "athleteName": "Google Demo User",
+      "athleteEmail": "sumeetmargankop@gmail.com",
+      "athleteUid": "BCU-ATH-0941",
+      "teamOrCollege": "Varsity Sports Hub",
+      "createdAt": "2026-12-04T18:12:12.420Z"
+    },
+    {
+      "id": "reg-1796407316401",
+      "competitionId": "evt_belagavi_cup_2026",
+      "competitionTitle": "Belagavi Inter-Collegiate Football Cup",
+      "category": "400m Varsity Men (Individual)",
+      "appliedDate": "Dec 4, 2026",
+      "eventDate": "Dec 28, 2026",
+      "venue": "JCER Main Sports Ground",
+      "fee": "?500 / team",
+      "status": "Confirmed",
+      "organizerStatus": "Pending",
+      "bibNumber": "SS-3219",
+      "laneInfo": "Heat 3, Lane 7",
+      "qrCodeSeed": "SS-1796407316401",
+      "athleteName": "Google Demo User",
+      "athleteEmail": "sumeetmargankop@gmail.com",
+      "athleteUid": "BCU-ATH-0941",
+      "teamOrCollege": "Varsity Sports Hub",
+      "createdAt": "2026-12-04T18:01:56.401Z"
+    },
+    {
+      "id": "reg-1796407120520",
+      "competitionId": "evt_belagavi_cup_2026",
+      "competitionTitle": "Belagavi Inter-Collegiate Football Cup",
+      "category": "400m Varsity Men (Individual)",
+      "appliedDate": "Dec 4, 2026",
+      "eventDate": "Dec 28, 2026",
+      "venue": "JCER Main Sports Ground",
+      "fee": "?500 / team",
+      "status": "Confirmed",
+      "organizerStatus": "Pending",
+      "bibNumber": "SS-1147",
+      "laneInfo": "Heat 4, Lane 2",
+      "qrCodeSeed": "SS-1796407120521",
+      "athleteName": "Google Demo User",
+      "athleteEmail": "sumeetmargankop@gmail.com",
+      "athleteUid": "BCU-ATH-0941",
+      "teamOrCollege": "Varsity Sports Hub",
+      "createdAt": "2026-12-04T17:58:40.521Z"
+    },
+    {
       "id": "reg-1796239992293",
       "competitionId": "comp-1",
       "competitionTitle": "All-India Inter-University Football Cup",
@@ -647,6 +729,184 @@
     }
   ],
   "athleteCvs": [
+    {
+      "profile": {
+        "name": "Student Athlete",
+        "handle": "student-athlete",
+        "headline": "Varsity Student Athlete | Federation Registered | Open for Collegiate Scouting & Trials",
+        "role": "Varsity Student Athlete",
+        "institution": "Varsity Sports Association",
+        "department": "Sports Sciences & Athletics Department",
+        "location": "Regional Hub, India",
+        "regNumber": "BCU-2023-ATH-0941",
+        "avatar": "https://ui-avatars.com/api/?name=Student+Athlete&background=2563eb&color=fff&size=400&bold=true",
+        "banner": "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1600&q=80",
+        "isOpenToScout": true,
+        "scoutingRoles": [
+          "National Track League Squads",
+          "World University Games Relay Trials",
+          "Corporate Sports Quota Officer"
+        ],
+        "scoutIndex": 94,
+        "stateRank": 2,
+        "nationalPercentile": "Top 2% Varsity Sprinters",
+        "personalBest": "46.82s (400m)",
+        "secondaryBest": "21.14s (200m)",
+        "reactionTime": "0.142s (Blocks)",
+        "trainingPace": "8.85 m/s",
+        "connectionsCount": "840+ Sports Network Connections",
+        "verifiedBadges": [
+          "AFI Electronic Photofinish Certified",
+          "AIU National Collegiate Champion",
+          "NADA Anti-Doping Cleared (A-Pool)",
+          "SAI High Performance Talent Node"
+        ],
+        "bio": "Competitive varsity student athlete. Actively training and competing in regional and national championship circuits. Passionate about biomechanical performance, athletic excellence, and sportsmanship."
+      },
+      "experience": [
+        {
+          "id": "exp-1",
+          "role": "Team Captain & Anchor Leg (4x400m)",
+          "organization": "Bengaluru Central University Varsity Track Squad",
+          "duration": "Jul 2023 – Present • 2 yrs 4 mos",
+          "location": "Bengaluru, India",
+          "description": "Leading the 5-member varsity relay squad. Anchored the team to victory at the South Zone Games with a split of 45.92s. Overseeing daily acceleration drills and blocks reaction training."
+        },
+        {
+          "id": "exp-2",
+          "role": "Senior Men 400m Sprinter",
+          "organization": "Karnataka State Athletics Association (KSAA)",
+          "duration": "Jan 2022 – Present • 3 yrs 10 mos",
+          "location": "Sree Kanteerava Outdoor Stadium",
+          "description": "Ranked #2 statewide in Under-23 Men division. Secured Silver Medal at the Karnataka State Open with 47.05s."
+        },
+        {
+          "id": "exp-3",
+          "role": "Junior National Sprint Trainee",
+          "organization": "Sports Authority of India (SAI) Regional Centre",
+          "duration": "Jun 2020 – Dec 2021 • 1 yr 7 mos",
+          "location": "SAI Southern Centre, Bengaluru",
+          "description": "Selected under the National Talent Scouting Scheme. Underwent specialized cadence pacing and electronic gate speed analysis."
+        }
+      ],
+      "education": [
+        {
+          "id": "edu-1",
+          "degree": "Bachelor of Physical Education & Sports Sciences (B.P.Ed)",
+          "institution": "Bengaluru Central University",
+          "duration": "2022 – 2026 (Expected)",
+          "grade": "First Class with Distinction (CGPA: 8.8/10)",
+          "activities": "Captain of University Track Team, Sports Council Representative, Dean's Sports Honor Roll"
+        }
+      ],
+      "skills": [
+        {
+          "name": "400m Pacing & Acceleration Curve",
+          "endorsements": 42
+        },
+        {
+          "name": "Starting Blocks Reaction Drive",
+          "endorsements": 38
+        },
+        {
+          "name": "Blind Baton Exchange (20m Box)",
+          "endorsements": 35
+        },
+        {
+          "name": "VO2 Max Anaerobic Conditioning",
+          "endorsements": 29
+        },
+        {
+          "name": "Photofinish Velocity Analysis",
+          "endorsements": 26
+        },
+        {
+          "name": "Sports Psychology & Race Focus",
+          "endorsements": 24
+        }
+      ],
+      "recommendations": [
+        {
+          "id": "rec-1",
+          "author": "Coach Rameshwar Singh",
+          "role": "Chief Athletics Coach • AFI Level-3 Certified",
+          "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80",
+          "relation": "Coached student athlete for 3+ years in University & State Circuits",
+          "text": "Possesses rare competitive drive and mental toughness in pressure situations. Their ability to maintain focus and technique under fatigue is exemplary. Any national club or university program would benefit tremendously from their discipline and leadership."
+        },
+        {
+          "id": "rec-2",
+          "author": "Dr. Sunita Murthy",
+          "role": "Director of Physical Education • Collegiate Sports Board",
+          "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=120&q=80",
+          "relation": "University Sports Faculty & Athletic Board Overseer",
+          "text": "Exemplifies outstanding student-athlete balance. Leads by example in training attendance, ethical sportsmanship, and anti-doping integrity. A true role model for upcoming collegiate athletes."
+        }
+      ],
+      "achievements": [
+        {
+          "id": "ach-1",
+          "title": "Gold Medal - All India Inter-University 400m",
+          "year": "2024",
+          "tier": "National",
+          "icon": "military_tech",
+          "verifiedBy": "AIU Sports Federation",
+          "recordStat": "46.82s (PB)",
+          "description": "Gold in collegiate division with electronic photofinish timing recorded by AFI officials."
+        },
+        {
+          "id": "ach-2",
+          "title": "Silver Medal - Karnataka State Athletics Open",
+          "year": "2024",
+          "tier": "State",
+          "icon": "verified",
+          "verifiedBy": "Karnataka Athletic Assoc.",
+          "recordStat": "47.05s",
+          "description": "Runner-up finish in senior men 400m final at Sree Kanteerava Stadium."
+        },
+        {
+          "id": "ach-3",
+          "title": "AFI National Electronic Timing Clearance",
+          "year": "2024",
+          "tier": "National",
+          "icon": "speed",
+          "verifiedBy": "Athletics Federation of India",
+          "recordStat": "46.82s Gate Standard",
+          "description": "Certified sub-47 timing index officially logged in National Scouting Registry."
+        },
+        {
+          "id": "ach-4",
+          "title": "South Zone 4x400m Relay Record Anchor",
+          "year": "2023",
+          "tier": "University",
+          "icon": "bolt",
+          "verifiedBy": "South Zone University Board",
+          "recordStat": "3:08.41 Squad Time",
+          "description": "Split time 45.92s running final anchor leg in university championship victory."
+        },
+        {
+          "id": "ach-5",
+          "title": "State 200m Sprint Gold Standard",
+          "year": "2023",
+          "tier": "State",
+          "icon": "workspace_premium",
+          "verifiedBy": "State Olympic Committee",
+          "recordStat": "21.14s",
+          "description": "Personal best 200m performance with -0.4 m/s legal headwind recorded."
+        },
+        {
+          "id": "ach-6",
+          "title": "Elite Scout Index 94/100 Certification",
+          "year": "2025",
+          "tier": "Special",
+          "icon": "radar",
+          "verifiedBy": "Sports Authority of India (SAI)",
+          "recordStat": "Rank #2 in State U-23",
+          "description": "Ranked in the top 2% of varsity sprinters nationally based on biometric sprint analysis."
+        }
+      ],
+      "updatedAt": "2026-12-04T17:19:08.022Z"
+    },
     {
       "profile": {
         "name": "Sumeet",
@@ -823,9 +1083,11 @@
           "description": "Ranked in the top 2% of varsity sprinters nationally based on biometric sprint analysis."
         }
       ],
-      "updatedAt": "2026-12-02T19:39:15.348Z"
+      "updatedAt": "2026-12-03T07:20:07.275Z"
     },
     {
+      "userId": "",
+      "email": "",
       "profile": {
         "name": "Google Demo User",
         "handle": "google_athlete",
@@ -1001,7 +1263,7 @@
           "description": "Ranked in the top 2% of varsity sprinters nationally based on biometric sprint analysis."
         }
       ],
-      "updatedAt": "2026-12-02T19:39:15.393Z"
+      "updatedAt": "2026-12-04T18:15:44.260Z"
     },
     {
       "profile": {

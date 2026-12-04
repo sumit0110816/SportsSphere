@@ -7,6 +7,12 @@ import {
   Menu
 } from 'lucide-react';
 import { ViewId, SportEvent, RegistrationApplicant, ActivityItem } from './types';
+import { auth, isFirebaseConfigured } from './firebase/config';
+import {
+  subscribeToOrganizerEvents,
+  subscribeToOrganizerAllRegistrations,
+} from './services/organizerFirestoreService';
+import { getLoggedInOrganizer } from './utils/userSession';
 import {
   INITIAL_EVENTS,
   INITIAL_REGISTRATIONS,
@@ -42,11 +48,19 @@ export default function App() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // Core Data States
-  const [events, setEvents] = useState<SportEvent[]>(INITIAL_EVENTS);
-  const [registrations, setRegistrations] = useState<RegistrationApplicant[]>(INITIAL_REGISTRATIONS);
+  const organizerSession = getLoggedInOrganizer();
+  const [firebaseUid, setFirebaseUid] = useState<string>(() => auth?.currentUser?.uid || '');
+  const [events, setEvents] = useState<SportEvent[]>(() => (isFirebaseConfigured() ? [] : INITIAL_EVENTS));
+  const [registrations, setRegistrations] = useState<RegistrationApplicant[]>(() =>
+    isFirebaseConfigured() ? [] : INITIAL_REGISTRATIONS
+  );
   const [activities, setActivities] = useState<ActivityItem[]>(INITIAL_ACTIVITIES);
 
-  // Modals & Overlays
+  // Selected event & modals
+  const [selectedEventId, setSelectedEventId] = useState<string>('');
+  const [regStatusPreset, setRegStatusPreset] = useState<'All' | 'Pending' | 'Approved' | 'Declined'>('All');
+  const [editingEvent, setEditingEvent] = useState<SportEvent | null>(null);
+  const [announcementEventId, setAnnouncementEventId] = useState<string>('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isCmdPaletteOpen, setIsCmdPaletteOpen] = useState(false);
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
@@ -105,8 +119,40 @@ export default function App() {
     }
   };
 
-  // Sync existing events on mount and poll for status updates
+  // Subscribe to Firebase Auth & Organizer's Firestore Events
   useEffect(() => {
+    if (!auth) return;
+    const unsubAuth = auth.onAuthStateChanged((user) => {
+      setFirebaseUid(user?.uid || '');
+    });
+    return () => unsubAuth();
+  }, []);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured() || !firebaseUid) return;
+    const unsubEvents = subscribeToOrganizerEvents(
+      firebaseUid,
+      (firestoreEvents) => {
+        setEvents(firestoreEvents);
+        setSelectedEventId((prev) =>
+          prev && firestoreEvents.some((e) => e.id === prev)
+            ? prev
+            : firestoreEvents[0]?.id || ''
+        );
+      },
+      (err) => showToast(err)
+    );
+    return () => unsubEvents();
+  }, [firebaseUid, showToast]);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured() || !firebaseUid) return;
+    return subscribeToOrganizerAllRegistrations(events, setRegistrations);
+  }, [firebaseUid, events]);
+
+  // Sync existing events on mount and poll for status updates (only when not using Firestore)
+  useEffect(() => {
+    if (isFirebaseConfigured() && firebaseUid) return;
     const fetchSyncEvents = async () => {
       try {
         let res = await fetch('/api/sync/events?all=true');
@@ -315,62 +361,92 @@ export default function App() {
           {currentView === 'events' && (
             <MyEventsView
               events={events}
-              onOpenCreateModal={() => setIsCreateModalOpen(true)}
+              onOpenCreateModal={() => {
+                setEditingEvent(null);
+                setIsCreateModalOpen(true);
+              }}
+              onEditEvent={(ev) => {
+                setEditingEvent(ev);
+                setIsCreateModalOpen(true);
+              }}
+              onOpenEventRegistrations={(eventId, onlyApproved) => {
+                setSelectedEventId(eventId);
+                setRegStatusPreset(onlyApproved ? 'Approved' : 'All');
+                setCurrentView('registrations');
+              }}
+              onCreateAnnouncementForEvent={(eventId) => {
+                setAnnouncementEventId(eventId);
+                setCurrentView('announcements');
+              }}
               onNavigate={setCurrentView}
-              onPublishEvent={handlePublishEvent}
-              showToast={showToast}
+              onStatusChanged={showToast}
             />
           )}
 
           {currentView === 'registrations' && (
             <RegistrationsView
-              registrations={registrations}
-              onDecision={handleApplicantDecision}
-              onBatchApprove={handleBatchApprove}
+              events={events}
+              selectedEventId={selectedEventId}
+              onSelectEventId={setSelectedEventId}
+              initialStatusFilter={regStatusPreset}
               onOpenReviewModal={(applicant) => setReviewApplicant(applicant)}
-              showToast={showToast}
+              onToast={showToast}
             />
           )}
 
           {currentView === 'teams' && (
             <TeamsAthletesView
-              teams={INITIAL_TEAMS}
-              showToast={showToast}
+              events={events}
+              registrations={registrations}
+              onOpenReviewModal={(applicant) => setReviewApplicant(applicant)}
             />
           )}
 
           {currentView === 'fixtures' && (
-            <FixturesScheduleView showToast={showToast} />
+            <FixturesScheduleView
+              events={events}
+              registrations={registrations}
+              showToast={showToast}
+            />
           )}
 
           {currentView === 'scores' && (
-            <ScoresResultsView
-              initialScores={INITIAL_SCORES}
-              showToast={showToast}
-            />
+            <ScoresResultsView showToast={showToast} />
           )}
 
           {currentView === 'payments' && (
-            <PaymentsView showToast={showToast} />
+            <PaymentsView
+              events={events}
+              registrations={registrations}
+            />
           )}
 
           {currentView === 'venues' && (
-            <VenuesResourcesView
-              venues={INITIAL_VENUES}
+            <VenuesResourcesView showToast={showToast} />
+          )}
+
+          {currentView === 'announcements' && (
+            <AnnouncementsView
+              events={events}
+              initialEventId={announcementEventId}
+              organizerName={organizerSession.name}
               showToast={showToast}
             />
           )}
 
-          {currentView === 'announcements' && (
-            <AnnouncementsView showToast={showToast} />
-          )}
-
           {currentView === 'certificates' && (
-            <CertificatesView showToast={showToast} />
+            <CertificatesView
+              events={events}
+              registrations={registrations}
+              showToast={showToast}
+            />
           )}
 
           {currentView === 'analytics' && (
-            <AnalyticsView />
+            <AnalyticsView
+              events={events}
+              registrations={registrations}
+            />
           )}
 
           {currentView === 'settings' && (
@@ -444,9 +520,23 @@ export default function App() {
       {/* Global Modals & Dialogs */}
       <CreateEventModal
         isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onCreateEvent={handleCreateEvent}
-        showToast={showToast}
+        onClose={() => {
+          setIsCreateModalOpen(false);
+          setEditingEvent(null);
+        }}
+        editingEvent={editingEvent}
+        organizerName={organizerSession.name}
+        organizationId={organizerSession.organization || 'Verified Collegiate Org'}
+        onEventSaved={(savedEvent, isEdit) => {
+          if (!isEdit && savedEvent.id) {
+            broadcastPublishedEvent(savedEvent as SportEvent);
+          }
+          showToast(
+            isEdit
+              ? `Updated "${savedEvent.title}" in Firestore.`
+              : `Created "${savedEvent.title}" (Pending Approval).`
+          );
+        }}
       />
 
       <ReviewApplicantModal

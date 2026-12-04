@@ -1,365 +1,510 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Megaphone,
   Send,
-  Bell,
-  Smartphone,
   Users,
-  CheckCircle2,
   Clock,
-  Globe,
-  Zap,
-  ChevronRight,
+  Eye,
+  Trash2,
+  Edit3,
+  Paperclip,
+  Calendar,
+  CheckCircle2,
+  FileText,
+  X,
 } from 'lucide-react';
+import { SportEvent } from '../../types';
+import { auth } from '../../firebase/config';
+import {
+  subscribeToOrganizerAnnouncements,
+  createOrganizerAnnouncement,
+  updateOrganizerAnnouncement,
+  deleteOrganizerAnnouncement,
+  type AnnouncementRecord,
+} from '../../services/organizerFirestoreService';
+import { uploadMediaToCloudinary } from '../../utils/cloudinary';
 
 interface AnnouncementsViewProps {
+  events: SportEvent[];
+  initialEventId?: string;
+  organizerName?: string;
   showToast: (msg: string) => void;
 }
 
-const RECENT_ANNOUNCEMENTS = [
-  {
-    id: 1,
-    title: 'Schedule Update: Football Cup reporting time changed',
-    body: 'All participating teams must report by 7:30 AM at the main ground. Registration counter opens at 7:00 AM.',
-    recipients: 'Football Teams (16)',
-    channel: 'App Push + WhatsApp',
-    time: '2 hours ago',
-    status: 'Delivered',
-  },
-  {
-    id: 2,
-    title: 'Badminton Draw Announcement',
-    body: 'Official bracket has been published. Check the fixtures section for your match schedule.',
-    recipients: 'All Registered Athletes (486)',
-    channel: 'App Push',
-    time: '1 day ago',
-    status: 'Delivered',
-  },
-  {
-    id: 3,
-    title: 'Medical Waiver Reminder',
-    body: 'All athletes must submit signed medical waivers before the event. Deadline: Oct 22.',
-    recipients: 'Pending Registrations (12)',
-    channel: 'WhatsApp + SMS',
-    time: '2 days ago',
-    status: 'Delivered',
-  },
-];
+export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
+  events,
+  initialEventId = '',
+  organizerName = 'Tournament Director',
+  showToast,
+}) => {
+  const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>([]);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'scheduled' | 'draft'>('all');
 
-const CHANNELS = [
-  { id: 'app', label: 'App Push', icon: Smartphone, color: 'blue' },
-  { id: 'whatsapp', label: 'WhatsApp', icon: Globe, color: 'emerald' },
-  { id: 'sms', label: 'SMS', icon: Bell, color: 'amber' },
-];
-
-export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ showToast }) => {
-  const [recipientGroup, setRecipientGroup] = useState('All Registered Athletes (486)');
+  // Form state
   const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  const [selectedChannels, setSelectedChannels] = useState<string[]>(['app', 'whatsapp']);
-  const [priority, setPriority] = useState<'Normal' | 'High' | 'Urgent'>('Normal');
-  const [isSending, setIsSending] = useState(false);
-  const [adminBroadcasts, setAdminBroadcasts] = useState<any[]>([]);
+  const [message, setMessage] = useState('');
+  const [targetAudience, setTargetAudience] = useState<'event_participants' | 'specific_event' | 'all_my_events'>(
+    'event_participants'
+  );
+  const [selectedEventId, setSelectedEventId] = useState(initialEventId || events[0]?.id || '');
+  const [publishMode, setPublishMode] = useState<'now' | 'scheduled' | 'draft'>('now');
+  const [scheduledFor, setScheduledFor] = useState('');
+  const [attachmentUrl, setAttachmentUrl] = useState('');
+  const [uploadingAttachment, setUploadingAttachment] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
+  const [sending, setSending] = useState(false);
 
-  React.useEffect(() => {
-    const fetchAdminDirectives = async () => {
-      try {
-        const res = await fetch('/api/sync/notifications?target=organizers');
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data.notifications)) {
-            setAdminBroadcasts(data.notifications);
-          }
-        }
-      } catch {}
-    };
-    fetchAdminDirectives();
-    const interval = setInterval(fetchAdminDirectives, 10000);
-    return () => clearInterval(interval);
-  }, []);
+  // Edit modal state
+  const [editingAnn, setEditingAnn] = useState<AnnouncementRecord | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editMessage, setEditMessage] = useState('');
+  const fileRef = useRef<HTMLInputElement | null>(null);
 
-  const toggleChannel = (id: string) => {
-    setSelectedChannels(prev =>
-      prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]
-    );
+  useEffect(() => {
+    if (initialEventId) {
+      setSelectedEventId(initialEventId);
+      setTargetAudience('event_participants');
+    } else if (!selectedEventId && events[0]?.id) {
+      setSelectedEventId(events[0].id);
+    }
+  }, [initialEventId, events, selectedEventId]);
+
+  useEffect(() => {
+    const uid = auth?.currentUser?.uid || '';
+    if (!uid) {
+      setAnnouncements([]);
+      return;
+    }
+    return subscribeToOrganizerAnnouncements(uid, setAnnouncements);
+  }, [auth?.currentUser?.uid]);
+
+  const selectedEvent = events.find((e) => e.id === selectedEventId);
+
+  const filteredAnnouncements = useMemo(() => {
+    if (statusFilter === 'all') return announcements;
+    return announcements.filter((a) => a.status === statusFilter);
+  }, [announcements, statusFilter]);
+
+  const handleAttachmentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingAttachment(true);
+    const res = await uploadMediaToCloudinary(file, { folder: 'sportsync/announcements' });
+    setUploadingAttachment(false);
+    if (res.success && res.secureUrl) {
+      setAttachmentUrl(res.secureUrl);
+      showToast('Attachment uploaded.');
+    } else {
+      showToast(res.error || 'Attachment upload failed.');
+    }
   };
 
-  const handleDispatch = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !body.trim()) return;
-    setIsSending(true);
-    setTimeout(() => {
-      showToast(`📣 Broadcast "${title}" dispatched to ${recipientGroup}!`);
+    if (!title.trim() || !message.trim()) {
+      showToast('Announcement title and message are required.');
+      return;
+    }
+    if (targetAudience !== 'all_my_events' && !selectedEventId) {
+      showToast('Please select a target event.');
+      return;
+    }
+    if (publishMode === 'scheduled' && !scheduledFor) {
+      showToast('Please pick a schedule date & time.');
+      return;
+    }
+
+    setSending(true);
+    const res = await createOrganizerAnnouncement(
+      {
+        eventId: selectedEventId,
+        eventTitle: selectedEvent?.title || 'Event Broadcast',
+        title,
+        message,
+        targetAudience,
+        attachmentUrl,
+        publishMode,
+        scheduledFor,
+      },
+      events,
+      organizerName
+    );
+    setSending(false);
+
+    if (res.success) {
+      showToast(
+        publishMode === 'now'
+          ? `Published & notified ${res.recipientCount ?? 0} registered athlete(s)!`
+          : `Announcement saved as ${publishMode}.`
+      );
       setTitle('');
-      setBody('');
-      setIsSending(false);
-    }, 1200);
+      setMessage('');
+      setAttachmentUrl('');
+      setShowPreview(false);
+    } else {
+      showToast(res.error || 'Could not publish announcement.');
+    }
   };
 
-  const priorityColors = {
-    Normal: 'bg-slate-100 text-slate-700 border-slate-300',
-    High: 'bg-amber-50 text-amber-700 border-amber-300',
-    Urgent: 'bg-rose-50 text-rose-700 border-rose-300',
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingAnn) return;
+    const res = await updateOrganizerAnnouncement(editingAnn.id, {
+      title: editTitle,
+      message: editMessage,
+    });
+    if (res.success) {
+      showToast('Announcement updated.');
+      setEditingAnn(null);
+    } else {
+      showToast(res.error || 'Update failed.');
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    const res = await deleteOrganizerAnnouncement(id);
+    if (res.success) {
+      showToast('Announcement deleted.');
+    } else {
+      showToast(res.error || 'Delete failed.');
+    }
   };
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      {/* Header */}
+    <div className="space-y-5">
       <div>
-        <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Announcements</h1>
-        <p className="text-xs text-slate-500 mt-0.5">Send targeted broadcasts to athletes, teams, and coaches.</p>
+        <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+          Announcements & Athlete Notifications
+        </h1>
+        <p className="text-xs text-slate-500 mt-0.5">
+          Broadcast event-scoped updates, schedule changes, or results directly to registered athletes in real time.
+        </p>
       </div>
 
-      {/* Admin Governance Directives Banner */}
-      {adminBroadcasts.length > 0 && (
-        <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-4 shadow-2xs">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-amber-900">
-              Platform Governance Directives & Sanctions
-            </h3>
-          </div>
-          <div className="space-y-2">
-            {adminBroadcasts.slice(0, 3).map((item) => (
-              <div key={item.id} className="bg-white/90 border border-amber-200/60 rounded-xl p-3 text-xs">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="font-bold text-slate-900">{item.title}</span>
-                  <span className="text-[10px] text-amber-700 font-semibold px-2 py-0.5 bg-amber-100 rounded-full">
-                    {item.priority?.toUpperCase() || 'INFO'}
-                  </span>
-                </div>
-                <p className="text-slate-600 text-[11px] leading-relaxed">{item.message}</p>
-                <div className="text-[10px] text-slate-400 mt-1">
-                  Dispatched by: {item.sentBy || 'Platform Admin'} • {new Date(item.sentAt).toLocaleDateString()}
-                </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Left: Composer */}
+        <form
+          onSubmit={handleSubmit}
+          className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4 self-start"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
+                <Megaphone className="w-4 h-4" />
               </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Main layout */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        {/* Composer (left) */}
-        <div className="xl:col-span-7">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-            {/* Card header */}
-            <div className="p-5 border-b border-slate-100 flex items-center gap-3 bg-gradient-to-r from-blue-600 to-indigo-600">
-              <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-white">
-                <Megaphone className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-sm font-extrabold text-white">Broadcast Composer</h2>
-                <p className="text-[11px] text-blue-100">Send high-priority notifications to your audience</p>
-              </div>
+              <h2 className="font-bold text-slate-800 text-sm">Create Announcement</h2>
             </div>
+            <button
+              type="button"
+              onClick={() => setShowPreview((p) => !p)}
+              className="text-xs font-bold text-blue-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              {showPreview ? 'Edit' : 'Preview'}
+            </button>
+          </div>
 
-            <form onSubmit={handleDispatch} className="p-5 space-y-4">
-              {/* Recipients */}
+          {showPreview ? (
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+              <div className="text-[10px] font-bold uppercase text-blue-600">
+                {targetAudience === 'all_my_events'
+                  ? 'All My Events'
+                  : selectedEvent?.title || 'Selected Event'}
+              </div>
+              <div className="font-extrabold text-slate-900 text-sm">
+                {title || 'Announcement Title Preview'}
+              </div>
+              <p className="text-xs text-slate-600 whitespace-pre-wrap">
+                {message || 'Your announcement message will appear here for athletes.'}
+              </p>
+              {attachmentUrl && (
+                <a
+                  href={attachmentUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[11px] font-bold text-blue-600 underline inline-block"
+                >
+                  View Attached Media
+                </a>
+              )}
+            </div>
+          ) : (
+            <>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  <Users className="w-3.5 h-3.5 inline mr-1 text-slate-400" />
-                  Target Recipients
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+                  Target Audience
                 </label>
                 <select
-                  value={recipientGroup}
-                  onChange={(e) => setRecipientGroup(e.target.value)}
-                  className="w-full text-xs rounded-xl border border-slate-200 p-2.5 bg-slate-50 outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                  value={targetAudience}
+                  onChange={(e) => setTargetAudience(e.target.value as any)}
+                  className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 outline-hidden font-semibold text-slate-700"
                 >
-                  <option>All Registered Athletes (486)</option>
-                  <option>Team Coaches Only (14)</option>
-                  <option>Intercollege Football Teams Only (16)</option>
-                  <option>Badminton Tournament Draw (64)</option>
-                  <option>Pending Registration Athletes (12)</option>
+                  <option value="event_participants">All Participants Registered for Selected Event</option>
+                  <option value="specific_event">Specific Event Update</option>
+                  <option value="all_my_events">All My Events (Organizer-wide)</option>
                 </select>
               </div>
 
-              {/* Priority */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  <Zap className="w-3.5 h-3.5 inline mr-1 text-slate-400" />
-                  Priority Level
-                </label>
-                <div className="flex items-center gap-2">
-                  {(['Normal', 'High', 'Urgent'] as const).map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => setPriority(p)}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
-                        priority === p
-                          ? p === 'Urgent' ? 'bg-rose-600 text-white border-rose-600 shadow-sm' :
-                            p === 'High' ? 'bg-amber-500 text-white border-amber-500 shadow-sm' :
-                            'bg-blue-600 text-white border-blue-600 shadow-sm'
-                          : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  ))}
+              {targetAudience !== 'all_my_events' && (
+                <div>
+                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+                    Select Event *
+                  </label>
+                  <select
+                    value={selectedEventId}
+                    onChange={(e) => setSelectedEventId(e.target.value)}
+                    className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 outline-hidden font-semibold text-slate-700"
+                  >
+                    {events.length === 0 ? (
+                      <option value="">No events available</option>
+                    ) : (
+                      events.map((ev) => (
+                        <option key={ev.id} value={ev.id}>
+                          {ev.title} ({ev.sport})
+                        </option>
+                      ))
+                    )}
+                  </select>
                 </div>
-              </div>
+              )}
 
-              {/* Title */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Message Title <span className="text-rose-500">*</span>
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+                  Announcement Title *
                 </label>
                 <input
                   type="text"
+                  required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Schedule Update: Reporting time changed to 8:30 AM"
-                  required
-                  className="w-full text-xs rounded-xl border border-slate-200 p-2.5 bg-slate-50 outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors placeholder:text-slate-300"
+                  placeholder="e.g., Venue Reporting Time & Kit Check Update"
+                  className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 outline-hidden"
                 />
               </div>
 
-              {/* Body */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Broadcast Message <span className="text-rose-500">*</span>
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+                  Message *
                 </label>
                 <textarea
-                  value={body}
-                  onChange={(e) => setBody(e.target.value)}
                   rows={4}
-                  placeholder="Write your announcement here — include key info like bib collection, footwear restrictions, medical waiver deadlines, or parking..."
                   required
-                  className="w-full text-xs rounded-xl border border-slate-200 p-2.5 bg-slate-50 outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors resize-none placeholder:text-slate-300"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Write clear reporting times, match schedule updates, or instructions..."
+                  className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-3.5 outline-hidden resize-none"
                 />
-                <div className="text-[10px] text-slate-400 text-right mt-0.5">{body.length} characters</div>
               </div>
 
-              {/* Channels */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">Delivery Channels</label>
-                <div className="flex items-center gap-2 flex-wrap">
-                  {CHANNELS.map(({ id, label, icon: Icon, color }) => {
-                    const active = selectedChannels.includes(id);
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => toggleChannel(id)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
-                          active
-                            ? color === 'blue' ? 'bg-blue-100 text-blue-700 border-blue-300' :
-                              color === 'emerald' ? 'bg-emerald-100 text-emerald-700 border-emerald-300' :
-                              'bg-amber-100 text-amber-700 border-amber-300'
-                            : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+                    Publish Option
+                  </label>
+                  <select
+                    value={publishMode}
+                    onChange={(e) => setPublishMode(e.target.value as any)}
+                    className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 outline-hidden font-semibold"
+                  >
+                    <option value="now">Publish Now</option>
+                    <option value="scheduled">Schedule</option>
+                    <option value="draft">Save as Draft</option>
+                  </select>
+                </div>
+                {publishMode === 'scheduled' && (
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+                      Schedule Date
+                    </label>
+                    <input
+                      type="datetime-local"
+                      value={scheduledFor}
+                      onChange={(e) => setScheduledFor(e.target.value)}
+                      className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 outline-hidden"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/jpeg,image/png,video/mp4,video/webm"
+                  onChange={handleAttachmentUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={uploadingAttachment}
+                  onClick={() => fileRef.current?.click()}
+                  className="text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Paperclip className="w-3.5 h-3.5" />
+                  {uploadingAttachment ? 'Uploading...' : attachmentUrl ? 'Attachment Added ✓' : 'Attach Media'}
+                </button>
+              </div>
+            </>
+          )}
+
+          <button
+            type="submit"
+            disabled={sending || uploadingAttachment}
+            className="btn-shine btn-interactive w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+          >
+            <Send className="w-4 h-4" />
+            {sending
+              ? 'Processing...'
+              : publishMode === 'now'
+              ? 'Publish & Notify Athletes'
+              : publishMode === 'scheduled'
+              ? 'Schedule Announcement'
+              : 'Save Draft'}
+          </button>
+        </form>
+
+        {/* Right: History */}
+        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-bold text-slate-800 text-sm">Announcement History</h2>
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+              {(['all', 'published', 'scheduled', 'draft'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setStatusFilter(tab)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold capitalize cursor-pointer ${
+                    statusFilter === tab
+                      ? 'bg-white text-blue-700 shadow-sm font-bold'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {filteredAnnouncements.map((ann) => (
+              <div
+                key={ann.id}
+                className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-extrabold text-slate-900 text-xs">{ann.title}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                          ann.status === 'published'
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : ann.status === 'scheduled'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-slate-200 text-slate-700'
                         }`}
                       >
-                        <Icon className="w-3 h-3" />
-                        {label}
-                        {active && <CheckCircle2 className="w-3 h-3" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Preview strip */}
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-[11px] text-slate-600">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Ready to deliver via {selectedChannels.length} channel{selectedChannels.length !== 1 ? 's' : ''}</span>
-                </div>
-                <span className={`font-bold px-2 py-0.5 rounded-full text-[10px] ${
-                  priority === 'Urgent' ? 'bg-rose-100 text-rose-700' :
-                  priority === 'High' ? 'bg-amber-100 text-amber-700' :
-                  'bg-blue-100 text-blue-700'
-                }`}>
-                  {priority} Priority
-                </span>
-              </div>
-
-              {/* Submit */}
-              <button
-                type="submit"
-                disabled={isSending || !title.trim() || !body.trim()}
-                className={`btn-interactive btn-shine w-full py-3 font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-all ${
-                  isSending || !title.trim() || !body.trim()
-                    ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                    : 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/25'
-                }`}
-              >
-                {isSending ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Dispatching...
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    Dispatch Announcement
-                  </>
-                )}
-              </button>
-            </form>
-          </div>
-        </div>
-
-        {/* Recent Announcements (right) */}
-        <div className="xl:col-span-5 space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-violet-100 text-violet-600 flex items-center justify-center">
-                  <Clock className="w-3.5 h-3.5" />
-                </div>
-                <h3 className="text-xs font-bold text-slate-900">Recent Broadcasts</h3>
-              </div>
-              <span className="text-[10px] text-slate-400 font-medium">{RECENT_ANNOUNCEMENTS.length} sent</span>
-            </div>
-
-            <div className="divide-y divide-slate-100">
-              {RECENT_ANNOUNCEMENTS.map((ann) => (
-                <div key={ann.id} className="p-4 hover:bg-slate-50/70 transition-colors group cursor-pointer">
-                  <div className="flex items-start justify-between gap-2 mb-1.5">
-                    <h4 className="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors leading-tight">
-                      {ann.title}
-                    </h4>
-                    <span className="text-[9px] text-slate-400 whitespace-nowrap shrink-0">{ann.time}</span>
+                        {ann.status}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-blue-600 font-semibold mt-0.5 flex items-center gap-1.5">
+                      <Calendar className="w-3 h-3" /> {ann.eventTitle}
+                    </div>
                   </div>
-                  <p className="text-[11px] text-slate-500 leading-relaxed line-clamp-2">{ann.body}</p>
-                  <div className="flex items-center gap-2 mt-2.5 flex-wrap">
-                    <span className="inline-flex items-center gap-1 text-[10px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
-                      <Users className="w-2.5 h-2.5" />
-                      {ann.recipients}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 font-bold">
-                      <CheckCircle2 className="w-2.5 h-2.5" />
-                      {ann.status}
-                    </span>
+
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => {
+                        setEditingAnn(ann);
+                        setEditTitle(ann.title);
+                        setEditMessage(ann.message);
+                      }}
+                      className="p-1.5 rounded-lg hover:bg-white text-slate-500 hover:text-blue-600 cursor-pointer"
+                      title="Edit"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(ann.id)}
+                      className="p-1.5 rounded-lg hover:bg-white text-slate-500 hover:text-rose-600 cursor-pointer"
+                      title="Delete"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
 
-          {/* Tips */}
-          <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-5 text-white">
-            <div className="flex items-center gap-2 mb-3">
-              <Zap className="w-4 h-4 text-yellow-300" />
-              <span className="text-xs font-extrabold">Broadcast Tips</span>
-            </div>
-            <ul className="space-y-2 text-[11px] text-blue-100">
-              {[
-                'Send urgent alerts at least 24 hours before events.',
-                'Use WhatsApp for high-priority schedule changes.',
-                'Keep titles under 60 characters for push notifications.',
-                'Target specific groups to reduce notification fatigue.',
-              ].map((tip, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <ChevronRight className="w-3 h-3 shrink-0 mt-0.5 text-blue-300" />
-                  {tip}
-                </li>
-              ))}
-            </ul>
+                <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-wrap">{ann.message}</p>
+
+                <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+                  <span className="inline-flex items-center gap-1">
+                    <Users className="w-3 h-3" /> {ann.recipientCount} recipient(s) notified
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="w-3 h-3" /> {ann.scheduledFor || ann.createdAt}
+                  </span>
+                </div>
+              </div>
+            ))}
+
+            {filteredAnnouncements.length === 0 && (
+              <div className="text-center py-12 text-slate-400 text-xs">
+                <FileText className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+                No announcements found in this category.
+              </div>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Edit Announcement Modal */}
+      {editingAnn && (
+        <div
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4"
+          onClick={() => setEditingAnn(null)}
+        >
+          <form
+            onSubmit={handleSaveEdit}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-slate-900 text-sm">Edit Announcement</h3>
+              <button type="button" onClick={() => setEditingAnn(null)} className="cursor-pointer">
+                <X className="w-4 h-4 text-slate-400" />
+              </button>
+            </div>
+            <input
+              type="text"
+              required
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 outline-hidden"
+            />
+            <textarea
+              rows={4}
+              required
+              value={editMessage}
+              onChange={(e) => setEditMessage(e.target.value)}
+              className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-3.5 outline-hidden"
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingAnn(null)}
+                className="flex-1 py-2 text-xs font-bold bg-slate-100 text-slate-700 rounded-xl cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="flex-1 py-2 text-xs font-bold bg-blue-600 text-white rounded-xl cursor-pointer inline-flex items-center justify-center gap-1"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" /> Save Changes
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,275 +1,838 @@
-import React, { useState } from 'react';
-import { X, Calendar, MapPin, Users, Trophy, Sparkles } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  X,
+  Trophy,
+  MapPin,
+  Calendar,
+  Users,
+  Upload,
+  Film,
+  Image as ImageIcon,
+  Loader2,
+  AlertCircle,
+  CheckCircle2,
+  ShieldCheck,
+  Clock,
+  IndianRupee,
+  Phone,
+  LogIn,
+} from 'lucide-react';
+import {
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signInWithPopup,
+} from 'firebase/auth';
+import { auth, googleProvider, isFirebaseConfigured } from '../../firebase/config';
+import { uploadMediaToCloudinary, validateMediaFile } from '../../utils/cloudinary';
+import { createOrganizerEvent, updateOrganizerEvent } from '../../services/organizerFirestoreService';
 import { SportEvent } from '../../types';
 
 interface CreateEventModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCreateEvent: (event: Omit<SportEvent, 'id'>) => void;
-  showToast: (msg: string) => void;
+  editingEvent?: SportEvent | null;
+  organizerName?: string;
+  organizationId?: string;
+  onEventSaved?: (savedEvent: Partial<SportEvent>, isEdit: boolean) => void;
 }
+
+const SPORTS_LIST = [
+  'Football',
+  'Basketball',
+  'Cricket',
+  'Athletics',
+  'Badminton',
+  'Volleyball',
+  'Tennis',
+  'Swimming',
+  'Kabaddi',
+  'Hockey',
+  'Table Tennis',
+  'Chess',
+];
+
+const TIERS_LIST: SportEvent['circuitTier'][] = [
+  'District',
+  'State',
+  'Inter-University',
+  'National',
+];
+
+const GENDER_LIST: Array<'Open' | 'Men' | 'Women' | 'Mixed'> = [
+  'Open',
+  'Men',
+  'Women',
+  'Mixed',
+];
 
 export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   isOpen,
   onClose,
-  onCreateEvent,
-  showToast,
+  editingEvent = null,
+  organizerName = 'Tournament Director',
+  organizationId = 'Verified Collegiate Org',
+  onEventSaved,
 }) => {
+  const isEdit = Boolean(editingEvent?.id);
+
+  // Core 21 Event Fields
   const [title, setTitle] = useState('');
-  const [subtitle, setSubtitle] = useState("Men's & Women's • Intercollege");
   const [sport, setSport] = useState('Football');
-  const [circuitTier, setCircuitTier] = useState<'District' | 'State' | 'National' | 'University'>('District');
-  const [district, setDistrict] = useState('Belagavi');
-  const [state, setState] = useState('Karnataka');
-  const [city, setCity] = useState('Belagavi');
-  const [venue, setVenue] = useState('Main Ground JCER');
-  const [capacity, setCapacity] = useState('16');
-  const [date, setDate] = useState('Dec 15, 2026');
+  const [description, setDescription] = useState('');
+  const [posterUrl, setPosterUrl] = useState('');
+  const [posterMediaType, setPosterMediaType] = useState<'image' | 'video'>('image');
+  const [posterPublicId, setPosterPublicId] = useState('');
+
+  const [date, setDate] = useState('');
+  const [registrationStartDate, setRegistrationStartDate] = useState('');
+  const [registrationDeadline, setRegistrationDeadline] = useState('');
+  const [startTime, setStartTime] = useState('09:00');
+  const [endTime, setEndTime] = useState('18:00');
+
+  const [venue, setVenue] = useState('');
+  const [city, setCity] = useState('');
+  const [district, setDistrict] = useState('');
+  const [stateName, setStateName] = useState('');
+
+  const [circuitTier, setCircuitTier] = useState<SportEvent['circuitTier']>('District');
+  const [participationType, setParticipationType] = useState<'Individual' | 'Team'>('Team');
+  const [totalCapacity, setTotalCapacity] = useState('16');
+  const [feeAmount, setFeeAmount] = useState('500');
+
+  const [eligibility, setEligibility] = useState('Valid College / Federation ID required');
+  const [ageGroup, setAgeGroup] = useState('Under-23 / Open Collegiate');
+  const [genderCategory, setGenderCategory] = useState<'Open' | 'Men' | 'Women' | 'Mixed'>('Open');
+  const [contactInfo, setContactInfo] = useState('');
+
+  // Media upload state
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [mediaError, setMediaError] = useState('');
+
+  // Form submit & auth state
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [authUser, setAuthUser] = useState(() => auth?.currentUser || null);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState('');
+
+  useEffect(() => {
+    if (!auth) return;
+    setAuthUser(auth.currentUser);
+    const unsub = auth.onAuthStateChanged((u) => setAuthUser(u));
+    return () => unsub();
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setFormError('');
+    setMediaError('');
+    setUploadProgress(0);
+
+    if (editingEvent) {
+      setTitle(editingEvent.title || '');
+      setSport(editingEvent.sport || 'Football');
+      setDescription(editingEvent.description || '');
+      setPosterUrl(editingEvent.posterUrl || '');
+      setPosterMediaType(editingEvent.posterMediaType || 'image');
+      setPosterPublicId(editingEvent.posterPublicId || '');
+      setDate(editingEvent.date || '');
+      setRegistrationStartDate(editingEvent.registrationStartDate || '');
+      setRegistrationDeadline(editingEvent.registrationDeadline || '');
+      setStartTime(editingEvent.startTime || '09:00');
+      setEndTime(editingEvent.endTime || '18:00');
+      setVenue(editingEvent.venue || '');
+      setCity(editingEvent.city || '');
+      setDistrict(editingEvent.district || '');
+      setStateName(editingEvent.state || '');
+      setCircuitTier(editingEvent.circuitTier || 'District');
+      setParticipationType(editingEvent.participationType || 'Team');
+      setTotalCapacity(String(editingEvent.totalCapacity || 16));
+      setFeeAmount(String(editingEvent.feeAmount ?? 0));
+      setEligibility(editingEvent.eligibility || 'Valid College / Federation ID required');
+      setAgeGroup(editingEvent.ageGroup || 'Open');
+      setGenderCategory(editingEvent.genderCategory || 'Open');
+      setContactInfo(editingEvent.contactInfo || '');
+    } else {
+      setTitle('');
+      setSport('Football');
+      setDescription('');
+      setPosterUrl('');
+      setPosterMediaType('image');
+      setPosterPublicId('');
+      setDate('');
+      setRegistrationStartDate('');
+      setRegistrationDeadline('');
+      setStartTime('09:00');
+      setEndTime('18:00');
+      setVenue('');
+      setCity('');
+      setDistrict('');
+      setStateName('');
+      setCircuitTier('District');
+      setParticipationType('Team');
+      setTotalCapacity('16');
+      setFeeAmount('500');
+      setEligibility('Valid College / Federation ID required');
+      setAgeGroup('Under-23 / Open Collegiate');
+      setGenderCategory('Open');
+      setContactInfo('');
+    }
+  }, [isOpen, editingEvent]);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) return;
+  const handlePosterFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setMediaError('');
+    setUploadProgress(0);
 
-    onCreateEvent({
-      title: title.trim(),
-      subtitle,
-      sport,
-      circuitTier,
-      district,
-      state,
-      city: city || district,
-      date,
-      daysLeft: 14,
-      daysLeftColor: 'blue',
-      venue,
-      registeredCount: 0,
-      totalCapacity: parseInt(capacity, 10) || 16,
-      status: 'pending',
+    const check = await validateMediaFile(file);
+    if (!check.valid) {
+      setMediaError(check.error || 'Invalid media file.');
+      return;
+    }
+
+    setUploadingMedia(true);
+    const res = await uploadMediaToCloudinary(file, {
+      folder: 'sportsync/event_posters',
+      onProgress: (pct) => setUploadProgress(pct),
     });
+    setUploadingMedia(false);
 
-    showToast(`"${title}" submitted for Admin Sanction (:3003)!`);
-    setTitle('');
-    onClose();
+    if (!res.success || !res.secureUrl) {
+      setMediaError(res.error || 'Cloudinary upload failed.');
+      return;
+    }
+
+    setPosterUrl(res.secureUrl);
+    setPosterMediaType(res.mediaType || 'image');
+    setPosterPublicId(res.publicId || '');
+  };
+
+  const handleInlineAuth = async (mode: 'signin' | 'signup' | 'google') => {
+    if (!auth) return;
+    setAuthError('');
+    setAuthBusy(true);
+    try {
+      if (mode === 'google' && googleProvider) {
+        await signInWithPopup(auth, googleProvider);
+      } else if (mode === 'signin') {
+        await signInWithEmailAndPassword(auth, authEmail.trim(), authPassword);
+      } else {
+        await createUserWithEmailAndPassword(auth, authEmail.trim(), authPassword);
+      }
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Authentication failed.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
+
+    if (!isFirebaseConfigured() || !auth) {
+      setFormError('Firebase is not configured. Check organizer2/.env.');
+      return;
+    }
+    if (!auth.currentUser) {
+      setFormError('Please sign in with Firebase Auth above before saving.');
+      return;
+    }
+
+    // Required fields validation
+    if (!title.trim() || !description.trim() || !date || !venue.trim() || !city.trim() || !district.trim() || !stateName.trim() || !contactInfo.trim()) {
+      setFormError('Please fill in all required event, schedule, location, and contact fields.');
+      return;
+    }
+
+    const parsedCap = parseInt(totalCapacity, 10);
+    const parsedFee = Number(feeAmount);
+    if (Number.isNaN(parsedCap) || parsedCap <= 0) {
+      setFormError('Maximum participants/teams must be greater than 0.');
+      return;
+    }
+    if (Number.isNaN(parsedFee) || parsedFee < 0) {
+      setFormError('Registration fee must be 0 or greater.');
+      return;
+    }
+    if (registrationStartDate && registrationDeadline && registrationStartDate > registrationDeadline) {
+      setFormError('Registration Start Date cannot be after Registration Deadline.');
+      return;
+    }
+    if (registrationDeadline && date && registrationDeadline > date) {
+      setFormError('Registration Deadline cannot be after the Event Date.');
+      return;
+    }
+
+    const daysDiff = Math.max(
+      0,
+      Math.ceil((new Date(date).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+    );
+
+    const payload: Omit<SportEvent, 'id' | 'registeredCount' | 'status' | 'approvalStatus' | 'publicationStatus'> = {
+      organizerId: auth.currentUser.uid,
+      organizationId,
+      organizerName: auth.currentUser.displayName || organizerName,
+      title: title.trim(),
+      subtitle: `${participationType} • ${circuitTier || 'District'} Level • ${genderCategory}`,
+      sport,
+      description: description.trim(),
+      posterUrl,
+      posterMediaType,
+      posterPublicId,
+      date,
+      registrationStartDate: registrationStartDate || date,
+      registrationDeadline: registrationDeadline || date,
+      startTime,
+      endTime,
+      daysLeft: daysDiff,
+      daysLeftColor: daysDiff <= 7 ? 'red' : 'blue',
+      venue: venue.trim(),
+      city: city.trim(),
+      district: district.trim(),
+      state: stateName.trim(),
+      circuitTier,
+      participationType,
+      totalCapacity: parsedCap,
+      fee: parsedFee === 0 ? 'Free' : `₹${parsedFee}`,
+      feeAmount: parsedFee,
+      eligibility: eligibility.trim(),
+      ageGroup: ageGroup.trim(),
+      genderCategory,
+      contactInfo: contactInfo.trim(),
+    };
+
+    setSubmitting(true);
+    try {
+      if (isEdit && editingEvent) {
+        const res = await updateOrganizerEvent(editingEvent.id, payload, editingEvent.organizerId);
+        if (!res.success) {
+          setFormError(res.error || 'Failed to update event.');
+          return;
+        }
+        onEventSaved?.({ ...editingEvent, ...payload }, true);
+      } else {
+        const res = await createOrganizerEvent(
+          payload,
+          organizationId,
+          auth.currentUser.displayName || organizerName
+        );
+        if (!res.success || !res.id) {
+          setFormError(res.error || 'Failed to create event.');
+          return;
+        }
+        onEventSaved?.(
+          {
+            ...payload,
+            id: res.id,
+            eventId: res.id,
+            registeredCount: 0,
+            approvalStatus: 'Pending',
+            publicationStatus: 'unpublished',
+            status: 'pending',
+          },
+          false
+        );
+      }
+      onClose();
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+    <div
+      className="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in"
+      onClick={onClose}
+    >
       <div
-        className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
-        onClick={onClose}
-      />
-
-      <div className="fixed inset-0 z-10 flex items-center justify-center p-4">
-        <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-fade-in text-xs">
-          {/* Header */}
-          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
-                <Trophy className="w-4 h-4 animate-bounce" style={{ animationIterationCount: 2 }} />
-              </div>
-              <h3 className="text-sm font-bold text-slate-900">Create New Sports Tournament</h3>
+        className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-2xl w-full overflow-hidden animate-scale-in max-h-[92vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-5 text-white flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
+              <Trophy className="w-5 h-5" />
             </div>
-            <button
-              onClick={onClose}
-              className="btn-press p-1 rounded-lg text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="p-6 space-y-4">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
-                Tournament Title <span className="text-rose-500">*</span>
+              <h2 className="font-extrabold text-lg">
+                {isEdit ? 'Edit Tournament Event' : 'Create Sanctioned Event'}
+              </h2>
+              <p className="text-xs text-blue-100">
+                {isEdit
+                  ? 'Update details for your event while preserving approval rules.'
+                  : 'Saved to Firestore as Pending Approval until admin sanction.'}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Form Body */}
+        <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto flex-1">
+          {/* Inline Firebase Auth Banner if not signed in */}
+          {!authUser && (
+            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-3">
+              <div className="flex items-center gap-2 text-amber-800 text-xs font-bold">
+                <LogIn className="w-4 h-4 text-amber-600" />
+                Firebase Organizer Authentication Required to Save Events
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="email"
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                  placeholder="Organizer email"
+                  className="text-xs bg-white border border-amber-200 rounded-lg px-3 py-2 outline-hidden"
+                />
+                <input
+                  type="password"
+                  value={authPassword}
+                  onChange={(e) => setAuthPassword(e.target.value)}
+                  placeholder="Password (min 6 chars)"
+                  className="text-xs bg-white border border-amber-200 rounded-lg px-3 py-2 outline-hidden"
+                />
+              </div>
+              {authError && <p className="text-[11px] text-rose-600 font-semibold">{authError}</p>}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={authBusy}
+                  onClick={() => handleInlineAuth('signin')}
+                  className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-bold cursor-pointer"
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  disabled={authBusy}
+                  onClick={() => handleInlineAuth('signup')}
+                  className="px-3 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-bold cursor-pointer"
+                >
+                  Register Organizer
+                </button>
+                <button
+                  type="button"
+                  disabled={authBusy}
+                  onClick={() => handleInlineAuth('google')}
+                  className="px-3 py-1.5 bg-white border border-slate-300 text-slate-700 rounded-lg text-xs font-bold cursor-pointer"
+                >
+                  Continue with Google
+                </button>
+              </div>
+            </div>
+          )}
+
+          {formError && (
+            <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-4 py-3 text-xs font-semibold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              {formError}
+            </div>
+          )}
+
+          {/* Section 1: Identity & Poster (Image or Video) */}
+          <div className="space-y-3">
+            <h3 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest">
+              1. Event Identity & Poster Media
+            </h3>
+
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                Event Name *
               </label>
               <input
                 type="text"
+                required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Inter-College Table Tennis Championship"
-                required
-                className="w-full text-xs rounded-lg border border-slate-300 p-2.5 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-hidden transition-colors"
+                placeholder="e.g., Inter-Collegiate Football Cup 2026"
+                className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-hidden"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Sport Discipline <span className="text-rose-500">*</span>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                  Sport Category *
                 </label>
                 <select
                   value={sport}
                   onChange={(e) => setSport(e.target.value)}
-                  className="w-full text-xs rounded-lg border border-slate-300 p-2.5 bg-white focus:border-blue-500 outline-hidden transition-colors"
+                  className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 outline-hidden"
                 >
-                  <option value="Football">Football</option>
-                  <option value="Badminton">Badminton</option>
-                  <option value="Basketball">Basketball</option>
-                  <option value="Athletics">Athletics</option>
-                  <option value="Cricket">Cricket</option>
-                  <option value="Volleyball">Volleyball</option>
+                  {SPORTS_LIST.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
                 </select>
               </div>
-
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Category / Division
-                </label>
-                <input
-                  type="text"
-                  value={subtitle}
-                  onChange={(e) => setSubtitle(e.target.value)}
-                  placeholder="e.g. Men's • Intercollegiate"
-                  className="w-full text-xs rounded-lg border border-slate-300 p-2.5 outline-hidden focus:border-blue-500 transition-colors"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Circuit Level / Tier <span className="text-rose-500">*</span>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                  Event Level *
                 </label>
                 <select
-                  value={circuitTier}
-                  onChange={(e) => setCircuitTier(e.target.value as any)}
-                  className="w-full text-xs rounded-lg border border-slate-300 p-2.5 bg-white focus:border-blue-500 outline-hidden transition-colors font-medium"
+                  value={circuitTier || 'District'}
+                  onChange={(e) => setCircuitTier(e.target.value as SportEvent['circuitTier'])}
+                  className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 outline-hidden"
                 >
-                  <option value="District">District Level</option>
-                  <option value="State">State Level</option>
-                  <option value="National">National Level</option>
-                  <option value="University">University Level</option>
+                  {TIERS_LIST.map((t) => (
+                    <option key={t} value={t}>{t} Level</option>
+                  ))}
                 </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Category / Division
-                </label>
-                <input
-                  type="text"
-                  value={subtitle}
-                  onChange={(e) => setSubtitle(e.target.value)}
-                  placeholder="e.g. Men's • Intercollegiate"
-                  className="w-full text-xs rounded-lg border border-slate-300 p-2.5 outline-hidden focus:border-blue-500 transition-colors"
-                />
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  District <span className="text-rose-500">*</span>
-                </label>
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                Event Description *
+              </label>
+              <textarea
+                rows={3}
+                required
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Rules overview, tournament format, prizes, and key athlete instructions..."
+                className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-hidden"
+              />
+            </div>
+
+            {/* Cloudinary Image or Video Poster Upload */}
+            <div className="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                  <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <Upload className="w-3.5 h-3.5 text-blue-600" />
+                    Event Poster / Promo Media (Image or Video)
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Upload JPG/PNG poster (max 10MB) or MP4/WEBM promo video (max 50MB, ≤30s) via Cloudinary.
+                  </p>
+                </div>
                 <input
-                  type="text"
-                  value={district}
-                  onChange={(e) => setDistrict(e.target.value)}
-                  placeholder="e.g. Belagavi"
-                  required
-                  className="w-full text-xs rounded-lg border border-slate-300 p-2.5 outline-hidden focus:border-blue-500 transition-colors"
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,video/mp4,video/webm"
+                  onChange={handlePosterFileChange}
+                  className="hidden"
                 />
+                <button
+                  type="button"
+                  disabled={uploadingMedia}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="btn-interactive inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl cursor-pointer disabled:opacity-60"
+                >
+                  {uploadingMedia ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Uploading {uploadProgress}%
+                    </>
+                  ) : (
+                    <>
+                      <ImageIcon className="w-3.5 h-3.5" />
+                      <Film className="w-3.5 h-3.5" />
+                      Choose Image / Video
+                    </>
+                  )}
+                </button>
               </div>
 
+              {uploadingMedia && (
+                <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                  <div
+                    className="bg-blue-600 h-1.5 rounded-full transition-all"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+              )}
+
+              {mediaError && (
+                <p className="text-xs text-rose-600 font-semibold">{mediaError}</p>
+              )}
+
+              {posterUrl && (
+                <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900 max-h-48 flex items-center justify-center">
+                  {posterMediaType === 'video' ? (
+                    <video src={posterUrl} controls className="max-h-48 w-full object-contain" />
+                  ) : (
+                    <img src={posterUrl} alt="Event Poster" className="max-h-48 w-full object-cover" />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPosterUrl('');
+                      setPosterPublicId('');
+                    }}
+                    className="absolute top-2 right-2 bg-slate-900/75 text-white rounded-full p-1 hover:bg-rose-600 cursor-pointer"
+                    title="Remove poster"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Section 2: Dates & Timings */}
+          <div className="space-y-3">
+            <h3 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest">
+              2. Schedule & Registration Window
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  State <span className="text-rose-500">*</span>
+                <label className="text-xs font-bold text-slate-700 flex items-center gap-1 mb-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-slate-400" /> Event Date *
                 </label>
                 <input
-                  type="text"
-                  value={state}
-                  onChange={(e) => setState(e.target.value)}
-                  placeholder="e.g. Karnataka"
+                  type="date"
                   required
-                  className="w-full text-xs rounded-lg border border-slate-300 p-2.5 outline-hidden focus:border-blue-500 transition-colors"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 outline-hidden"
                 />
               </div>
-
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  City / Zone
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                  Registration Opens
                 </label>
                 <input
-                  type="text"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  placeholder="e.g. Belagavi"
-                  className="w-full text-xs rounded-lg border border-slate-300 p-2.5 outline-hidden focus:border-blue-500 transition-colors"
+                  type="date"
+                  value={registrationStartDate}
+                  onChange={(e) => setRegistrationStartDate(e.target.value)}
+                  className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 outline-hidden"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                  Registration Deadline
+                </label>
+                <input
+                  type="date"
+                  value={registrationDeadline}
+                  onChange={(e) => setRegistrationDeadline(e.target.value)}
+                  className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 outline-hidden"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Official Venue <span className="text-rose-500">*</span>
+                <label className="text-xs font-bold text-slate-700 flex items-center gap-1 mb-1.5">
+                  <Clock className="w-3.5 h-3.5 text-slate-400" /> Event Start Time *
                 </label>
                 <input
-                  type="text"
-                  value={venue}
-                  onChange={(e) => setVenue(e.target.value)}
-                  placeholder="e.g. Main Ground JCER"
+                  type="time"
                   required
-                  className="w-full text-xs rounded-lg border border-slate-300 p-2.5 outline-hidden focus:border-blue-500 transition-colors"
+                  value={startTime}
+                  onChange={(e) => setStartTime(e.target.value)}
+                  className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 outline-hidden"
                 />
               </div>
-
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Max Slots / Teams
+                <label className="text-xs font-bold text-slate-700 flex items-center gap-1 mb-1.5">
+                  <Clock className="w-3.5 h-3.5 text-slate-400" /> Event End Time *
+                </label>
+                <input
+                  type="time"
+                  required
+                  value={endTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                  className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 outline-hidden"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Section 3: Location */}
+          <div className="space-y-3">
+            <h3 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest">
+              3. Venue & Location
+            </h3>
+            <div>
+              <label className="text-xs font-bold text-slate-700 flex items-center gap-1 mb-1.5">
+                <MapPin className="w-3.5 h-3.5 text-slate-400" /> Venue Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={venue}
+                onChange={(e) => setVenue(e.target.value)}
+                placeholder="e.g., Central Turf Stadium, North Campus"
+                className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-hidden"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input
+                type="text"
+                required
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="City *"
+                className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 outline-hidden"
+              />
+              <input
+                type="text"
+                required
+                value={district}
+                onChange={(e) => setDistrict(e.target.value)}
+                placeholder="District *"
+                className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 outline-hidden"
+              />
+              <input
+                type="text"
+                required
+                value={stateName}
+                onChange={(e) => setStateName(e.target.value)}
+                placeholder="State *"
+                className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 outline-hidden"
+              />
+            </div>
+          </div>
+
+          {/* Section 4: Participation, Capacity, Fee, Eligibility */}
+          <div className="space-y-3">
+            <h3 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest">
+              4. Participation, Fee & Eligibility
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                  Participation Type *
+                </label>
+                <select
+                  value={participationType}
+                  onChange={(e) => setParticipationType(e.target.value as 'Individual' | 'Team')}
+                  className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 outline-hidden"
+                >
+                  <option value="Team">Team Participation</option>
+                  <option value="Individual">Individual Participation</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-700 flex items-center gap-1 mb-1.5">
+                  <Users className="w-3.5 h-3.5 text-slate-400" /> Max {participationType}s *
                 </label>
                 <input
                   type="number"
-                  min="2"
-                  max="128"
-                  value={capacity}
-                  onChange={(e) => setCapacity(e.target.value)}
-                  className="w-full text-xs rounded-lg border border-slate-300 p-2.5 outline-hidden focus:border-blue-500 transition-colors"
+                  min={1}
+                  required
+                  value={totalCapacity}
+                  onChange={(e) => setTotalCapacity(e.target.value)}
+                  className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 outline-hidden"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-700 flex items-center gap-1 mb-1.5">
+                  <IndianRupee className="w-3.5 h-3.5 text-slate-400" /> Entry Fee (₹) *
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  required
+                  value={feeAmount}
+                  onChange={(e) => setFeeAmount(e.target.value)}
+                  className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 outline-hidden"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                  Age Group *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={ageGroup}
+                  onChange={(e) => setAgeGroup(e.target.value)}
+                  placeholder="e.g., U-21 / Open"
+                  className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 outline-hidden"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                  Gender Category *
+                </label>
+                <select
+                  value={genderCategory}
+                  onChange={(e) => setGenderCategory(e.target.value as 'Open' | 'Men' | 'Women' | 'Mixed')}
+                  className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 outline-hidden"
+                >
+                  {GENDER_LIST.map((g) => (
+                    <option key={g} value={g}>{g}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-700 flex items-center gap-1 mb-1.5">
+                  <Phone className="w-3.5 h-3.5 text-slate-400" /> Contact Info *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={contactInfo}
+                  onChange={(e) => setContactInfo(e.target.value)}
+                  placeholder="Phone / Desk Email"
+                  className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 outline-hidden"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
-                Tournament Date
+              <label className="text-xs font-bold text-slate-700 flex items-center gap-1 mb-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-slate-400" /> Eligibility Criteria *
               </label>
               <input
                 type="text"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                placeholder="e.g. Dec 15, 2026"
-                className="w-full text-xs rounded-lg border border-slate-300 p-2.5 outline-hidden focus:border-blue-500 transition-colors"
+                required
+                value={eligibility}
+                onChange={(e) => setEligibility(e.target.value)}
+                placeholder="e.g., Enrolled college athletes with valid ID card & medical clearance"
+                className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-hidden"
               />
             </div>
+          </div>
 
-            <div className="p-3 bg-amber-50/80 rounded-xl border border-amber-200 flex items-start gap-2.5 text-[11px] text-amber-800">
-              <Sparkles className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
-              <span>
-                <strong>🛡️ Platform Admin Review:</strong> All events undergo administrative sanctioning on Port 3003. Once approved, the event will instantly appear for Athlete (:3000) & Coach (:3002) registration.
-              </span>
-            </div>
-
-            {/* Actions */}
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={onClose}
-                className="btn-interactive px-4 py-2 border border-slate-200 text-slate-700 font-semibold rounded-lg hover:bg-slate-50 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="btn-interactive btn-shine px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-xs shadow-blue-600/30 cursor-pointer flex items-center gap-1.5"
-              >
-                <span>Submit for Admin Sanction</span>
-              </button>
-            </div>
-          </form>
-        </div>
+          {/* Actions */}
+          <div className="flex gap-3 pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 py-2.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting || uploadingMedia}
+              className="flex-1 btn-shine btn-interactive py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md shadow-blue-600/25 cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-4 h-4" />
+                  {isEdit ? 'Save Event Changes' : 'Create & Submit for Approval'}
+                </>
+              )}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

@@ -101,9 +101,17 @@ function sharedSyncPlugin(): Plugin {
           const cvs = Array.isArray(db.athleteCvs) ? db.athleteCvs : [];
           const urlObj = new URL(req.url, 'http://localhost');
           const handle = urlObj.searchParams.get('handle')?.toLowerCase().replace(/^@/, '');
-          const cv = handle
-            ? cvs.find((c: any) => (c.profile?.handle || '').toLowerCase().replace(/^@/, '') === handle)
-            : null;
+          const uid = urlObj.searchParams.get('uid');
+          const email = urlObj.searchParams.get('email')?.toLowerCase();
+          const name = urlObj.searchParams.get('name')?.toLowerCase();
+
+          const cv = cvs.find((c: any) => {
+            if (uid && c.userId && c.userId === uid) return true;
+            if (email && (c.email?.toLowerCase() === email || c.profile?.email?.toLowerCase() === email)) return true;
+            if (handle && (c.profile?.handle || '').toLowerCase().replace(/^@/, '') === handle) return true;
+            if (name && (c.profile?.name || '').toLowerCase() === name) return true;
+            return false;
+          });
           res.end(JSON.stringify({ found: Boolean(cv), cv: cv || null, cvs }));
           return;
         }
@@ -255,8 +263,13 @@ function sharedSyncPlugin(): Plugin {
               const db = readDb();
               if (!Array.isArray(db.athleteCvs)) db.athleteCvs = [];
               const handle = String(payload.profile?.handle || 'student_athlete').toLowerCase().replace(/^@/, '');
+              const uid = payload.userId || '';
+              const email = String(payload.email || payload.profile?.email || '').toLowerCase();
               const idx = db.athleteCvs.findIndex(
-                (c: any) => (c.profile?.handle || '').toLowerCase().replace(/^@/, '') === handle
+                (c: any) =>
+                  (uid && c.userId === uid) ||
+                  (email && (c.email?.toLowerCase() === email || c.profile?.email?.toLowerCase() === email)) ||
+                  (c.profile?.handle || '').toLowerCase().replace(/^@/, '') === handle
               );
               const cvRecord = {
                 ...payload,

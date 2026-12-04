@@ -1,101 +1,88 @@
-import React from 'react';
-import { BarChart3, TrendingUp, Users, Award, Shield } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { BarChart3, Users, Trophy, TrendingUp } from 'lucide-react';
+import { RegistrationApplicant, SportEvent } from '../../types';
 
-export const AnalyticsView: React.FC = () => {
+interface AnalyticsViewProps {
+  events: SportEvent[];
+  registrations: RegistrationApplicant[];
+}
+
+export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ events, registrations }) => {
+  const sportBreakdown = useMemo(() => {
+    const map = new Map<string, number>();
+    registrations.forEach((r) => {
+      const sp = r.sport || 'Other';
+      map.set(sp, (map.get(sp) || 0) + 1);
+    });
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+  }, [registrations]);
+
+  const approvalRate = useMemo(() => {
+    if (registrations.length === 0) return 0;
+    const confirmed = registrations.filter((r) => r.status === 'Approved').length;
+    return Math.round((confirmed / registrations.length) * 100);
+  }, [registrations]);
+
+  const checkinRate = useMemo(() => {
+    if (registrations.length === 0) return 0;
+    const checked = registrations.filter((r) => r.checkedIn).length;
+    return Math.round((checked / registrations.length) * 100);
+  }, [registrations]);
+
   return (
-    <div className="space-y-6 animate-fade-in text-xs">
-      {/* Top Header Card */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-        <h2 className="text-xl font-bold text-slate-900">Campus Sports Analytics</h2>
-        <p className="text-xs text-slate-500">
-          Participation breakdown across gender diversity, collegiate athletic divisions, and seasonal event turnouts.
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">Analytics & Insights</h1>
+        <p className="text-xs text-slate-500 mt-0.5">
+          Real-time performance metrics computed from your Firestore events and registrations.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Participation by Sport */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-          <h3 className="text-xs font-bold text-slate-900 mb-4 flex items-center justify-between">
-            <span>Participation by Sport</span>
-            <span className="text-slate-400 font-normal">486 Total Athletes</span>
-          </h3>
-          <div className="space-y-3.5 text-xs">
-            <div>
-              <div className="flex justify-between font-medium mb-1">
-                <span className="text-slate-700">Football</span>
-                <span className="font-bold text-slate-900">210 athletes (45%)</span>
-              </div>
-              <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                <div className="bg-blue-600 h-2 rounded-full" style={{ width: '45%' }} />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between font-medium mb-1">
-                <span className="text-slate-700">Athletics</span>
-                <span className="font-bold text-slate-900">140 athletes (30%)</span>
-              </div>
-              <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                <div className="bg-emerald-500 h-2 rounded-full" style={{ width: '30%' }} />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between font-medium mb-1">
-                <span className="text-slate-700">Badminton</span>
-                <span className="font-bold text-slate-900">80 athletes (17%)</span>
-              </div>
-              <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                <div className="bg-amber-500 h-2 rounded-full" style={{ width: '17%' }} />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between font-medium mb-1">
-                <span className="text-slate-700">Basketball</span>
-                <span className="font-bold text-slate-900">56 athletes (12%)</span>
-              </div>
-              <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                <div className="bg-purple-500 h-2 rounded-full" style={{ width: '12%' }} />
-              </div>
-            </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
+            <Trophy className="w-4 h-4 text-blue-600" /> Active Events
           </div>
+          <div className="text-3xl font-extrabold text-slate-900 mt-2">{events.length}</div>
         </div>
-
-        {/* Gender Diversity Ratio */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col justify-between">
-          <div>
-            <h3 className="text-xs font-bold text-slate-900 mb-2">Gender Diversity Ratio</h3>
-            <p className="text-slate-400 text-xs">Targeting 50/50 collegiate parity by 2026</p>
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
+            <TrendingUp className="w-4 h-4 text-emerald-600" /> Confirmation Rate
           </div>
+          <div className="text-3xl font-extrabold text-emerald-700 mt-2">{approvalRate}%</div>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
+            <Users className="w-4 h-4 text-indigo-600" /> Check-In Attendance
+          </div>
+          <div className="text-3xl font-extrabold text-indigo-700 mt-2">{checkinRate}%</div>
+        </div>
+      </div>
 
-          <div className="p-6 text-center">
-            <div className="text-4xl font-extrabold text-blue-600 tracking-tight">
-              62% / 38%
-            </div>
-            <div className="text-xs font-medium text-slate-600 mt-1">
-              Male to Female registered athletes
-            </div>
-
-            <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden mt-4 flex">
-              <div className="bg-blue-600 h-3" style={{ width: '62%' }} />
-              <div className="bg-rose-500 h-3" style={{ width: '38%' }} />
-            </div>
-
-            <div className="flex justify-between text-[11px] text-slate-500 mt-1.5 px-1">
-              <span>Male (301)</span>
-              <span>Female (185)</span>
-            </div>
-
-            <p className="text-[11px] text-emerald-600 mt-4 font-semibold inline-flex items-center gap-1 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100">
-              <TrendingUp className="w-3.5 h-3.5" />
-              <span>↑ 14% higher female participation compared to 2023 season</span>
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+        <div className="flex items-center gap-2 font-bold text-slate-800 text-sm">
+          <BarChart3 className="w-4 h-4 text-blue-600" /> Registrations by Sport
+        </div>
+        <div className="space-y-3">
+          {sportBreakdown.map(([sport, count]) => {
+            const pct = Math.round((count / Math.max(1, registrations.length)) * 100);
+            return (
+              <div key={sport} className="space-y-1">
+                <div className="flex justify-between text-xs font-semibold">
+                  <span className="text-slate-700">{sport}</span>
+                  <span className="text-slate-900 font-bold">{count} ({pct}%)</span>
+                </div>
+                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                  <div className="bg-blue-600 h-2 rounded-full" style={{ width: `${pct}%` }} />
+                </div>
+              </div>
+            );
+          })}
+          {sportBreakdown.length === 0 && (
+            <p className="text-xs text-slate-400 text-center py-8">
+              Analytics will populate as athletes register for your events.
             </p>
-          </div>
-
-          <div className="text-slate-400 text-[11px] text-center border-t border-slate-100 pt-3">
-            Source: JCER Sports Registry • AI Studio Analytics
-          </div>
+          )}
         </div>
       </div>
     </div>

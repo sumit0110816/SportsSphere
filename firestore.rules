@@ -1,29 +1,108 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Highlights collection: published items readable; writes strictly tied to authenticated uploader
-    match /highlights/{highlightId} {
-      allow read: if resource.data.status == 'published'
-        || (request.auth != null && request.auth.uid == resource.data.userId);
 
-      allow create: if request.auth != null
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.mediaUrl is string
-        && request.resource.data.publicId is string
-        && request.resource.data.mediaType in ['image', 'video']
-        && (
-          request.resource.data.mediaType == 'image'
-          || (request.resource.data.duration is number && request.resource.data.duration <= 30)
-        );
-
-      allow update, delete: if request.auth != null
-        && (request.auth.uid == resource.data.userId || request.auth.token.admin == true);
+    function isSignedIn() {
+      return request.auth != null;
     }
 
-    // Preserve user profile access rules
+    function isOwner(uidField) {
+      return isSignedIn() && request.auth.uid == uidField;
+    }
+
+    // Existing SportSync collections
+    match /highlights/{highlightId} {
+      allow read: if true;
+      allow create: if isSignedIn();
+      allow update, delete: if isSignedIn() && resource.data.authorUid == request.auth.uid;
+    }
+
     match /users/{userId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && (request.auth.uid == userId || request.auth.token.admin == true);
+      allow read: if true;
+      allow write: if isOwner(userId);
+    }
+
+    // Events: organizers create with Pending status; athletes read published events
+    match /events/{eventId} {
+      allow read: if resource.data.publicationStatus == 'published'
+        || isOwner(resource.data.organizerId);
+      allow create: if isSignedIn()
+        && request.resource.data.organizerId == request.auth.uid
+        && request.resource.data.approvalStatus == 'Pending'
+        && request.resource.data.publicationStatus == 'unpublished';
+      allow update: if (isOwner(resource.data.organizerId)
+          && request.resource.data.organizerId == resource.data.organizerId)
+        || (isSignedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['registeredCount']))
+        || (isSignedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvalStatus', 'publicationStatus', 'rejectionReason']));
+      allow delete: if isOwner(resource.data.organizerId);
+    }
+
+    // Event-scoped Registrations: athletes create their own; event owner reviews without altering payment fields
+    match /registrations/{regId} {
+      function isEventOwner() {
+        return isSignedIn()
+          && exists(/databases/$(database)/documents/events/$(resource.data.eventId))
+          && get(/databases/$(database)/documents/events/$(resource.data.eventId)).data.organizerId == request.auth.uid;
+      }
+
+      allow read: if isOwner(resource.data.athleteId)
+        || isOwner(resource.data.organizerId)
+        || isEventOwner();
+      allow create: if isSignedIn()
+        && request.resource.data.athleteId == request.auth.uid
+        && request.resource.data.paymentStatus == 'Pending';
+      allow update: if (isOwner(resource.data.organizerId) || isEventOwner())
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['paymentStatus', 'paymentId', 'feeAmount', 'athleteId', 'eventId']);
+    }
+
+    // Protected Share Tokens: private to owning organizer
+    match /eventShareTokens/{tokenId} {
+      allow read, update, delete: if isOwner(resource.data.organizerId);
+      allow create: if isSignedIn() && request.resource.data.organizerId == request.auth.uid;
+    }
+
+    // Organizer Announcements
+    match /announcements/{annId} {
+      allow read, update, delete: if isOwner(resource.data.organizerId);
+      allow create: if isSignedIn() && request.resource.data.organizerId == request.auth.uid;
+    }
+
+    // Per-recipient Athlete Notifications
+    match /notifications/{notifId} {
+      allow read: if isOwner(resource.data.recipientId) || isOwner(resource.data.organizerId);
+      allow create: if isSignedIn() && request.resource.data.organizerId == request.auth.uid;
+      allow update: if isOwner(resource.data.recipientId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+    }
+
+    // Fixtures, Venues, Certificates, Organizer Profiles & Audit Logs
+    match /fixtures/{fixtureId} {
+      allow read: if true;
+      allow create: if isSignedIn() && request.resource.data.organizerId == request.auth.uid;
+      allow update, delete: if isOwner(resource.data.organizerId);
+    }
+
+    match /venues/{venueId} {
+      allow read: if true;
+      allow create: if isSignedIn() && request.resource.data.organizerId == request.auth.uid;
+      allow update, delete: if isOwner(resource.data.organizerId);
+    }
+
+    match /certificates/{certId} {
+      allow read: if isOwner(resource.data.athleteId) || isOwner(resource.data.organizerId);
+      allow create: if isSignedIn() && request.resource.data.organizerId == request.auth.uid;
+      allow update, delete: if isOwner(resource.data.organizerId);
+    }
+
+    match /organizerProfiles/{uid} {
+      allow read, write: if isOwner(uid);
+    }
+
+    match /organizerLogs/{logId} {
+      allow read: if isOwner(resource.data.organizerId);
+      allow create: if isSignedIn() && request.resource.data.organizerId == request.auth.uid;
     }
   }
 }

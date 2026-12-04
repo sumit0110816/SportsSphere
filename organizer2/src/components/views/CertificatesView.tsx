@@ -1,137 +1,178 @@
-import React, { useState } from 'react';
-import { Award, QrCode, Download, CheckCircle2, ShieldCheck, Printer } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Award, CheckCircle2 } from 'lucide-react';
+import { RegistrationApplicant, SportEvent } from '../../types';
+import { auth } from '../../firebase/config';
+import {
+  subscribeToOrganizerCertificates,
+  issueOrganizerCertificate,
+  type CertificateRecord,
+} from '../../services/organizerFirestoreService';
 
 interface CertificatesViewProps {
+  events: SportEvent[];
+  registrations: RegistrationApplicant[];
   showToast: (msg: string) => void;
 }
 
-export const CertificatesView: React.FC<CertificatesViewProps> = ({ showToast }) => {
-  const [recipientName, setRecipientName] = useState('Rohan Kumar');
-  const [tournamentName, setTournamentName] = useState('Intercollege Football Cup 2024');
-  const [teamName, setTeamName] = useState('St. Xavier Titans');
-  const [honorType, setHonorType] = useState('Certificate of Athletic Merit');
+export const CertificatesView: React.FC<CertificatesViewProps> = ({
+  events,
+  registrations,
+  showToast,
+}) => {
+  const [certs, setCerts] = useState<CertificateRecord[]>([]);
+  const [eventId, setEventId] = useState(events[0]?.id || '');
+  const [regId, setRegId] = useState('');
+  const [achievement, setAchievement] = useState('Winner - 1st Place');
+  const [issuing, setIssuing] = useState(false);
+
+  useEffect(() => {
+    if (!eventId && events[0]?.id) setEventId(events[0].id);
+  }, [events, eventId]);
+
+  useEffect(() => {
+    const uid = auth?.currentUser?.uid || '';
+    if (!uid) {
+      setCerts([]);
+      return;
+    }
+    return subscribeToOrganizerCertificates(uid, setCerts);
+  }, [auth?.currentUser?.uid]);
+
+  const confirmedForEvent = useMemo(
+    () => registrations.filter((r) => r.eventId === eventId && r.status === 'Approved'),
+    [registrations, eventId]
+  );
+
+  const selectedEvent = events.find((e) => e.id === eventId);
+  const selectedReg = confirmedForEvent.find((r) => r.id === regId) || confirmedForEvent[0];
+
+  const handleIssue = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedEvent || !selectedReg) {
+      showToast('Select an event with at least one confirmed participant.');
+      return;
+    }
+    setIssuing(true);
+    const res = await issueOrganizerCertificate({
+      eventId: selectedEvent.id,
+      eventTitle: selectedEvent.title,
+      registrationId: selectedReg.registrationId || selectedReg.id,
+      athleteId: selectedReg.athleteId || '',
+      athleteName: selectedReg.name,
+      achievement,
+    });
+    setIssuing(false);
+    if (res.success) {
+      showToast(`Issued "${achievement}" certificate to ${selectedReg.name}.`);
+    } else {
+      showToast(res.error || 'Failed to issue certificate.');
+    }
+  };
 
   return (
-    <div className="space-y-6 animate-fade-in text-xs">
-      {/* Top Header Card */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs flex flex-wrap justify-between items-center gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900">Certificate Generation &amp; Merits</h2>
-          <p className="text-xs text-slate-500">
-            Automated tamper-proof cryptographic and QR verifiable athletic participation credentials.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => showToast('Batch certificate PDF generation started for 486 students')}
-            className="btn-interactive btn-shine px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Bulk Issue Certificates</span>
-          </button>
-        </div>
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">Certificates & Honors</h1>
+        <p className="text-xs text-slate-500 mt-0.5">
+          Issue verified digital certificates to confirmed event participants.
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Certificate Designer Controls */}
-        <div className="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
-          <h3 className="font-bold text-slate-900 text-sm">Customize Template</h3>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <form
+          onSubmit={handleIssue}
+          className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3.5 self-start"
+        >
+          <h2 className="font-bold text-slate-800 text-sm flex items-center gap-2">
+            <Award className="w-4 h-4 text-blue-600" /> Issue Certificate
+          </h2>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">Award Designation</label>
+            <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">Event</label>
             <select
-              value={honorType}
-              onChange={(e) => setHonorType(e.target.value)}
-              className="w-full text-xs rounded-lg border border-slate-300 p-2 outline-hidden focus:border-blue-500"
+              value={eventId}
+              onChange={(e) => {
+                setEventId(e.target.value);
+                setRegId('');
+              }}
+              className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold outline-hidden"
             >
-              <option>Certificate of Athletic Merit</option>
-              <option>Certificate of Participation</option>
-              <option>Championship Winner - Gold Medalist</option>
-              <option>Runner Up - Silver Honors</option>
+              {events.map((ev) => (
+                <option key={ev.id} value={ev.id}>{ev.title}</option>
+              ))}
             </select>
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">Athlete Recipient</label>
-            <input
-              type="text"
-              value={recipientName}
-              onChange={(e) => setRecipientName(e.target.value)}
-              className="w-full text-xs rounded-lg border border-slate-300 p-2 outline-hidden focus:border-blue-500"
-            />
+            <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">
+              Confirmed Participant
+            </label>
+            <select
+              value={selectedReg?.id || ''}
+              onChange={(e) => setRegId(e.target.value)}
+              className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold outline-hidden"
+            >
+              {confirmedForEvent.length === 0 ? (
+                <option value="">No confirmed participants yet</option>
+              ) : (
+                confirmedForEvent.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name} ({r.teamName || r.teamOrCollege})
+                  </option>
+                ))
+              )}
+            </select>
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">Tournament Event</label>
-            <input
-              type="text"
-              value={tournamentName}
-              onChange={(e) => setTournamentName(e.target.value)}
-              className="w-full text-xs rounded-lg border border-slate-300 p-2 outline-hidden focus:border-blue-500"
-            />
-          </div>
-
-          <div>
-            <label className="block font-semibold text-slate-700 mb-1">Collegiate Institution</label>
-            <input
-              type="text"
-              value={teamName}
-              onChange={(e) => setTeamName(e.target.value)}
-              className="w-full text-xs rounded-lg border border-slate-300 p-2 outline-hidden focus:border-blue-500"
-            />
-          </div>
-
-          <div className="pt-2 flex gap-2">
-            <button
-              onClick={() => showToast(`Issued individual certificate for ${recipientName}!`)}
-              className="btn-interactive btn-shine flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg cursor-pointer shadow-xs"
+            <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">
+              Award / Recognition
+            </label>
+            <select
+              value={achievement}
+              onChange={(e) => setAchievement(e.target.value)}
+              className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 outline-hidden"
             >
-              Issue Certificate
-            </button>
-            <button
-              onClick={() => showToast('Print preview generated in high-resolution')}
-              className="btn-interactive p-2 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer shadow-2xs"
-              title="Print Certificate"
-            >
-              <Printer className="w-4 h-4 text-slate-600" />
-            </button>
-          </div>
-        </div>
-
-        {/* Certificate Visual Preview */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center shadow-xs relative overflow-hidden bg-gradient-to-b from-slate-50/50 to-white hover:border-blue-300 transition-colors">
-          <div className="absolute top-4 right-4 flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Cryptographic Proof</span>
+              <option>Winner - 1st Place</option>
+              <option>Runner-Up - 2nd Place</option>
+              <option>3rd Place - Bronze</option>
+              <option>Official Participation</option>
+              <option>MVP / Best Athlete</option>
+            </select>
           </div>
 
-          <div className="text-[10px] tracking-widest font-bold uppercase text-blue-600 mb-2">
-            {honorType}
-          </div>
-          <h3 className="text-2xl font-extrabold text-slate-900 mt-2">
-            SportSync Collegiate Honors
-          </h3>
-          <p className="text-xs text-slate-500 mt-3">This certifies that</p>
-          <div className="text-xl font-bold text-slate-900 underline decoration-blue-500 decoration-2 mt-1">
-            {recipientName}
-          </div>
-          <p className="text-xs text-slate-600 mt-3 max-w-md mx-auto leading-relaxed">
-            has achieved distinction in <strong>{tournamentName}</strong> representing{' '}
-            <strong>{teamName}</strong> with exemplary athletic prowess and sporting conduct.
-          </p>
+          <button
+            type="submit"
+            disabled={issuing || !selectedReg}
+            className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl cursor-pointer disabled:opacity-50"
+          >
+            {issuing ? 'Issuing...' : 'Issue & Notify Athlete'}
+          </button>
+        </form>
 
-          <div className="mt-8 pt-6 border-t border-slate-200 flex flex-wrap justify-between items-center text-[11px] text-slate-500 gap-4">
-            <div className="text-left">
-              <div className="font-bold text-slate-800">Dr. S. K. Mahajan</div>
-              <div className="text-[10px] text-slate-400">Dean of Physical Education, JCER</div>
-            </div>
-            <div className="flex items-center gap-2 bg-slate-100 p-1.5 rounded-lg border border-slate-200">
-              <QrCode className="w-6 h-6 text-slate-700" />
-              <div className="text-left">
-                <div className="font-mono text-emerald-600 text-[10px] font-bold">#SPH-2024-8842</div>
-                <div className="text-[9px] text-slate-400">Scan to verify legitimacy</div>
+        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
+          <h2 className="font-bold text-slate-800 text-sm">Issued Certificates ({certs.length})</h2>
+          <div className="space-y-2.5">
+            {certs.map((c) => (
+              <div
+                key={c.id}
+                className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3"
+              >
+                <div>
+                  <div className="font-extrabold text-slate-900 text-xs">{c.athleteName}</div>
+                  <div className="text-[11px] text-blue-700 font-semibold">{c.achievement}</div>
+                  <div className="text-[10px] text-slate-500">{c.eventTitle} • Issued {c.issuedAt}</div>
+                </div>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                  <CheckCircle2 className="w-3 h-3" /> Verified
+                </span>
               </div>
-            </div>
+            ))}
+            {certs.length === 0 && (
+              <div className="py-12 text-center text-xs text-slate-400">
+                No certificates issued yet.
+              </div>
+            )}
           </div>
         </div>
       </div>

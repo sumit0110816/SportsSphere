@@ -1,129 +1,141 @@
-import React from 'react';
-import { CreditCard, Download, ArrowUpRight, CheckCircle2, Clock, FileText } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { CreditCard, ShieldCheck, Search } from 'lucide-react';
+import { RegistrationApplicant, SportEvent } from '../../types';
 
 interface PaymentsViewProps {
-  showToast: (msg: string) => void;
+  events: SportEvent[];
+  registrations: RegistrationApplicant[];
 }
 
-export const PaymentsView: React.FC<PaymentsViewProps> = ({ showToast }) => {
-  const transactions = [
-    { id: 'TXN-7248', desc: 'Intercollege Football Cup - Team St. Xavier', amount: '₹400', date: 'Oct 15, 2024', status: 'Settled' },
-    { id: 'TXN-7247', desc: 'Basketball League - Team Phoenix (5 athletes)', amount: '₹1,200', date: 'Oct 15, 2024', status: 'Settled' },
-    { id: 'TXN-7246', desc: 'Badminton Championship - Sneha Patil', amount: '₹300', date: 'Oct 14, 2024', status: 'Settled' },
-    { id: 'TXN-7245', desc: 'Track Meet Entry - Vikramaditya S.', amount: '₹250', date: 'Oct 14, 2024', status: 'Settled' },
-    { id: 'TXN-7244', desc: 'Annual Athletics Meet - JCER Squad Entry', amount: '₹3,500', date: 'Oct 13, 2024', status: 'Processing' },
-  ];
+export const PaymentsView: React.FC<PaymentsViewProps> = ({ events, registrations }) => {
+  const [eventFilter, setEventFilter] = useState('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const handleDownloadInvoices = () => {
-    try {
-      const rows = [
-        ['Transaction ID', 'Description', 'Date', 'Amount', 'Status'],
-        ...transactions.map((t) => [`"${t.id}"`, `"${t.desc}"`, `"${t.date}"`, `"${t.amount}"`, `"${t.status}"`]),
-      ];
-      const csvContent = 'data:text/csv;charset=utf-8,' + rows.map((e) => e.join(',')).join('\n');
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement('a');
-      link.setAttribute('href', encodedUri);
-      link.setAttribute('download', 'SportSphere_Financial_Invoices_2024.csv');
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      showToast('Financial invoice ledger downloaded successfully!');
-    } catch {
-      showToast('Invoice downloaded!');
-    }
-  };
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return registrations.filter((r) => {
+      const matchEv = eventFilter === 'ALL' || r.eventId === eventFilter;
+      const matchQ =
+        !q ||
+        r.name.toLowerCase().includes(q) ||
+        (r.registrationId || r.id).toLowerCase().includes(q) ||
+        (r.paymentId || '').toLowerCase().includes(q);
+      return matchEv && matchQ;
+    });
+  }, [registrations, eventFilter, searchQuery]);
+
+  const paidTotal = useMemo(
+    () =>
+      filtered
+        .filter((r) => r.feeStatus === 'Paid')
+        .reduce((acc, r) => acc + Number(r.feeAmount || 0), 0),
+    [filtered]
+  );
+
+  const pendingTotal = useMemo(
+    () =>
+      filtered
+        .filter((r) => r.feeStatus === 'Pending')
+        .reduce((acc, r) => acc + Number(r.feeAmount || 0), 0),
+    [filtered]
+  );
 
   return (
-    <div className="space-y-6 animate-fade-in text-xs">
-      {/* Top Header Card */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-        <div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-900">
-            Financial Summary &amp; Registrations Revenue
-          </h2>
-          <p className="text-xs text-slate-500">
-            Collected tournament entry fees, referee compensation allocations, and association disbursements.
-          </p>
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+          Payments & Entry Fees
+        </h1>
+        <p className="text-xs text-slate-500 mt-0.5">
+          Verified read-only payment ledger synchronized from Firestore registrations.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+          <div className="text-[10px] font-bold uppercase text-slate-400">Collected Revenue</div>
+          <div className="text-2xl font-extrabold text-emerald-700 mt-1">₹{paidTotal}</div>
         </div>
-        <button
-          onClick={handleDownloadInvoices}
-          className="btn-interactive btn-shine w-full sm:w-auto px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+          <div className="text-[10px] font-bold uppercase text-slate-400">Pending Fees</div>
+          <div className="text-2xl font-extrabold text-amber-700 mt-1">₹{pendingTotal}</div>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+          <div className="text-[10px] font-bold uppercase text-slate-400">Total Transactions</div>
+          <div className="text-2xl font-extrabold text-slate-900 mt-1">{filtered.length}</div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-3">
+        <select
+          value={eventFilter}
+          onChange={(e) => setEventFilter(e.target.value)}
+          className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 font-semibold outline-hidden"
         >
-          <Download className="w-3.5 h-3.5" />
-          <span>Download Invoices</span>
-        </button>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div className="p-4 sm:p-5 bg-white rounded-2xl border border-slate-200 shadow-2xs hover:border-blue-200 transition-colors">
-          <div className="text-xs text-slate-400 font-bold uppercase tracking-wider">
-            Total Collected
-          </div>
-          <div className="text-2xl font-black text-slate-900 mt-1">₹48,500</div>
-          <div className="text-emerald-600 text-xs font-semibold mt-1 flex items-center gap-1">
-            <ArrowUpRight className="w-3.5 h-3.5" />
-            <span>↑ 28% growth vs last semester</span>
-          </div>
-        </div>
-
-        <div className="p-4 sm:p-5 bg-white rounded-2xl border border-slate-200 shadow-2xs hover:border-amber-200 transition-colors">
-          <div className="text-xs text-slate-400 font-bold uppercase tracking-wider">
-            Pending Gate Cleared
-          </div>
-          <div className="text-2xl font-black text-slate-900 mt-1">₹6,200</div>
-          <div className="text-slate-400 text-xs mt-1">8 offline cash/counter approvals</div>
-        </div>
-
-        <div className="p-4 sm:p-5 bg-white rounded-2xl border border-slate-200 shadow-2xs hover:border-emerald-200 transition-colors sm:col-span-2 lg:col-span-1">
-          <div className="text-xs text-slate-400 font-bold uppercase tracking-wider">
-            Net Campus Payout
-          </div>
-          <div className="text-2xl font-black text-emerald-600 mt-1">₹42,300</div>
-          <div className="text-slate-400 text-xs mt-1">
-            Directly routed to JCER Sports Athletic Trust
-          </div>
+          <option value="ALL">All Events</option>
+          {events.map((ev) => (
+            <option key={ev.id} value={ev.id}>
+              {ev.title}
+            </option>
+          ))}
+        </select>
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search athlete, Reg ID, Payment ID..."
+            className="text-xs bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-3 py-2 outline-hidden w-56"
+          />
         </div>
       </div>
 
-      {/* Transactions Table with responsive scroll */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex justify-between items-center">
-          <h3 className="font-bold text-slate-900 text-sm">Recent Fee Transactions</h3>
-          <span className="text-slate-400 text-[11px] hidden sm:inline">Automated Razorpay / UPI Gateway</span>
-        </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs min-w-[500px]">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px]">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
               <tr>
-                <th className="py-3 px-4">Transaction ID</th>
-                <th className="py-3 px-3">Description</th>
-                <th className="py-3 px-3">Date</th>
-                <th className="py-3 px-3 text-right">Amount</th>
-                <th className="py-3 px-4 text-center">Status</th>
+                <th className="py-3 px-4">Participant</th>
+                <th className="py-3 px-3">Event</th>
+                <th className="py-3 px-3">Payment ID</th>
+                <th className="py-3 px-3">Amount</th>
+                <th className="py-3 px-4 text-right">Verified Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 font-medium">
-              {transactions.map((tx) => (
-                <tr key={tx.id} className="hover:bg-slate-50 transition-colors">
-                  <td className="py-3 px-4 font-mono font-bold text-slate-800">{tx.id}</td>
-                  <td className="py-3 px-3 text-slate-700">{tx.desc}</td>
-                  <td className="py-3 px-3 text-slate-400">{tx.date}</td>
-                  <td className="py-3 px-3 text-right font-bold text-slate-900">{tx.amount}</td>
-                  <td className="py-3 px-4 text-center">
+            <tbody className="divide-y divide-slate-100">
+              {filtered.map((reg) => (
+                <tr key={reg.id} className="hover:bg-slate-50">
+                  <td className="py-3 px-4 font-bold text-slate-900">{reg.name}</td>
+                  <td className="py-3 px-3 text-slate-600">{reg.tournament}</td>
+                  <td className="py-3 px-3 font-mono text-[11px] text-slate-500">
+                    {reg.paymentId || '—'}
+                  </td>
+                  <td className="py-3 px-3 font-bold text-slate-800">₹{reg.feeAmount || 0}</td>
+                  <td className="py-3 px-4 text-right">
                     <span
-                      className={`inline-flex px-2 py-0.5 rounded text-[10px] font-bold ${
-                        tx.status === 'Settled'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-amber-50 text-amber-700'
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                        reg.feeStatus === 'Paid'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : reg.feeStatus === 'Failed'
+                          ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : 'bg-amber-50 text-amber-800 border-amber-200'
                       }`}
                     >
-                      {tx.status}
+                      <ShieldCheck className="w-3 h-3" />
+                      {reg.feeStatus}
                     </span>
                   </td>
                 </tr>
               ))}
+              {filtered.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center text-slate-400">
+                    <CreditCard className="w-7 h-7 mx-auto mb-2 text-slate-300" />
+                    No payment records found.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

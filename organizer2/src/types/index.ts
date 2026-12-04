@@ -14,12 +14,26 @@ export type ViewId =
 
 export type UserRole = 'Athlete' | 'Organizer' | 'Coach';
 
+export type EventApprovalStatus = 'Pending' | 'Approved' | 'Rejected' | 'Published' | 'Completed' | 'Cancelled';
+
 export interface SportEvent {
   id: string;
+  eventId?: string;
+  organizerId?: string;
+  organizationId?: string;
+  organizerName?: string;
   title: string;
   subtitle: string;
   sport: 'Football' | 'Badminton' | 'Basketball' | 'Athletics' | string;
+  description?: string;
+  posterUrl?: string;
+  posterMediaType?: 'image' | 'video';
+  posterPublicId?: string;
   date: string;
+  registrationStartDate?: string;
+  registrationDeadline?: string;
+  startTime?: string;
+  endTime?: string;
   daysLeft: number;
   daysLeftColor?: 'red' | 'blue';
   venue: string;
@@ -27,25 +41,44 @@ export interface SportEvent {
   district?: string;
   state?: string;
   circuitTier?: 'District' | 'State' | 'National' | 'University';
+  participationType?: 'Individual' | 'Team';
   registeredCount: number;
   totalCapacity: number;
-  status: 'Open' | 'Draft' | 'Completed' | 'In Progress' | 'pending' | 'published' | 'rejected';
-  rejectionReason?: string;
   fee?: string;
   feeAmount?: number;
-  organizerName?: string;
+  eligibility?: string;
+  ageGroup?: string;
+  genderCategory?: 'Men' | 'Women' | 'Mixed' | 'Open';
+  contactInfo?: string;
+  approvalStatus?: EventApprovalStatus;
+  publicationStatus?: 'unpublished' | 'published';
+  status: 'Open' | 'Draft' | 'Completed' | 'In Progress' | 'pending' | 'published' | 'rejected' | 'cancelled';
+  rejectionReason?: string;
+  createdAt?: string;
 }
 
 export interface RegistrationApplicant {
   id: string;
+  registrationId?: string;
+  eventId?: string;
+  athleteId?: string;
   name: string;
+  email?: string;
+  phone?: string;
   tournament: string;
   sport: string;
   teamOrCollege: string;
+  teamName?: string;
+  participationType?: 'Individual' | 'Team';
   documentsStatus: string;
   feeAmount: number;
-  feeStatus: 'Paid' | 'Pending' | 'Waived';
+  feeStatus: 'Paid' | 'Pending' | 'Failed' | 'Refunded' | 'Waived';
+  paymentId?: string;
   status: 'Pending' | 'Approved' | 'Declined';
+  rejectionReason?: string;
+  checkedIn?: boolean;
+  bibNumber?: string;
+  laneInfo?: string;
   appliedAt: string;
 }
 
@@ -68,6 +101,7 @@ export interface TeamRoster {
 
 export interface MatchScore {
   id: string;
+  eventId?: string;
   title: string;
   venueCourt: string;
   teamA: string;
@@ -76,6 +110,8 @@ export interface MatchScore {
   scoreB: number;
   status: 'Live' | 'Scheduled' | 'Completed';
   round: string;
+  matchDate?: string;
+  matchTime?: string;
 }
 
 export interface VenueResource {
@@ -85,4 +121,5 @@ export interface VenueResource {
   description: string;
   currentBooking: string;
   utilizationPercent: number;
+  capacity?: number;
 }

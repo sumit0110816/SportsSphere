@@ -1,6 +1,8 @@
 # SportSphere 🏆
 
-A Unified Multi-Role Sports Ecosystem connecting Student Athletes, Sports Organizers, and Coaches on a single platform with Firebase Cloud Backend.
+A Unified Multi-Role Sports Ecosystem connecting Student Athletes, Sports Organizers, and Coaches on a single platform with Firebase Cloud Backend, Cloudinary Media Storage, and Cross-Portal Sync.
+
+> 📘 **Full Technical Documentation:** See [DOCUMENTATION.md](./DOCUMENTATION.md) for the complete architecture, API endpoints, Cloudinary & Firestore setup, workflows, and deployment guide.
 
 ---
 
