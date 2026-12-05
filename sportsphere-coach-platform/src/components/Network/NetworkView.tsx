@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { auth, db, isFirebaseConfigured } from '../../firebase/config';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Users,
@@ -37,14 +39,108 @@ export const NetworkView: React.FC<NetworkViewProps> = ({ onShowToast }) => {
   const [isCopied, setIsCopied] = useState(false);
   const [messageRecipient, setMessageRecipient] = useState<NetworkConnection | null>(null);
   const [messageText, setMessageText] = useState('');
+  const [followsList, setFollowsList] = useState<Array<{ followerUid: string; targetUid: string }>>([]);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured() || !db) return;
+    return onSnapshot(collection(db, 'follows'), (snap) => {
+      setFollowsList(
+        snap.docs.map((d) => ({
+          followerUid: d.data().followerUid || '',
+          targetUid: d.data().targetUid || '',
+        }))
+      );
+    });
+  }, []);
+
+  const handleToggleFollow = async (item: NetworkConnection) => {
+    if (!isFirebaseConfigured() || !db || !auth?.currentUser) {
+      onShowToast('Sign In Required', 'Please sign in with Firebase Auth to follow.', 'warning');
+      return;
+    }
+    const myUid = auth.currentUser.uid;
+    const docId = `${myUid}_${item.id.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+    const already = followsList.some((f) => f.followerUid === myUid && f.targetUid === item.id);
+    try {
+      if (already) {
+        await deleteDoc(doc(db, 'follows', docId));
+        onShowToast('Unfollowed', `Unfollowed ${item.name}`, 'info');
+      } else {
+        await setDoc(doc(db, 'follows', docId), {
+          followerUid: myUid,
+          followerName: auth.currentUser.displayName || coach.name,
+          followerRole: 'coach',
+          targetUid: item.id,
+          targetName: item.name,
+          targetRole: item.type,
+          createdAt: serverTimestamp(),
+        });
+        onShowToast('Following', `You are now following ${item.name}`, 'success');
+      }
+    } catch (err) {
+      onShowToast('Follow Failed', err instanceof Error ? err.message : 'Could not update follow.', 'warning');
+    }
+  };
+
+  useEffect(() => {
+    if (!isFirebaseConfigured() || !db) return;
+    return onSnapshot(collection(db, 'users'), (snap) => {
+      const userItems: NetworkConnection[] = snap.docs
+        .filter((d) => d.id !== auth?.currentUser?.uid)
+        .map((d) => {
+          const data = d.data();
+          const roleStr = String(data.role || data.profile?.role || 'athlete').toLowerCase();
+          const type: NetworkConnection['type'] = roleStr.includes('coach')
+            ? 'coach'
+            : roleStr.includes('scout')
+            ? 'scout'
+            : roleStr.includes('academy')
+            ? 'academy'
+            : 'athlete';
+          return {
+            id: d.id,
+            name: data.name || data.profile?.name || data.displayName || 'SportSync Member',
+            role: type === 'coach' ? 'Verified Coach' : 'Verified Athlete',
+            type,
+            organization: data.institution || data.profile?.institution || 'SportSync Network',
+            avatar:
+              data.avatar ||
+              data.profile?.avatar ||
+              `https://ui-avatars.com/api/?name=${encodeURIComponent(data.name || 'User')}&background=2563eb&color=fff`,
+            status: 'pending',
+            location: data.location || data.profile?.location || 'India',
+          } as NetworkConnection;
+        });
+      if (userItems.length > 0) {
+        setConnections((prev) => {
+          const prevIds = new Set(prev.map((p) => p.id));
+          return [...userItems.filter((u) => !prevIds.has(u.id)), ...prev];
+        });
+      }
+    });
+  }, []);
 
   const pendingRequests = connections.filter((c) => c.status === 'pending');
 
-  const handleAccept = (id: string) => {
+  const handleAccept = async (id: string) => {
     setConnections((prev) =>
       prev.map((c) => (c.id === id ? { ...c, status: 'connected' } : c))
     );
     const conn = connections.find((c) => c.id === id);
+    if (isFirebaseConfigured() && db && auth?.currentUser && conn) {
+      try {
+        await addDoc(collection(db, 'connections'), {
+          fromUid: auth.currentUser.uid,
+          fromName: auth.currentUser.displayName || coach.name,
+          fromRole: 'coach',
+          toUid: conn.id,
+          toName: conn.name,
+          toRole: conn.type,
+          status: 'connected',
+          createdAt: serverTimestamp(),
+        });
+      } catch {}
+    }
     onShowToast('Connection Accepted', `Added ${conn?.name} to your verified network`, 'success');
   };
 
@@ -301,6 +397,18 @@ export const NetworkView: React.FC<NetworkViewProps> = ({ onShowToast }) => {
               {/* Card Actions */}
               <div className="flex items-center gap-2 pt-1 border-t border-slate-100">
                 <button
+                  onClick={() => handleToggleFollow(item)}
+                  className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                    followsList.some((f) => f.followerUid === (auth?.currentUser?.uid || '') && f.targetUid === item.id)
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : 'bg-slate-900 hover:bg-slate-800 text-white'
+                  }`}
+                >
+                  {followsList.some((f) => f.followerUid === (auth?.currentUser?.uid || '') && f.targetUid === item.id)
+                    ? 'Following ✓'
+                    : `+ Follow (${followsList.filter((f) => f.targetUid === item.id).length})`}
+                </button>
+                <button
                   onClick={() => {
                     setMessageRecipient(item);
                   }}
@@ -308,12 +416,6 @@ export const NetworkView: React.FC<NetworkViewProps> = ({ onShowToast }) => {
                 >
                   <MessageSquare className="w-4 h-4" />
                   <span>Message</span>
-                </button>
-                <button
-                  onClick={() => onShowToast('Scout Dossier', `Exporting dossier for ${item.name}`, 'info')}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors"
-                >
-                  View Profile
                 </button>
               </div>
             </article>

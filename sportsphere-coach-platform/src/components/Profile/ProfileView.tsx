@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { collection, onSnapshot } from 'firebase/firestore';
+import { auth, db, isFirebaseConfigured } from '../../firebase/config';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   MapPin,
@@ -81,6 +83,24 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [editEmail, setEditEmail] = useState(coach.email);
   const [editAvatar, setEditAvatar] = useState(coach.avatar);
   const [editBanner, setEditBanner] = useState(coach.banner || '');
+  const [followersCount, setFollowersCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured() || !db) return;
+    const myUid = auth?.currentUser?.uid || coach.id || '';
+    return onSnapshot(collection(db, 'follows'), (snap) => {
+      let followers = 0;
+      let following = 0;
+      snap.forEach((d) => {
+        const data = d.data();
+        if (myUid && data.targetUid === myUid) followers++;
+        if (myUid && data.followerUid === myUid) following++;
+      });
+      setFollowersCount(followers);
+      setFollowingCount(following);
+    });
+  }, [coach.id, auth?.currentUser?.uid]);
 
   // Coach Career Experience State
   const [experiences, setExperiences] = useState(() => {
@@ -539,6 +559,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <p className="text-xs text-slate-500">
                 {coach.sport} • {coach.bio}
               </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200">
+                  <Users className="w-3.5 h-3.5" />
+                  <span>{followersCount} Followers</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
+                  <span>{followingCount} Following</span>
+                </span>
+              </div>
 
               <div className="flex items-center gap-2 pt-1 text-xs text-slate-500 flex-wrap">
                 <span className="flex items-center gap-1 font-medium text-slate-700">

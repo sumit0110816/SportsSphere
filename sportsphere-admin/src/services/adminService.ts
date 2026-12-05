@@ -969,6 +969,7 @@ export const getEvents = async (): Promise<TournamentEvent[]> => {
         if (existing) {
           existing.status = mappedStatus;
           existing.registeredCount = Number(ev.registeredCount ?? existing.registeredCount);
+          if (ev.posterUrl || ev.image) existing.posterUrl = ev.posterUrl || ev.image;
           if (ev.rejectionReason) existing.rejectionReason = ev.rejectionReason;
         } else {
           cachedEvents.unshift({
@@ -1034,6 +1035,7 @@ export const getEvents = async (): Promise<TournamentEvent[]> => {
 
           if (existing) {
             existing.status = mappedStatus;
+            if (ev.posterUrl || ev.image) existing.posterUrl = ev.posterUrl || ev.image;
             if (ev.rejectionReason) existing.rejectionReason = ev.rejectionReason;
           } else {
             cachedEvents.unshift({
@@ -1052,6 +1054,7 @@ export const getEvents = async (): Promise<TournamentEvent[]> => {
               maxTeams: ev.totalCapacity || 16,
               registeredCount: ev.registeredCount || 0,
               posterUrl:
+                ev.posterUrl ||
                 ev.image ||
                 'https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=800&q=80',
               status: mappedStatus,

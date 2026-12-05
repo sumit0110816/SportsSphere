@@ -4,6 +4,8 @@
  */
 
 import { SportSphereAPI } from './api.js';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import {
   getCloudinaryConfig,
   saveCloudinaryConfig,
@@ -24,6 +26,8 @@ import {
   collection,
   doc,
   addDoc,
+  setDoc,
+  deleteDoc,
   updateDoc,
   increment,
   query,
@@ -423,6 +427,7 @@ async function initApp() {
       subscribeFirestorePublishedEvents();
       subscribeFirestoreScholarships();
       subscribeFirestoreAthleteNotifications();
+      subscribeFirestoreFollows();
     }
 
     updateAllDistances();
@@ -773,6 +778,42 @@ function getOverviewHTML() {
       </div>
 
       <!-- HIGHLIGHTS SNEAK PEEK & SPORTS CATEGORIES ROW -->
+      <!-- Nearby Events within 10-15 km Radius -->
+      <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-black text-slate-900">Nearby Events (${state.nearbyRadiusKm ? `Within ${state.nearbyRadiusKm} km` : 'All Distances'})</h2>
+            <p class="text-[11px] text-slate-500">Live tournaments near ${state.userLocation?.cityName || 'your GPS location'}</p>
+          </div>
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+            <button onclick="window.SportSphere.setNearbyRadius(10)" class="px-3 py-1 rounded-lg cursor-pointer ${(state.nearbyRadiusKm ?? 15) === 10 ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600'}">10 km</button>
+            <button onclick="window.SportSphere.setNearbyRadius(15)" class="px-3 py-1 rounded-lg cursor-pointer ${(state.nearbyRadiusKm ?? 15) === 15 ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600'}">15 km</button>
+            <button onclick="window.SportSphere.setNearbyRadius(0)" class="px-3 py-1 rounded-lg cursor-pointer ${state.nearbyRadiusKm === 0 ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600'}">All</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${(state.competitions || [])
+            .filter((c) => !(state.nearbyRadiusKm ?? 15) || (Number(c.distanceKm) || 0) <= (state.nearbyRadiusKm ?? 15))
+            .slice(0, 6)
+            .map((c) => `
+              <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-2">
+                <div>
+                  <div class="flex items-center justify-between gap-1 text-[10px] font-bold">
+                    <span class="text-blue-700 uppercase">${c.category}</span>
+                    <span class="text-emerald-700">${c.distanceKm} km away</span>
+                  </div>
+                  <div class="font-bold text-slate-900 text-xs mt-1">${c.title}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${c.venue}${c.city ? `, ${c.city}` : ''}</div>
+                </div>
+                <div class="flex gap-1.5 pt-1">
+                  <button onclick="window.SportSphere.openEventDetailsModal('${c.id}')" class="flex-1 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">View Map & Details</button>
+                  <button onclick="window.SportSphere.openRegistrationModal('${c.id}')" class="flex-1 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold cursor-pointer">Register</button>
+                </div>
+              </div>
+            `).join('') || '<p class="text-xs text-slate-400 col-span-full py-3">No events found within this radius. Switch to All to inspect farther tournaments.</p>'}
+        </div>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Quick Sports Category Cards -->
         <div class="lg:col-span-2 bg-white rounded-3xl p-6 border border-slate-200 shadow-xs">
@@ -836,6 +877,42 @@ function getOverviewHTML() {
       </div>
 
       <!-- UPCOMING EVENTS & SCHEDULE -->
+      <!-- Nearby Events within 10-15 km Radius -->
+      <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-black text-slate-900">Nearby Events (${state.nearbyRadiusKm ? `Within ${state.nearbyRadiusKm} km` : 'All Distances'})</h2>
+            <p class="text-[11px] text-slate-500">Live tournaments near ${state.userLocation?.cityName || 'your GPS location'}</p>
+          </div>
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+            <button onclick="window.SportSphere.setNearbyRadius(10)" class="px-3 py-1 rounded-lg cursor-pointer ${(state.nearbyRadiusKm ?? 15) === 10 ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600'}">10 km</button>
+            <button onclick="window.SportSphere.setNearbyRadius(15)" class="px-3 py-1 rounded-lg cursor-pointer ${(state.nearbyRadiusKm ?? 15) === 15 ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600'}">15 km</button>
+            <button onclick="window.SportSphere.setNearbyRadius(0)" class="px-3 py-1 rounded-lg cursor-pointer ${state.nearbyRadiusKm === 0 ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600'}">All</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${(state.competitions || [])
+            .filter((c) => !(state.nearbyRadiusKm ?? 15) || (Number(c.distanceKm) || 0) <= (state.nearbyRadiusKm ?? 15))
+            .slice(0, 6)
+            .map((c) => `
+              <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-2">
+                <div>
+                  <div class="flex items-center justify-between gap-1 text-[10px] font-bold">
+                    <span class="text-blue-700 uppercase">${c.category}</span>
+                    <span class="text-emerald-700">${c.distanceKm} km away</span>
+                  </div>
+                  <div class="font-bold text-slate-900 text-xs mt-1">${c.title}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${c.venue}${c.city ? `, ${c.city}` : ''}</div>
+                </div>
+                <div class="flex gap-1.5 pt-1">
+                  <button onclick="window.SportSphere.openEventDetailsModal('${c.id}')" class="flex-1 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">View Map & Details</button>
+                  <button onclick="window.SportSphere.openRegistrationModal('${c.id}')" class="flex-1 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold cursor-pointer">Register</button>
+                </div>
+              </div>
+            `).join('') || '<p class="text-xs text-slate-400 col-span-full py-3">No events found within this radius. Switch to All to inspect farther tournaments.</p>'}
+        </div>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Upcoming Trials -->
         <div class="lg:col-span-2 bg-white rounded-3xl p-6 border border-slate-200 shadow-xs">
@@ -1123,6 +1200,10 @@ function getProfileHTML() {
                   Edit Profile
                 </button>
               ` : `
+                <button onclick="window.SportSphere.toggleFollowUser('${state.publicCvData?.userId || profile.handle || profile.name}', '${String(profile.name || '').replace(/'/g, "\\'")}', 'athlete')" class="flex items-center gap-2 px-4 py-2.5 rounded-xl ${(state.follows || []).some((f) => f.followerUid === (fbAuth?.currentUser?.uid || '') && f.targetUid === (state.publicCvData?.userId || profile.handle || profile.name)) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-900 hover:bg-slate-800 text-white'} text-xs font-bold shadow-sm transition-all cursor-pointer">
+                  <span class="material-symbols-outlined text-base">${(state.follows || []).some((f) => f.followerUid === (fbAuth?.currentUser?.uid || '') && f.targetUid === (state.publicCvData?.userId || profile.handle || profile.name)) ? 'check' : 'person_add'}</span>
+                  ${(state.follows || []).some((f) => f.followerUid === (fbAuth?.currentUser?.uid || '') && f.targetUid === (state.publicCvData?.userId || profile.handle || profile.name)) ? 'Following' : 'Follow Athlete'}
+                </button>
                 <button onclick="window.SportSphere.openReportModal('${state.publicCvData?.userId || 'athlete'}', '${String(profile.name || '').replace(/'/g, "\\'")}', 'athlete')" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition-all cursor-pointer">
                   <span class="material-symbols-outlined text-base">flag</span>
                   Report Athlete
@@ -1153,6 +1234,15 @@ function getProfileHTML() {
             <p class="text-sm font-semibold text-slate-700 leading-snug max-w-3xl">
               ${profile.headline}
             </p>
+
+            <div class="flex flex-wrap items-center gap-3 pt-1 font-bold text-xs">
+              <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                ${(state.follows || []).filter((f) => f.targetUid === (state.publicCvMode ? (state.publicCvData?.userId || profile.handle || profile.name) : (fbAuth?.currentUser?.uid || profile.handle || profile.name))).length} Followers
+              </span>
+              <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                ${(state.follows || []).filter((f) => f.followerUid === (state.publicCvMode ? (state.publicCvData?.userId || profile.handle || profile.name) : (fbAuth?.currentUser?.uid || profile.handle || profile.name))).length} Following
+              </span>
+            </div>
 
             <div class="flex flex-wrap items-center gap-4 text-xs text-slate-500 pt-1 font-medium">
               <span class="flex items-center gap-1">
@@ -1926,58 +2016,63 @@ function renderCompetitionCard(comp) {
 // ==========================================
 function getMapHTML() {
   const selectedVenue = state.venues.find(v => v.id === state.selectedVenueId) || state.venues[0];
+  const userLat = Number(state.userLocation?.latitude ?? state.userLocation?.lat ?? 12.9716);
+  const userLng = Number(state.userLocation?.longitude ?? state.userLocation?.lng ?? 77.5946);
 
   return `
     <div class="space-y-6 animate-fade-in">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-black text-slate-900">Nearby Stadiums & Sports Hubs</h1>
-          <p class="text-xs text-slate-500">Explore accredited athletics arenas, turf pitches, and synthetic tracks relative to ${state.userLocation.cityName}.</p>
+          <h1 class="text-2xl font-black text-slate-900">Nearby Stadiums & Live Events (Leaflet Map)</h1>
+          <p class="text-xs text-slate-500">Interactive OpenStreetMap view centered on ${state.userLocation?.cityName || 'Live GPS'} (${userLat.toFixed(3)}, ${userLng.toFixed(3)}).</p>
         </div>
 
-        <button onclick="window.SportSphere.handleGPSDetection()" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold shadow-sm hover:bg-blue-700">
+        <button onclick="window.SportSphere.handleGPSDetection()" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold shadow-sm hover:bg-blue-700 cursor-pointer">
           <span class="material-symbols-outlined text-base">my_location</span>
           Refresh Live GPS
         </button>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Interactive Map Visual Canvas -->
-        <div class="lg:col-span-2 bg-slate-900 rounded-3xl p-6 relative overflow-hidden min-h-[460px] shadow-xl flex flex-col justify-between text-white border border-slate-800">
-          <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(#38bdf8 1px, transparent 1px); background-size: 24px 24px;"></div>
-          
-          <div class="relative z-10 flex items-center justify-between">
-            <div class="flex items-center gap-2 bg-slate-800/80 px-3 py-1.5 rounded-full border border-slate-700 text-xs">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
-              <span class="font-bold">Live GPS Grid: ${state.userLocation.cityName}</span>
-            </div>
-
-            <span class="text-xs text-slate-400 font-mono">Radial Range: 30 km</span>
+      <!-- Nearby Events within 10-15 km Radius -->
+      <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-black text-slate-900">Nearby Events (${state.nearbyRadiusKm ? `Within ${state.nearbyRadiusKm} km` : 'All Distances'})</h2>
+            <p class="text-[11px] text-slate-500">Live tournaments near ${state.userLocation?.cityName || 'your GPS location'}</p>
           </div>
-
-          <!-- Stadium Pins on Map -->
-          <div class="relative z-10 w-full h-[300px] flex items-center justify-center">
-            ${state.venues.map(v => {
-    const isSelected = v.id === selectedVenue.id;
-    return `
-                <button onclick="window.SportSphere.selectVenue('${v.id}')" class="absolute transition-all transform hover:scale-125" style="left: ${v.coords.x}%; top: ${v.coords.y}%;">
-                  <div class="flex flex-col items-center">
-                    <div class="px-2 py-0.5 rounded-md text-[10px] font-bold ${isSelected ? 'bg-blue-500 text-white shadow-lg' : 'bg-slate-800/90 text-slate-300 border border-slate-700'} mb-1 whitespace-nowrap">
-                      ${v.name.split(' ')[0]} • ${v.distanceNum}km
-                    </div>
-                    <span class="material-symbols-outlined text-2xl ${isSelected ? 'text-blue-400 drop-shadow-[0_0_12px_rgba(59,130,246,0.8)]' : 'text-slate-400'}">
-                      location_on
-                    </span>
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+            <button onclick="window.SportSphere.setNearbyRadius(10)" class="px-3 py-1 rounded-lg cursor-pointer ${(state.nearbyRadiusKm ?? 15) === 10 ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600'}">10 km</button>
+            <button onclick="window.SportSphere.setNearbyRadius(15)" class="px-3 py-1 rounded-lg cursor-pointer ${(state.nearbyRadiusKm ?? 15) === 15 ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600'}">15 km</button>
+            <button onclick="window.SportSphere.setNearbyRadius(0)" class="px-3 py-1 rounded-lg cursor-pointer ${state.nearbyRadiusKm === 0 ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600'}">All</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${(state.competitions || [])
+            .filter((c) => !(state.nearbyRadiusKm ?? 15) || (Number(c.distanceKm) || 0) <= (state.nearbyRadiusKm ?? 15))
+            .slice(0, 6)
+            .map((c) => `
+              <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-2">
+                <div>
+                  <div class="flex items-center justify-between gap-1 text-[10px] font-bold">
+                    <span class="text-blue-700 uppercase">${c.category}</span>
+                    <span class="text-emerald-700">${c.distanceKm} km away</span>
                   </div>
-                </button>
-              `;
-  }).join('')}
-          </div>
+                  <div class="font-bold text-slate-900 text-xs mt-1">${c.title}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${c.venue}${c.city ? `, ${c.city}` : ''}</div>
+                </div>
+                <div class="flex gap-1.5 pt-1">
+                  <button onclick="window.SportSphere.openEventDetailsModal('${c.id}')" class="flex-1 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">View Map & Details</button>
+                  <button onclick="window.SportSphere.openRegistrationModal('${c.id}')" class="flex-1 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold cursor-pointer">Register</button>
+                </div>
+              </div>
+            `).join('') || '<p class="text-xs text-slate-400 col-span-full py-3">No events found within this radius. Switch to All to inspect farther tournaments.</p>'}
+        </div>
+      </div>
 
-          <div class="relative z-10 flex items-center justify-between text-xs text-slate-400">
-            <span>Click any stadium node to inspect track surface & facilities</span>
-            <span class="text-blue-400 font-semibold">${state.venues.length} Facilities in Region</span>
-          </div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Real Interactive Leaflet Map -->
+        <div class="lg:col-span-2 bg-white rounded-3xl p-2 border border-slate-200 shadow-sm relative">
+          <div id="leaflet-nearby-map" class="w-full h-[460px] rounded-2xl z-0"></div>
         </div>
 
         <!-- Selected Stadium Card -->
@@ -2008,9 +2103,20 @@ function getMapHTML() {
                 `).join('')}
               </div>
             </div>
+
+            <div class="space-y-1.5 pt-2 border-t border-slate-100">
+              <div class="text-[10px] font-bold uppercase text-slate-400">Quick Jump to Venue</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${state.venues.map(v => `
+                  <button onclick="window.SportSphere.selectVenue('${v.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${v.id === selectedVenue.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                    ${v.name.split(' ')[0]} (${v.distanceNum}km)
+                  </button>
+                `).join('')}
+              </div>
+            </div>
           </div>
 
-          <button onclick="window.SportSphere.switchTab('discover')" class="mt-6 w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-all">
+          <button onclick="window.SportSphere.switchTab('discover')" class="mt-5 w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-all cursor-pointer">
             View ${selectedVenue.eventsCount} Competitions at this Venue
           </button>
         </div>
@@ -2019,7 +2125,104 @@ function getMapHTML() {
   `;
 }
 
-function setupMapEvents() { }
+let leafletMapInstance = null;
+function setupMapEvents() {
+  const mapEl = document.getElementById('leaflet-nearby-map');
+  if (!mapEl) return;
+
+  if (leafletMapInstance) {
+    leafletMapInstance.remove();
+    leafletMapInstance = null;
+  }
+
+  const centerLat = Number(state.userLocation?.latitude ?? state.userLocation?.lat ?? 12.9716);
+  const centerLng = Number(state.userLocation?.longitude ?? state.userLocation?.lng ?? 77.5946);
+
+  leafletMapInstance = L.map(mapEl).setView([centerLat, centerLng], 12);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19,
+  }).addTo(leafletMapInstance);
+
+  // User live GPS marker & 15km radius ring
+  L.circleMarker([centerLat, centerLng], {
+    radius: 9,
+    color: '#ffffff',
+    weight: 3,
+    fillColor: '#2563eb',
+    fillOpacity: 1,
+  })
+    .addTo(leafletMapInstance)
+    .bindPopup(`<strong>Your Location</strong><br/>${state.userLocation?.cityName || 'Live GPS'}`);
+
+  const radiusMeters = ((state.nearbyRadiusKm ?? 15) || 30) * 1000;
+  L.circle([centerLat, centerLng], {
+    radius: radiusMeters,
+    color: '#3b82f6',
+    weight: 1,
+    fillColor: '#3b82f6',
+    fillOpacity: 0.06,
+  }).addTo(leafletMapInstance);
+
+  // Plot nearby stadiums / venues
+  (state.venues || []).forEach((v, idx) => {
+    const lat = Number(v.lat) || centerLat + ((idx % 2 === 0 ? 1 : -1) * 0.025 * (idx + 1));
+    const lng = Number(v.lng) || centerLng + ((idx % 3 === 0 ? 1 : -1) * 0.03 * (idx + 1));
+    const isSelected = v.id === state.selectedVenueId;
+
+    const marker = L.circleMarker([lat, lng], {
+      radius: isSelected ? 10 : 7,
+      color: '#ffffff',
+      weight: 2,
+      fillColor: isSelected ? '#dc2626' : '#059669',
+      fillOpacity: 0.95,
+    }).addTo(leafletMapInstance);
+
+    marker.bindPopup(
+      `<div style="font-size:12px;">
+        <strong>${v.name}</strong><br/>
+        <span>${v.category} • ${v.distance || ''}</span><br/>
+        <span style="color:#64748b;">${v.address || ''}</span>
+      </div>`
+    );
+
+    if (isSelected) {
+      leafletMapInstance.setView([lat, lng], 13);
+      marker.openPopup();
+    }
+  });
+
+  // Plot live published competitions (respecting 10-15 km radius filter)
+  const activeRadius = state.nearbyRadiusKm ?? 15;
+  (state.competitions || [])
+    .filter((c) => !activeRadius || (Number(c.distanceKm) || 0) <= activeRadius)
+    .forEach((c, idx) => {
+    const lat = Number(c.lat ?? c.latitude) || centerLat + ((idx % 2 === 0 ? -1 : 1) * 0.018 * (idx + 1));
+    const lng = Number(c.lng ?? c.longitude) || centerLng + ((idx % 2 === 0 ? 1 : -1) * 0.022 * (idx + 1));
+
+    const compMarker = L.circleMarker([lat, lng], {
+      radius: 7,
+      color: '#ffffff',
+      weight: 2,
+      fillColor: '#f59e0b',
+      fillOpacity: 0.95,
+    }).addTo(leafletMapInstance);
+
+    compMarker.bindPopup(
+      `<div style="font-size:12px;min-width:170px;">
+        <strong>${c.title}</strong><br/>
+        <span>${c.category} • ${c.entryFee || 'Open'}</span><br/>
+        <span style="color:#64748b;">${c.venue || c.city || ''}</span><br/>
+        <button onclick="window.SportSphere.openEventDetailsModal('${c.id}')" style="margin-top:6px;padding:4px 8px;background:#2563eb;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;">View Details</button>
+      </div>`
+    );
+  });
+
+  setTimeout(() => {
+    leafletMapInstance?.invalidateSize();
+  }, 150);
+}
 
 // ==========================================
 // VIEW: REGISTRATIONS
@@ -2194,6 +2397,42 @@ function getCalendarHTML() {
       <div>
         <h1 class="text-2xl font-black text-slate-900">Sprint &amp; Tournament Calendar</h1>
         <p class="text-xs text-slate-500">Interactive schedule synced with your registered meets and upcoming trials.</p>
+      </div>
+
+      <!-- Nearby Events within 10-15 km Radius -->
+      <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-black text-slate-900">Nearby Events (${state.nearbyRadiusKm ? `Within ${state.nearbyRadiusKm} km` : 'All Distances'})</h2>
+            <p class="text-[11px] text-slate-500">Live tournaments near ${state.userLocation?.cityName || 'your GPS location'}</p>
+          </div>
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+            <button onclick="window.SportSphere.setNearbyRadius(10)" class="px-3 py-1 rounded-lg cursor-pointer ${(state.nearbyRadiusKm ?? 15) === 10 ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600'}">10 km</button>
+            <button onclick="window.SportSphere.setNearbyRadius(15)" class="px-3 py-1 rounded-lg cursor-pointer ${(state.nearbyRadiusKm ?? 15) === 15 ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600'}">15 km</button>
+            <button onclick="window.SportSphere.setNearbyRadius(0)" class="px-3 py-1 rounded-lg cursor-pointer ${state.nearbyRadiusKm === 0 ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600'}">All</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${(state.competitions || [])
+            .filter((c) => !(state.nearbyRadiusKm ?? 15) || (Number(c.distanceKm) || 0) <= (state.nearbyRadiusKm ?? 15))
+            .slice(0, 6)
+            .map((c) => `
+              <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-2">
+                <div>
+                  <div class="flex items-center justify-between gap-1 text-[10px] font-bold">
+                    <span class="text-blue-700 uppercase">${c.category}</span>
+                    <span class="text-emerald-700">${c.distanceKm} km away</span>
+                  </div>
+                  <div class="font-bold text-slate-900 text-xs mt-1">${c.title}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${c.venue}${c.city ? `, ${c.city}` : ''}</div>
+                </div>
+                <div class="flex gap-1.5 pt-1">
+                  <button onclick="window.SportSphere.openEventDetailsModal('${c.id}')" class="flex-1 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">View Map & Details</button>
+                  <button onclick="window.SportSphere.openRegistrationModal('${c.id}')" class="flex-1 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold cursor-pointer">Register</button>
+                </div>
+              </div>
+            `).join('') || '<p class="text-xs text-slate-400 col-span-full py-3">No events found within this radius. Switch to All to inspect farther tournaments.</p>'}
+        </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -2522,6 +2761,14 @@ export function openEventDetailsModal(compId) {
           <div class="sm:col-span-2"><span class="text-slate-400 block text-[10px] font-bold uppercase">Eligibility Criteria</span><strong class="text-slate-900">${comp.eligibility || 'Valid Athlete / College ID required'}</strong></div>
         </div>
 
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Marked Event Location on Map</h3>
+            <span class="text-[11px] font-mono text-slate-500">${Number(comp.lat ?? comp.latitude ?? 15.8497).toFixed(4)}, ${Number(comp.lng ?? comp.longitude ?? 74.4977).toFixed(4)}</span>
+          </div>
+          <div id="event-detail-leaflet-map" class="w-full h-44 rounded-2xl overflow-hidden border border-slate-200 z-0"></div>
+        </div>
+
         <div class="flex items-center justify-between gap-3 pt-2">
           <button type="button" onclick="window.SportSphere.openReportModal('${comp.id}', '${String(comp.title || '').replace(/'/g, "\\'")}')" class="px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
             <span class="material-symbols-outlined text-sm">flag</span> Report Fairness
@@ -2538,6 +2785,34 @@ export function openEventDetailsModal(compId) {
       </div>
     </div>
   `;
+
+  setTimeout(() => {
+    const detailMapEl = document.getElementById('event-detail-leaflet-map');
+    if (!detailMapEl) return;
+    const evLat = Number(comp.lat ?? comp.latitude ?? state.userLocation?.latitude ?? 15.8497);
+    const evLng = Number(comp.lng ?? comp.longitude ?? state.userLocation?.longitude ?? 74.4977);
+    const dMap = L.map(detailMapEl).setView([evLat, evLng], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap',
+      maxZoom: 19,
+    }).addTo(dMap);
+    L.circleMarker([evLat, evLng], {
+      radius: 9,
+      color: '#ffffff',
+      weight: 3,
+      fillColor: '#dc2626',
+      fillOpacity: 1,
+    })
+      .addTo(dMap)
+      .bindPopup(`<strong>${comp.title}</strong><br/>${comp.venue || ''}`)
+      .openPopup();
+    dMap.invalidateSize();
+  }, 120);
+}
+
+export function setNearbyRadius(km) {
+  state.nearbyRadiusKm = km;
+  renderActiveTab();
 }
 
 // Open Competition Registration Modal
@@ -2645,6 +2920,10 @@ export function subscribeFirestorePublishedEvents() {
           city: ev.city || ev.district || 'Belagavi',
           district: ev.district || '',
           state: ev.state || '',
+          lat: Number(ev.latitude || ev.lat) || undefined,
+          lng: Number(ev.longitude || ev.lng) || undefined,
+          latitude: Number(ev.latitude || ev.lat) || undefined,
+          longitude: Number(ev.longitude || ev.lng) || undefined,
           location: [ev.city, ev.state].filter(Boolean).join(', ') || ev.venue || 'India',
           dateRange: ev.date || 'Upcoming',
           registrationStartDate: ev.registrationStartDate || ev.date || '',
@@ -2690,6 +2969,60 @@ export function subscribeFirestorePublishedEvents() {
     });
   } catch (err) {
     console.warn('Firestore published events listener error:', err);
+  }
+}
+
+let followsUnsub = null;
+export function subscribeFirestoreFollows() {
+  if (!fbDb) return;
+  if (followsUnsub) followsUnsub();
+  try {
+    followsUnsub = onSnapshot(collection(fbDb, 'follows'), (snap) => {
+      state.follows = snap.docs.map((d) => ({
+        id: d.id,
+        followerUid: d.data().followerUid || '',
+        targetUid: d.data().targetUid || '',
+        targetName: d.data().targetName || '',
+        targetRole: d.data().targetRole || 'athlete',
+      }));
+      if (state.activeTab === 'profile') {
+        renderActiveTab();
+      }
+    });
+  } catch (err) {
+    console.warn('Firestore follows listener error:', err);
+  }
+}
+
+export async function toggleFollowUser(targetUid, targetName, targetRole = 'athlete') {
+  if (!fbDb || !fbAuth?.currentUser) {
+    showToast('Please sign in with Firebase Auth to follow users.', 'error');
+    return;
+  }
+  const myUid = fbAuth.currentUser.uid;
+  const safeTarget = String(targetUid || targetName || 'user').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const docId = `${myUid}_${safeTarget}`;
+  const already = (state.follows || []).some(
+    (f) => f.followerUid === myUid && f.targetUid === targetUid
+  );
+  try {
+    if (already) {
+      await deleteDoc(doc(fbDb, 'follows', docId));
+      showToast(`Unfollowed ${targetName}`, 'info');
+    } else {
+      await setDoc(doc(fbDb, 'follows', docId), {
+        followerUid: myUid,
+        followerName: fbAuth.currentUser.displayName || state.athleteProfile?.profile?.name || 'Athlete',
+        followerRole: 'athlete',
+        targetUid,
+        targetName,
+        targetRole,
+        createdAt: serverTimestamp(),
+      });
+      showToast(`Following ${targetName}!`, 'info');
+    }
+  } catch (err) {
+    showToast(err?.message || 'Could not update follow status.', 'error');
   }
 }
 
@@ -4652,6 +4985,8 @@ window.SportSphere = {
   submitFairnessReport,
   openScholarshipApplyModal,
   submitScholarshipApplication,
+  toggleFollowUser,
+  setNearbyRadius,
   openModal,
   closeModal,
   handleTrialTimeSubmit,

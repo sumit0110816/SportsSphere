@@ -16,7 +16,10 @@ import {
   IndianRupee,
   Phone,
   LogIn,
+  Navigation,
 } from 'lucide-react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -93,6 +96,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const [city, setCity] = useState('');
   const [district, setDistrict] = useState('');
   const [stateName, setStateName] = useState('');
+  const [latitude, setLatitude] = useState('15.8497');
+  const [longitude, setLongitude] = useState('74.4977');
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const leafletMapRef = useRef<L.Map | null>(null);
+  const leafletMarkerRef = useRef<L.CircleMarker | null>(null);
 
   const [circuitTier, setCircuitTier] = useState<SportEvent['circuitTier']>('District');
   const [participationType, setParticipationType] = useState<'Individual' | 'Team'>('Team');
@@ -148,6 +156,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       setCity(editingEvent.city || '');
       setDistrict(editingEvent.district || '');
       setStateName(editingEvent.state || '');
+      setLatitude(editingEvent.latitude ? String(editingEvent.latitude) : '15.8497');
+      setLongitude(editingEvent.longitude ? String(editingEvent.longitude) : '74.4977');
       setCircuitTier(editingEvent.circuitTier || 'District');
       setParticipationType(editingEvent.participationType || 'Team');
       setTotalCapacity(String(editingEvent.totalCapacity || 16));
@@ -172,6 +182,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       setCity('');
       setDistrict('');
       setStateName('');
+      setLatitude('15.8497');
+      setLongitude('74.4977');
       setCircuitTier('District');
       setParticipationType('Team');
       setTotalCapacity('16');
@@ -182,6 +194,68 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       setContactInfo('');
     }
   }, [isOpen, editingEvent]);
+
+  useEffect(() => {
+    if (!isOpen || !mapContainerRef.current) return;
+    const latNum = parseFloat(latitude) || 15.8497;
+    const lngNum = parseFloat(longitude) || 74.4977;
+
+    if (leafletMapRef.current) {
+      leafletMapRef.current.remove();
+      leafletMapRef.current = null;
+      leafletMarkerRef.current = null;
+    }
+
+    const map = L.map(mapContainerRef.current).setView([latNum, lngNum], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap',
+      maxZoom: 19,
+    }).addTo(map);
+
+    const marker = L.circleMarker([latNum, lngNum], {
+      radius: 9,
+      color: '#ffffff',
+      weight: 3,
+      fillColor: '#2563eb',
+      fillOpacity: 1,
+    }).addTo(map);
+
+    map.on('click', (ev: L.LeafletMouseEvent) => {
+      const clickedLat = ev.latlng.lat.toFixed(6);
+      const clickedLng = ev.latlng.lng.toFixed(6);
+      setLatitude(clickedLat);
+      setLongitude(clickedLng);
+      marker.setLatLng([ev.latlng.lat, ev.latlng.lng]);
+    });
+
+    leafletMapRef.current = map;
+    leafletMarkerRef.current = marker;
+
+    const timer = setTimeout(() => map.invalidateSize(), 200);
+    return () => {
+      clearTimeout(timer);
+      map.remove();
+      leafletMapRef.current = null;
+      leafletMarkerRef.current = null;
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    const latNum = parseFloat(latitude);
+    const lngNum = parseFloat(longitude);
+    if (!Number.isNaN(latNum) && !Number.isNaN(lngNum) && leafletMapRef.current && leafletMarkerRef.current) {
+      leafletMarkerRef.current.setLatLng([latNum, lngNum]);
+      leafletMapRef.current.panTo([latNum, lngNum]);
+    }
+  }, [latitude, longitude]);
+
+  const handleDetectOrganizerGPS = () => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition((pos) => {
+      setLatitude(pos.coords.latitude.toFixed(6));
+      setLongitude(pos.coords.longitude.toFixed(6));
+    });
+  };
 
   if (!isOpen) return null;
 
@@ -298,6 +372,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       city: city.trim(),
       district: district.trim(),
       state: stateName.trim(),
+      latitude: parseFloat(latitude) || 15.8497,
+      longitude: parseFloat(longitude) || 74.4977,
       circuitTier,
       participationType,
       totalCapacity: parsedCap,
@@ -696,6 +772,52 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 onChange={(e) => setStateName(e.target.value)}
                 placeholder="State *"
                 className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 outline-hidden"
+              />
+            </div>
+
+            {/* Geo-coordinates & Interactive Leaflet Pin Picker */}
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-xs font-bold text-slate-700">
+                  Pin Event Location on Map (Click map or enter Latitude / Longitude)
+                </span>
+                <button
+                  type="button"
+                  onClick={handleDetectOrganizerGPS}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-[11px] font-bold cursor-pointer"
+                >
+                  <Navigation className="w-3 h-3" /> Use My GPS
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Latitude *</label>
+                  <input
+                    type="number"
+                    step="any"
+                    required
+                    value={latitude}
+                    onChange={(e) => setLatitude(e.target.value)}
+                    placeholder="e.g. 15.8497"
+                    className="w-full text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 outline-hidden font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Longitude *</label>
+                  <input
+                    type="number"
+                    step="any"
+                    required
+                    value={longitude}
+                    onChange={(e) => setLongitude(e.target.value)}
+                    placeholder="e.g. 74.4977"
+                    className="w-full text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 outline-hidden font-mono"
+                  />
+                </div>
+              </div>
+              <div
+                ref={mapContainerRef}
+                className="w-full h-44 rounded-xl overflow-hidden border border-slate-200 z-0"
               />
             </div>
           </div>

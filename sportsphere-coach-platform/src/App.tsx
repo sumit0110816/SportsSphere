@@ -16,6 +16,8 @@ import { ProfileView } from './components/Profile/ProfileView';
 import { RankingsView } from './components/Rankings/RankingsView';
 import { HighlightsView } from './components/Highlights/HighlightsView';
 import { NetworkView } from './components/Network/NetworkView';
+import { ScholarshipsView } from './components/Scholarships/ScholarshipsView';
+import { AthleteProfileModal, type AthleteLookupTarget } from './components/Common/AthleteProfileModal';
 import { VideoModal } from './components/Common/VideoModal';
 import { SearchModal } from './components/Common/SearchModal';
 import { NotificationsDrawer } from './components/Common/NotificationsDrawer';
@@ -33,6 +35,7 @@ export default function App() {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [activeVideoReel, setActiveVideoReel] = useState<HighlightReel | null>(null);
+  const [athleteProfileTarget, setAthleteProfileTarget] = useState<AthleteLookupTarget | null>(null);
 
   // Role selector state
   const [userRole, setUserRole] = useState<'Ath' | 'Org' | 'Coach'>('Coach');
@@ -142,8 +145,13 @@ export default function App() {
             {currentTab === 'highlights' && (
               <HighlightsView
                 onOpenVideo={(reel) => setActiveVideoReel(reel)}
+                onOpenAthleteProfile={(target) => setAthleteProfileTarget(target)}
                 onShowToast={addToast}
               />
+            )}
+
+            {currentTab === 'scholarships' && (
+              <ScholarshipsView onShowToast={addToast} />
             )}
 
             {currentTab === 'network' && (
@@ -195,6 +203,12 @@ export default function App() {
         isOpen={isReportOpen}
         onClose={() => setIsReportOpen(false)}
         onToast={addToast}
+      />
+
+      <AthleteProfileModal
+        target={athleteProfileTarget}
+        onClose={() => setAthleteProfileTarget(null)}
+        onShowToast={addToast}
       />
 
       <ToastContainer toasts={toasts} onDismiss={handleDismissToast} />

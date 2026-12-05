@@ -23,6 +23,22 @@ import { TOURNAMENTS_DATA, ATHLETES_DATA } from '../../data/mockData';
 import { SportCategory, Tournament } from '../../types/sports';
 import { getLoggedInCoach } from '../../utils/userSession';
 import { fetchPublishedOrganizerTournaments } from '../../utils/syncTournaments';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '../../firebase/config';
+import { LeafletEventMap } from '../Common/LeafletEventMap';
+
+function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
+}
 
 interface TournamentsViewProps {
   onShowToast: (title: string, message?: string, type?: 'success' | 'info' | 'warning') => void;
@@ -51,7 +67,10 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
   const [filterFormat, setFilterFormat] = useState<string>('all'); // all, free, paid
   const [nearbyFilter, setNearbyFilter] = useState<'all' | 'nearby' | '15' | '30' | '50'>('all');
   const [sortByDistance, setSortByDistance] = useState<boolean>(false);
-  const [coachLocation, setCoachLocation] = useState<string>('Dallas-Fort Worth Base (TX)');
+  const [coachLocation, setCoachLocation] = useState<string>('Belagavi / Regional Hub');
+  const [coachCoords, setCoachCoords] = useState<{ lat: number; lng: number }>({ lat: 15.8497, lng: 74.4977 });
+  const [mapRadiusKm, setMapRadiusKm] = useState<number>(15);
+  const [showNearbyMap, setShowNearbyMap] = useState<boolean>(true);
   const [isDetectingLocation, setIsDetectingLocation] = useState<boolean>(false);
   const [venuePreviewModal, setVenuePreviewModal] = useState<Tournament | null>(null);
 
@@ -78,6 +97,49 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
     syncTournaments();
     const interval = setInterval(syncTournaments, 3000);
     window.addEventListener('focus', syncTournaments);
+
+    let unsubFirestore: (() => void) | undefined;
+    if (isFirebaseConfigured() && db) {
+      const q = query(collection(db, 'events'), where('publicationStatus', '==', 'published'));
+      unsubFirestore = onSnapshot(q, (snap) => {
+        const fsTournaments: Tournament[] = snap.docs.map((docSnap) => {
+          const ev = docSnap.data();
+          const sportLower = String(ev.sport || 'football').toLowerCase() as SportCategory;
+          return {
+            id: docSnap.id,
+            title: ev.title || 'Untitled Event',
+            sport: sportLower,
+            level: ev.circuitTier || 'District',
+            dates: ev.date || 'Upcoming',
+            location: [ev.city, ev.state].filter(Boolean).join(', ') || ev.venue || 'India',
+            venue: ev.venue || 'Sanctioned Arena',
+            organizer: ev.organizerName || ev.organizationId || 'Verified Organizer',
+            entryFee: ev.fee || `₹${Number(ev.feeAmount || 0)}`,
+            prizePool: ev.prizePool || 'Official Certificate & Trophy',
+            registeredTeams: Number(ev.registeredCount || 0),
+            maxTeams: Number(ev.totalCapacity || 32),
+            deadline: ev.registrationDeadline || ev.date || 'Open',
+            status: 'Open',
+            image:
+              ev.posterMediaType !== 'video' && ev.posterUrl
+                ? ev.posterUrl
+                : 'https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=800&q=80',
+            description: `${ev.description || ''}${ev.contactInfo ? ` | Contact: ${ev.contactInfo}` : ''}`,
+            latitude: Number(ev.latitude || ev.lat) || undefined,
+            longitude: Number(ev.longitude || ev.lng) || undefined,
+            distanceKm:
+              ev.latitude && ev.longitude
+                ? haversineKm(coachCoords.lat, coachCoords.lng, Number(ev.latitude), Number(ev.longitude))
+                : 12,
+          } as Tournament;
+        });
+
+        setTournaments((prev) => {
+          const fsIds = new Set(fsTournaments.map((t) => t.id));
+          return [...fsTournaments, ...prev.filter((p) => !fsIds.has(p.id))];
+        });
+      });
+    }
     return () => {
       isMounted = false;
       clearInterval(interval);
@@ -405,6 +467,63 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
             <span>More</span>
           </button>
         </div>
+      </section>
+
+      {/* Nearby Events Leaflet Map (10-15 km) */}
+      <section className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+              <MapPin className="w-4 h-4 text-blue-600" />
+              Nearby Events Map ({mapRadiusKm > 0 ? `Within ${mapRadiusKm} km` : 'All Distances'})
+            </h2>
+            <p className="text-[11px] text-slate-500">
+              Centered on {coachLocation} ({coachCoords.lat.toFixed(3)}, {coachCoords.lng.toFixed(3)})
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+              {[10, 15, 0].map((r) => (
+                <button
+                  key={r}
+                  onClick={() => setMapRadiusKm(r)}
+                  className={`px-2.5 py-1 rounded-lg cursor-pointer ${
+                    mapRadiusKm === r ? 'bg-blue-600 text-white' : 'text-slate-600'
+                  }`}
+                >
+                  {r === 0 ? 'All' : `${r} km`}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={() => {
+                if (!navigator.geolocation) return;
+                navigator.geolocation.getCurrentPosition((pos) => {
+                  setCoachCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+                  setCoachLocation('Live GPS Location');
+                });
+              }}
+              className="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold cursor-pointer"
+            >
+              Use My GPS
+            </button>
+            <button
+              onClick={() => setShowNearbyMap((v) => !v)}
+              className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
+            >
+              {showNearbyMap ? 'Hide Map' : 'Show Map'}
+            </button>
+          </div>
+        </div>
+        {showNearbyMap && (
+          <LeafletEventMap
+            centerLat={coachCoords.lat}
+            centerLng={coachCoords.lng}
+            radiusKm={mapRadiusKm}
+            events={tournaments.filter((t) => !mapRadiusKm || (t.distanceKm ?? 15) <= mapRadiusKm)}
+            heightClass="h-64"
+          />
+        )}
       </section>
 
       {/* Tournament Feed & Rich Cards */}
@@ -856,6 +975,11 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
               </div>
             </div>
 
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-bold uppercase text-slate-400">Marked Event Location</div>
+              <LeafletEventMap singleEvent={selectedTournament} events={[]} heightClass="h-40" />
+            </div>
+
             <div className="flex items-center gap-2 pt-2">
               <button
                 onClick={() => setIsAssignRosterModalOpen(false)}
@@ -923,6 +1047,11 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                 <span className="text-slate-500">Sanction Status:</span>
                 <span className="text-emerald-700 font-semibold">{selectedTournament.tag}</span>
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-bold uppercase text-slate-400">Marked Event Location</div>
+              <LeafletEventMap singleEvent={selectedTournament} events={[]} heightClass="h-40" />
             </div>
 
             <div className="flex items-center gap-2 pt-2">
@@ -1087,6 +1216,11 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                   </span>
                 </div>
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-bold uppercase text-slate-400">Marked Event Location</div>
+              <LeafletEventMap singleEvent={selectedTournament} events={[]} heightClass="h-40" />
             </div>
 
             <div className="flex items-center gap-2 pt-2">

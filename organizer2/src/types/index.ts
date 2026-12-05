@@ -28,6 +28,8 @@ export interface SportEvent {
   description?: string;
   posterUrl?: string;
   posterMediaType?: 'image' | 'video';
+  latitude?: number;
+  longitude?: number;
   posterPublicId?: string;
   date: string;
   registrationStartDate?: string;

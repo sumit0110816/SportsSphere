@@ -17,7 +17,8 @@ export type TabView =
   | 'news'
   | 'profile'
   | 'highlights'
-  | 'network';
+  | 'network'
+  | 'scholarships';
 
 export interface Athlete {
   id: string;
@@ -77,6 +78,8 @@ export interface Tournament {
   driveTime?: string;
   city?: string;
   isNearby?: boolean;
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface Drill {

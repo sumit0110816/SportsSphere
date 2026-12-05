@@ -127,5 +127,18 @@ service cloud.firestore {
       allow create: if isSignedIn() && request.resource.data.athleteId == request.auth.uid;
       allow update: if isSignedIn();
     }
+
+    // Coach-to-Coach & Coach-to-Athlete Network Connections
+    match /connections/{connId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.fromUid == request.auth.uid;
+    }
+
+    // Followers / Following (Athlete-to-Athlete, Coach-to-Athlete, Coach-to-Coach)
+    match /follows/{followId} {
+      allow read: if true;
+      allow create: if isSignedIn() && request.resource.data.followerUid == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.followerUid == request.auth.uid;
+    }
   }
 }

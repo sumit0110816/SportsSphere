@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Play,
@@ -14,21 +14,77 @@ import {
   BookmarkPlus,
   Share2,
   X,
+  UserCheck,
 } from 'lucide-react';
+import { collection, onSnapshot } from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '../../firebase/config';
 import { HIGHLIGHT_REELS, NEWS_BULLETINS } from '../../data/mockData';
 import { HighlightReel, NewsBulletin, SportCategory } from '../../types/sports';
+import type { AthleteLookupTarget } from '../Common/AthleteProfileModal';
+
+interface AthleteHighlightPost {
+  id: string;
+  userId?: string;
+  authorName: string;
+  authorHandle: string;
+  authorAvatar: string;
+  sport: string;
+  title: string;
+  caption: string;
+  mediaUrl: string;
+  mediaType: 'image' | 'video';
+  timestamp: string;
+}
 
 interface HighlightsViewProps {
   onOpenVideo: (reel: HighlightReel) => void;
+  onOpenAthleteProfile?: (target: AthleteLookupTarget) => void;
   onShowToast: (title: string, message?: string, type?: 'success' | 'info' | 'warning') => void;
 }
 
-export const HighlightsView: React.FC<HighlightsViewProps> = ({ onOpenVideo, onShowToast }) => {
+export const HighlightsView: React.FC<HighlightsViewProps> = ({
+  onOpenVideo,
+  onOpenAthleteProfile,
+  onShowToast,
+}) => {
   const [activeSection, setActiveSection] = useState<'highlights' | 'news'>('highlights');
   const [selectedSport, setSelectedSport] = useState<SportCategory>('all');
   const [reels, setReels] = useState<HighlightReel[]>(HIGHLIGHT_REELS);
+  const [athletePosts, setAthletePosts] = useState<AthleteHighlightPost[]>([]);
   const [news, setNews] = useState<NewsBulletin[]>(NEWS_BULLETINS);
   const [selectedArticle, setSelectedArticle] = useState<NewsBulletin | null>(null);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured() || !db) return;
+    return onSnapshot(collection(db, 'highlights'), (snap) => {
+      const items: AthleteHighlightPost[] = snap.docs
+        .map((docSnap) => {
+          const d = docSnap.data();
+          const createdMs = d.createdAt?.toDate ? d.createdAt.toDate().getTime() : 0;
+          return {
+            createdMs,
+            post: {
+              id: docSnap.id,
+              userId: d.userId || '',
+              authorName: d.athleteName || 'SportSync Athlete',
+              authorHandle: d.authorHandle || '@athlete',
+              authorAvatar:
+                d.authorAvatar ||
+                `https://ui-avatars.com/api/?name=${encodeURIComponent(d.athleteName || 'Athlete')}&background=2563eb&color=fff`,
+              sport: d.sport || 'Athletics',
+              title: d.title || 'Athletic Highlight',
+              caption: d.caption || d.description || '',
+              mediaUrl: d.mediaUrl || d.videoUrl || d.imageUrl || '',
+              mediaType: d.mediaType === 'video' || d.videoUrl ? 'video' : 'image',
+              timestamp: d.createdAt?.toDate ? d.createdAt.toDate().toLocaleDateString() : 'Recent',
+            } as AthleteHighlightPost,
+          };
+        })
+        .sort((a, b) => b.createdMs - a.createdMs)
+        .map((x) => x.post);
+      setAthletePosts(items);
+    });
+  }, []);
 
   const heroReel = reels[0];
 
@@ -108,6 +164,79 @@ export const HighlightsView: React.FC<HighlightsViewProps> = ({ onOpenVideo, onS
       {/* Highlights Content */}
       {activeSection === 'highlights' && (
         <div className="space-y-4">
+          {/* Live Athlete Posts & Highlights from Firestore */}
+          {athletePosts.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <Flame className="w-4 h-4 text-orange-500" />
+                Live Athlete Highlights & Posts ({athletePosts.length})
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {athletePosts
+                  .filter((p) => selectedSport === 'all' || p.sport.toLowerCase().includes(selectedSport))
+                  .map((post) => (
+                    <div key={post.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs flex flex-col">
+                      <div className="p-3.5 flex items-center justify-between border-b border-slate-100">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onOpenAthleteProfile?.({
+                              uid: post.userId,
+                              name: post.authorName,
+                              handle: post.authorHandle,
+                              avatar: post.authorAvatar,
+                              sport: post.sport,
+                            })
+                          }
+                          className="flex items-center gap-2.5 text-left group cursor-pointer"
+                          title={`View ${post.authorName}'s Athlete Profile`}
+                        >
+                          <img src={post.authorAvatar} alt={post.authorName} className="w-9 h-9 rounded-full object-cover border border-blue-200" />
+                          <div>
+                            <div className="text-xs font-extrabold text-slate-900 group-hover:text-blue-600 transition-colors flex items-center gap-1">
+                              {post.authorName}
+                              <UserCheck className="w-3.5 h-3.5 text-blue-600" />
+                            </div>
+                            <div className="text-[10px] text-slate-400">{post.sport} • {post.timestamp}</div>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onOpenAthleteProfile?.({
+                              uid: post.userId,
+                              name: post.authorName,
+                              handle: post.authorHandle,
+                              avatar: post.authorAvatar,
+                              sport: post.sport,
+                            })
+                          }
+                          className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold cursor-pointer"
+                        >
+                          View Profile
+                        </button>
+                      </div>
+
+                      {post.mediaUrl && (
+                        <div className="bg-slate-950 max-h-60 flex items-center justify-center overflow-hidden">
+                          {post.mediaType === 'video' ? (
+                            <video src={post.mediaUrl} controls className="w-full max-h-60 object-contain" />
+                          ) : (
+                            <img src={post.mediaUrl} alt={post.title} className="w-full max-h-60 object-cover" />
+                          )}
+                        </div>
+                      )}
+
+                      <div className="p-4 space-y-1">
+                        <div className="font-bold text-slate-900 text-sm">{post.title}</div>
+                        <p className="text-xs text-slate-600 leading-relaxed">{post.caption}</p>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
+
           {/* Hero Featured Highlight Card */}
           <div className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200/80 flex flex-col">
             <div className="relative w-full aspect-video sm:aspect-[21/9] bg-slate-950 overflow-hidden group">

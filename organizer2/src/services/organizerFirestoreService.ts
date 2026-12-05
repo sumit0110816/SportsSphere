@@ -113,6 +113,8 @@ export function subscribeToOrganizerEvents(
               city: d.city || '',
               district: d.district || '',
               state: d.state || '',
+              latitude: typeof d.latitude === 'number' ? d.latitude : d.latitude ? Number(d.latitude) : undefined,
+              longitude: typeof d.longitude === 'number' ? d.longitude : d.longitude ? Number(d.longitude) : undefined,
               circuitTier: d.circuitTier || 'District',
               participationType: d.participationType || 'Team',
               registeredCount: Number(d.registeredCount || 0),

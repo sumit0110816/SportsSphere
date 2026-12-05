@@ -52,6 +52,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { key: 'profile', label: 'Profile', icon: UserCheck },
     { key: 'rankings', label: 'Rankings', icon: Award },
     { key: 'highlights', label: 'Highlights', icon: Video },
+    { key: 'scholarships', label: 'Scholarships', icon: Award },
     { key: 'network', label: 'Network', icon: Users },
   ];
 

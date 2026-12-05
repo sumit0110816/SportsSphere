@@ -336,6 +336,28 @@
   ],
   "events": [
     {
+      "id": "bqfl8bBRoOrEpm55F5nt",
+      "title": "camp",
+      "subtitle": "Team • Inter-University Level • Open",
+      "sport": "Athletics",
+      "date": "2027-01-02",
+      "daysLeft": 28,
+      "venue": "lingraj",
+      "city": "belgaum",
+      "district": "belgavi",
+      "state": "karnatka",
+      "circuitTier": "Inter-University",
+      "registeredCount": 1,
+      "totalCapacity": 16,
+      "status": "published",
+      "fee": "₹500",
+      "feeAmount": 500,
+      "organizerName": "Sumit Margankop",
+      "publishedAt": "2026-12-05T18:07:29.525Z",
+      "rejectionReason": "Sanctioned & Published by Admin",
+      "sanctionedAt": "2026-12-05T18:10:03.306Z"
+    },
+    {
       "id": "MPtNyNql2cxOGBDNSJmt",
       "title": "lagori",
       "subtitle": "Individual • Inter-University Level • Open",
@@ -670,6 +692,26 @@
     }
   ],
   "registrations": [
+    {
+      "id": "reg-1796494380508",
+      "competitionId": "bqfl8bBRoOrEpm55F5nt",
+      "competitionTitle": "camp",
+      "category": "400m Varsity Men (Individual)",
+      "appliedDate": "Dec 5, 2026",
+      "eventDate": "2027-01-02",
+      "venue": "lingraj",
+      "fee": "₹500",
+      "status": "Confirmed",
+      "organizerStatus": "Pending",
+      "bibNumber": "SS-2600",
+      "laneInfo": "Heat 1, Lane 1",
+      "qrCodeSeed": "SS-1796494380509",
+      "athleteName": "Google Demo User",
+      "athleteEmail": "sumeetmargankop@gmail.com",
+      "athleteUid": "BCU-ATH-0941",
+      "teamOrCollege": "Varsity Sports Hub",
+      "createdAt": "2026-12-05T18:13:00.509Z"
+    },
     {
       "id": "reg-1796407932419",
       "competitionId": "MPtNyNql2cxOGBDNSJmt",
@@ -1286,7 +1328,7 @@
           "description": "Ranked in the top 2% of varsity sprinters nationally based on biometric sprint analysis."
         }
       ],
-      "updatedAt": "2026-12-04T18:47:54.457Z"
+      "updatedAt": "2026-12-05T18:09:18.255Z"
     },
     {
       "profile": {
