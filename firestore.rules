@@ -10,33 +10,48 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uidField;
     }
 
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true
+        || exists(/databases/$(database)/documents/admin/$(request.auth.uid))
+      );
+    }
+
+    // Admin Allowlist (managed via Firebase Console / Admin SDK only)
+    match /admin/{adminUid} {
+      allow read: if isOwner(adminUid) || isAdmin();
+      allow write: if false;
+    }
+
     // Existing SportSync collections
     match /highlights/{highlightId} {
       allow read: if true;
       allow create: if isSignedIn();
-      allow update, delete: if isSignedIn() && resource.data.authorUid == request.auth.uid;
+      allow update, delete: if isAdmin() || (isSignedIn() && resource.data.authorUid == request.auth.uid);
     }
 
     match /users/{userId} {
       allow read: if true;
-      allow write: if isOwner(userId);
+      allow write: if isOwner(userId) || isAdmin();
     }
 
-    // Events: organizers create with Pending status; athletes read published events
+    // Events: organizers create with Pending status; only Admin approves/publishes; athletes read published
     match /events/{eventId} {
       allow read: if resource.data.publicationStatus == 'published'
-        || isOwner(resource.data.organizerId);
+        || isOwner(resource.data.organizerId)
+        || isAdmin();
       allow create: if isSignedIn()
         && request.resource.data.organizerId == request.auth.uid
         && request.resource.data.approvalStatus == 'Pending'
         && request.resource.data.publicationStatus == 'unpublished';
       allow update: if (isOwner(resource.data.organizerId)
-          && request.resource.data.organizerId == resource.data.organizerId)
+          && request.resource.data.organizerId == resource.data.organizerId
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['approvalStatus', 'publicationStatus']))
         || (isSignedIn()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['registeredCount']))
-        || (isSignedIn()
+        || (isAdmin()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvalStatus', 'publicationStatus', 'rejectionReason']));
-      allow delete: if isOwner(resource.data.organizerId);
+      allow delete: if isOwner(resource.data.organizerId) || isAdmin();
     }
 
     // Event-scoped Registrations: athletes create their own; event owner reviews without altering payment fields
@@ -49,7 +64,8 @@ service cloud.firestore {
 
       allow read: if isOwner(resource.data.athleteId)
         || isOwner(resource.data.organizerId)
-        || isEventOwner();
+        || isEventOwner()
+        || isAdmin();
       allow create: if isSignedIn()
         && request.resource.data.athleteId == request.auth.uid
         && request.resource.data.paymentStatus == 'Pending';
@@ -65,7 +81,8 @@ service cloud.firestore {
 
     // Organizer Announcements
     match /announcements/{annId} {
-      allow read, update, delete: if isOwner(resource.data.organizerId);
+      allow read: if true;
+      allow update, delete: if isOwner(resource.data.organizerId) || isAdmin();
       allow create: if isSignedIn() && request.resource.data.organizerId == request.auth.uid;
     }
 
@@ -73,9 +90,10 @@ service cloud.firestore {
     match /notifications/{notifId} {
       allow read: if resource.data.recipientId == 'ALL_ATHLETES'
         || isOwner(resource.data.recipientId)
-        || isOwner(resource.data.organizerId);
+        || isOwner(resource.data.organizerId)
+        || isAdmin();
       allow create: if isSignedIn()
-        && (request.resource.data.organizerId == request.auth.uid || request.resource.data.recipientId == 'ALL_ATHLETES');
+        && (request.resource.data.organizerId == request.auth.uid || isAdmin());
       allow update: if isOwner(resource.data.recipientId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
     }
@@ -84,48 +102,67 @@ service cloud.firestore {
     match /fixtures/{fixtureId} {
       allow read: if true;
       allow create: if isSignedIn() && request.resource.data.organizerId == request.auth.uid;
-      allow update, delete: if isOwner(resource.data.organizerId);
+      allow update, delete: if isOwner(resource.data.organizerId) || isAdmin();
     }
 
     match /venues/{venueId} {
       allow read: if true;
       allow create: if isSignedIn() && request.resource.data.organizerId == request.auth.uid;
-      allow update, delete: if isOwner(resource.data.organizerId);
+      allow update, delete: if isOwner(resource.data.organizerId) || isAdmin();
     }
 
     match /certificates/{certId} {
-      allow read: if isOwner(resource.data.athleteId) || isOwner(resource.data.organizerId);
+      allow read: if isOwner(resource.data.athleteId) || isOwner(resource.data.organizerId) || isAdmin();
       allow create: if isSignedIn() && request.resource.data.organizerId == request.auth.uid;
-      allow update, delete: if isOwner(resource.data.organizerId);
+      allow update, delete: if isOwner(resource.data.organizerId) || isAdmin();
     }
 
     match /organizerProfiles/{uid} {
-      allow read, write: if isOwner(uid);
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if isOwner(uid) || isAdmin();
     }
 
     match /organizerLogs/{logId} {
-      allow read: if isOwner(resource.data.organizerId);
+      allow read: if isOwner(resource.data.organizerId) || isAdmin();
       allow create: if isSignedIn() && request.resource.data.organizerId == request.auth.uid;
     }
 
-    // Fairness & Integrity Reports (submitted by Athletes, Organizers, Coaches; verified by Admin)
+    // Fairness & Integrity Reports (submitted by signed-in users; reviewed by Admin only)
     match /reports/{reportId} {
-      allow read: if isSignedIn();
+      allow read: if isAdmin() || isOwner(resource.data.reporterId);
       allow create: if isSignedIn()
         && request.resource.data.reporterId == request.auth.uid
         && request.resource.data.status == 'open';
-      allow update: if isSignedIn();
+      allow update: if isAdmin();
     }
-    // Scholarships & Government Document Applications
+
+    // Scholarships & Government Document Applications (Admin-managed)
     match /scholarships/{schId} {
       allow read: if true;
-      allow create, update: if isSignedIn();
+      allow create, update, delete: if isAdmin();
     }
 
     match /scholarshipApplications/{appId} {
-      allow read: if isSignedIn();
+      allow read: if isOwner(resource.data.athleteId) || isAdmin();
       allow create: if isSignedIn() && request.resource.data.athleteId == request.auth.uid;
-      allow update: if isSignedIn();
+      allow update: if isAdmin();
+    }
+
+    // Coach/Organizer Verification Applications & Admin Audit Logs
+    match /coachApplications/{appId} {
+      allow read: if isAdmin() || isOwner(resource.data.uid);
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if isAdmin();
+    }
+
+    match /organizerApplications/{appId} {
+      allow read: if isAdmin() || isOwner(resource.data.uid);
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if isAdmin();
+    }
+
+    match /adminAuditLogs/{logId} {
+      allow read, create: if isAdmin();
     }
 
     // Coach-to-Coach & Coach-to-Athlete Network Connections
@@ -134,7 +171,7 @@ service cloud.firestore {
       allow create: if isSignedIn() && request.resource.data.fromUid == request.auth.uid;
     }
 
-    // Followers / Following (Athlete-to-Athlete, Coach-to-Athlete, Coach-to-Coach)
+    // Followers / Following
     match /follows/{followId} {
       allow read: if true;
       allow create: if isSignedIn() && request.resource.data.followerUid == request.auth.uid;

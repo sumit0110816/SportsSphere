@@ -20,6 +20,8 @@ import { ATHLETES_DATA, TOURNAMENTS_DATA, HIGHLIGHT_REELS, NEWS_BULLETINS } from
 import { HighlightReel, SportCategory, TabView, Tournament } from '../../types/sports';
 import { getLoggedInCoach } from '../../utils/userSession';
 import { fetchPublishedOrganizerTournaments } from '../../utils/syncTournaments';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '../../firebase/config';
 
 interface OverviewViewProps {
   onNavigate: (tab: TabView, targetId?: string) => void;
@@ -64,6 +66,49 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
     syncTournaments();
     const interval = setInterval(syncTournaments, 3000);
+
+    let unsubFs: (() => void) | undefined;
+    if (isFirebaseConfigured() && db) {
+      const q = query(collection(db, 'events'), where('publicationStatus', '==', 'published'));
+      unsubFs = onSnapshot(q, (snap) => {
+        const fsItems: Tournament[] = snap.docs.map((docSnap) => {
+          const ev = docSnap.data();
+          return {
+            id: docSnap.id,
+            title: ev.title || 'Untitled Event',
+            sport: String(ev.sport || 'football').toLowerCase() as SportCategory,
+            level: ev.circuitTier || 'District',
+            dates: ev.date || 'Upcoming',
+            location: [ev.city, ev.state].filter(Boolean).join(', ') || ev.venue || 'India',
+            venue: ev.venue || 'Sanctioned Arena',
+            organizer: ev.organizerName || 'Verified Organizer',
+            fee: ev.fee || `₹${Number(ev.feeAmount || 0)}`,
+            entryFee: ev.fee || `₹${Number(ev.feeAmount || 0)}`,
+            prizePool: 'Official Trophy & Certificate',
+            registeredSlots: Number(ev.registeredCount || 0),
+            maxSlots: Number(ev.totalCapacity || 32),
+            deadline: ev.registrationDeadline || ev.date || 'Open',
+            urgency: 'Live',
+            tag: ev.circuitTier || 'Sanctioned',
+            scoutPresence: 'Live Firestore Event',
+            image: ev.posterMediaType !== 'video' && ev.posterUrl
+              ? ev.posterUrl
+              : 'https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=800&q=80',
+            description: ev.description || '',
+          } as Tournament;
+        });
+        setTournaments((prev) => {
+          const ids = new Set(fsItems.map((x) => x.id));
+          return [...fsItems, ...prev.filter((p) => !ids.has(p.id))];
+        });
+      });
+    }
+
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+      unsubFs?.();
+    };
     window.addEventListener('focus', syncTournaments);
     return () => {
       isMounted = false;

@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { collection, onSnapshot } from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '../../firebase/config';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeftRight,
@@ -28,8 +30,39 @@ export const RankingsView: React.FC<RankingsViewProps> = ({ onShowToast, onNavig
   const [activeCategoryTab, setActiveCategoryTab] = useState<'Athletes' | 'Teams' | 'Academies' | 'Coaches'>('Athletes');
 
   // Comparison Athletes
+  const [athletesList, setAthletesList] = useState<Athlete[]>(ATHLETES_DATA);
   const [athleteA, setAthleteA] = useState<Athlete>(ATHLETES_DATA[0]); // Leo Sterling
   const [athleteB, setAthleteB] = useState<Athlete>(ATHLETES_DATA[1]); // Ethan Vance
+
+  useEffect(() => {
+    if (!isFirebaseConfigured() || !db) return;
+    return onSnapshot(collection(db, 'users'), (snap) => {
+      const fsAthletes: Athlete[] = snap.docs
+        .filter((d) => {
+          const role = String(d.data().role || 'athlete').toLowerCase();
+          return role.includes('athlete') || role.includes('student');
+        })
+        .map((d, idx) => {
+          const data = d.data();
+          const p = data.profile || data;
+          return {
+            ...ATHLETES_DATA[0],
+            id: d.id,
+            name: p.name || data.name || 'SportSync Athlete',
+            team: p.institution || 'Collegiate Varsity',
+            avatar: p.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.name || 'Athlete')}&background=2563eb&color=fff`,
+            rank: idx + 1,
+            isVerified: true,
+          };
+        });
+      if (fsAthletes.length > 0) {
+        const merged = [...fsAthletes, ...ATHLETES_DATA];
+        setAthletesList(merged);
+        setAthleteA(merged[0]);
+        if (merged[1]) setAthleteB(merged[1]);
+      }
+    });
+  }, []);
 
   // Metric Weights Modal
   const [isWeightsModalOpen, setIsWeightsModalOpen] = useState(false);

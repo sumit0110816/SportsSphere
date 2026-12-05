@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { collection, onSnapshot } from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '../../firebase/config';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ShieldCheck,
@@ -35,12 +37,40 @@ export const RadarView: React.FC<RadarViewProps> = ({ onShowToast, selectedAthle
     .join('')
     .toUpperCase() || 'CP';
 
+  const [athletesList, setAthletesList] = useState<Athlete[]>(ATHLETES_DATA);
   const [activeAthlete, setActiveAthlete] = useState<Athlete>(() => {
     return (
       ATHLETES_DATA.find((a) => a.id === selectedAthleteId) ||
       ATHLETES_DATA[0]
     );
   });
+
+  useEffect(() => {
+    if (!isFirebaseConfigured() || !db) return;
+    return onSnapshot(collection(db, 'users'), (snap) => {
+      const fsAthletes: Athlete[] = snap.docs
+        .filter((d) => {
+          const role = String(d.data().role || 'athlete').toLowerCase();
+          return role.includes('athlete') || role.includes('student');
+        })
+        .map((d, idx) => {
+          const data = d.data();
+          const p = data.profile || data;
+          return {
+            ...ATHLETES_DATA[0],
+            id: d.id,
+            name: p.name || data.name || 'SportSync Athlete',
+            team: p.institution || 'Collegiate Varsity',
+            avatar: p.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.name || 'Athlete')}&background=2563eb&color=fff`,
+            rank: idx + 1,
+            isVerified: true,
+          };
+        });
+      if (fsAthletes.length > 0) {
+        setAthletesList([...fsAthletes, ...ATHLETES_DATA]);
+      }
+    });
+  }, []);
 
   const [compareMode, setCompareMode] = useState<'team' | 'prev'>('team');
   const [activeTip, setActiveTip] = useState({

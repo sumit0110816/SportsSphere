@@ -23,6 +23,8 @@ import {
 } from 'lucide-react';
 import { NETWORK_CONNECTIONS } from '../../data/mockData';
 import { NetworkConnection } from '../../types/sports';
+import { AthleteProfileModal, type AthleteLookupTarget } from '../Common/AthleteProfileModal';
+
 import { getLoggedInCoach } from '../../utils/userSession';
 
 interface NetworkViewProps {
@@ -40,6 +42,7 @@ export const NetworkView: React.FC<NetworkViewProps> = ({ onShowToast }) => {
   const [messageRecipient, setMessageRecipient] = useState<NetworkConnection | null>(null);
   const [messageText, setMessageText] = useState('');
   const [followsList, setFollowsList] = useState<Array<{ followerUid: string; targetUid: string }>>([]);
+  const [inspectTarget, setInspectTarget] = useState<AthleteLookupTarget | null>(null);
 
   useEffect(() => {
     if (!isFirebaseConfigured() || !db) return;
@@ -417,12 +420,30 @@ export const NetworkView: React.FC<NetworkViewProps> = ({ onShowToast }) => {
                   <MessageSquare className="w-4 h-4" />
                   <span>Message</span>
                 </button>
+                <button
+                  onClick={() =>
+                    setInspectTarget({
+                      uid: item.id,
+                      name: item.name,
+                      avatar: item.avatar,
+                      sport: item.role,
+                    })
+                  }
+                  className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  View Docs
+                </button>
               </div>
             </article>
           ))}
       </div>
 
       {/* Bottom Quick Action: Invite with Share Link */}
+      <AthleteProfileModal
+        target={inspectTarget}
+        onClose={() => setInspectTarget(null)}
+        onShowToast={onShowToast}
+      />
       <section className="bg-white rounded-2xl p-5 shadow-xs border border-slate-200/80 space-y-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">

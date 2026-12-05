@@ -5,7 +5,7 @@ import {
   updateDoc,
   addDoc,
 } from 'firebase/firestore';
-import { db, isFirebaseConfigured } from '../firebase/config';
+import { auth, db, isFirebaseConfigured } from '../firebase/config';
 import type {
   AdminUser,
   CoachApplication,
@@ -539,25 +539,23 @@ export const logAdminAudit = async (
 ): Promise<void> => {
   const newLog: AuditLog = {
     id: `log_${Date.now()}`,
-    adminUid: 'admin_super_user',
-    adminEmail: 'admin@sportsync.io',
+    adminUid: auth?.currentUser?.uid || 'admin',
+    adminEmail: auth?.currentUser?.email || 'admin@sportsync.in',
     action,
     targetType,
     targetId,
     targetName,
     timestamp: new Date().toISOString(),
     details,
-    ipAddress: '127.0.0.1 (Local Verified)',
+    ipAddress: 'Verified Session',
   };
 
   cachedAuditLogs.unshift(newLog);
 
   if (isFirebaseConfigured() && db) {
     try {
-      await addDoc(collection(db, 'adminLogs'), newLog);
-    } catch {
-      // Keep in local cache
-    }
+      await addDoc(collection(db, 'adminAuditLogs'), newLog);
+    } catch {}
   }
 };
 
@@ -802,6 +800,31 @@ export const updateUserRoles = async (
 
 // 3. COACH VERIFICATION
 export const getCoachApplications = async (): Promise<CoachApplication[]> => {
+  if (isFirebaseConfigured() && db) {
+    try {
+      const snap = await getDocs(collection(db, 'coachApplications'));
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const existing = cachedCoachApps.find((c) => c.id === docSnap.id);
+        if (!existing) {
+          cachedCoachApps.unshift({
+            id: docSnap.id,
+            uid: d.uid || '',
+            fullName: d.fullName || 'Coach Applicant',
+            email: d.email || '',
+            collegeOrOrg: d.collegeOrOrg || d.college || 'Sports Academy',
+            sport: d.sport || 'Athletics',
+            certification: d.certification || 'NIS / AFI',
+            licenseNo: d.licenseNo || '',
+            experienceYears: String(d.experienceYears || '2 Years'),
+            documents: Array.isArray(d.documents) ? d.documents : [],
+            status: d.status || 'pending',
+            submittedAt: d.submittedAt || new Date().toISOString(),
+          });
+        }
+      });
+    } catch {}
+  }
   await syncWithSharedDb();
   return cachedCoachApps;
 };
@@ -866,6 +889,32 @@ export const rejectCoachApplication = async (id: string, reason: string): Promis
 
 // 4. ORGANIZER VERIFICATION
 export const getOrganizerApplications = async (): Promise<OrganizerApplication[]> => {
+  if (isFirebaseConfigured() && db) {
+    try {
+      const snap = await getDocs(collection(db, 'organizerApplications'));
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const existing = cachedOrgApps.find((o) => o.id === docSnap.id);
+        if (!existing) {
+          cachedOrgApps.unshift({
+            id: docSnap.id,
+            uid: d.uid || '',
+            fullName: d.fullName || 'Organizer Applicant',
+            email: d.email || '',
+            phone: d.phone || '',
+            collegeName: d.collegeName || d.organizationName || d.college || 'Collegiate Sports Body',
+            studentId: d.studentId || '',
+            collegeEmail: d.collegeEmail || d.email || '',
+            department: d.department || 'Sports Council',
+            nocLetterUrl: d.nocLetterUrl || '',
+            documents: Array.isArray(d.documents) ? d.documents : [],
+            status: d.status || 'pending',
+            submittedAt: d.submittedAt || new Date().toISOString(),
+          });
+        }
+      });
+    } catch {}
+  }
   await syncWithSharedDb();
   return cachedOrgApps;
 };
@@ -1137,6 +1186,32 @@ export const updateEventStatus = async (
 
 // 6. CONTENT MODERATION
 export const getModerationItems = async (): Promise<ModerationItem[]> => {
+  if (isFirebaseConfigured() && db) {
+    try {
+      const snap = await getDocs(collection(db, 'highlights'));
+      const fsItems: ModerationItem[] = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        fsItems.push({
+          id: docSnap.id,
+          type: d.mediaType === 'video' ? 'video' : 'image',
+          authorId: d.userId || d.authorUid || '',
+          authorName: d.athleteName || 'Athlete',
+          authorRole: 'Athlete',
+          caption: d.title || d.caption || 'Athlete Highlight',
+          mediaUrl: d.mediaUrl || d.videoUrl || d.imageUrl || '',
+          flagReason: d.flagReason || 'Routine Platform Review',
+          reportedBy: d.reportedBy || 'Auto-Queue',
+          reportedCount: Number(d.reportedCount || 0),
+          status: d.moderationStatus || 'approved',
+          createdAt: d.createdAt?.toDate ? d.createdAt.toDate().toISOString() : new Date().toISOString(),
+        });
+      });
+      if (fsItems.length > 0) {
+        cachedModeration = fsItems;
+      }
+    } catch {}
+  }
   return cachedModeration;
 };
 
@@ -1148,15 +1223,22 @@ export const resolveModerationItem = async (
   const item = cachedModeration.find((m) => m.id === id);
   if (item) {
     item.status = decision;
-
-    await logAdminAudit(
-      'CONTENT_TAKEDOWN',
-      'Media',
-      item.id,
-      item.authorName,
-      `Moderation action: ${decision}. ${adminComment || ''}`
-    );
   }
+  if (isFirebaseConfigured() && db) {
+    try {
+      await updateDoc(doc(db, 'highlights', id), {
+        moderationStatus: decision,
+        adminComment: adminComment || '',
+      });
+    } catch {}
+  }
+  await logAdminAudit(
+    'CONTENT_TAKEDOWN',
+    'Media',
+    id,
+    item?.authorName || id,
+    `Moderation action: ${decision}. ${adminComment || ''}`
+  );
   return true;
 };
 
@@ -1256,6 +1338,35 @@ export const updateReportStatus = async (
 
 // 9. PAYMENT MANAGEMENT
 export const getPayments = async (): Promise<PaymentRecord[]> => {
+  if (isFirebaseConfigured() && db) {
+    try {
+      const snap = await getDocs(collection(db, 'registrations'));
+      const fsPayments: PaymentRecord[] = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const fee = Number(d.feeAmount || 0);
+        const st = String(d.paymentStatus || 'Pending').toLowerCase();
+        fsPayments.push({
+          id: docSnap.id,
+          gatewayId: d.paymentId || d.registrationId || docSnap.id,
+          payerName: d.athleteName || 'Athlete',
+          payerEmail: d.email || '',
+          eventId: d.eventId || '',
+          eventTitle: d.eventTitle || 'Tournament Entry',
+          amount: fee,
+          currency: 'INR',
+          platformFee: Math.round(fee * 0.05),
+          organizerPayout: Math.round(fee * 0.95),
+          status: st === 'paid' ? 'captured' : st === 'refunded' ? 'refunded' : 'pending',
+          method: d.paymentId ? 'upi' : 'netbanking',
+          createdAt: d.registeredAt?.toDate ? d.registeredAt.toDate().toISOString() : new Date().toISOString(),
+        });
+      });
+      if (fsPayments.length > 0) {
+        cachedPayments = fsPayments;
+      }
+    } catch {}
+  }
   return cachedPayments;
 };
 
@@ -1535,5 +1646,29 @@ export const reviewScholarshipApplication = async (
 
 // 11. AUDIT LOGS
 export const getAuditLogs = async (): Promise<AuditLog[]> => {
+  if (isFirebaseConfigured() && db) {
+    try {
+      const snap = await getDocs(collection(db, 'adminAuditLogs'));
+      const fsLogs: AuditLog[] = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        fsLogs.push({
+          id: docSnap.id,
+          adminUid: d.adminUid || '',
+          adminEmail: d.adminEmail || '',
+          action: d.action || 'SETTINGS_UPDATE',
+          targetType: d.targetType || 'System',
+          targetId: d.targetId || '',
+          targetName: d.targetName || '',
+          timestamp: d.timestamp || new Date().toISOString(),
+          details: d.details || '',
+          ipAddress: d.ipAddress || '',
+        });
+      });
+      if (fsLogs.length > 0) {
+        cachedAuditLogs = fsLogs.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+      }
+    } catch {}
+  }
   return cachedAuditLogs;
 };

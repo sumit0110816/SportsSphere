@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, MapPin, Building2, Award, UserPlus, Check, ShieldCheck } from 'lucide-react';
+import { X, MapPin, Building2, Award, UserPlus, Check, ShieldCheck, FileText, ExternalLink } from 'lucide-react';
 import { addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../../firebase/config';
 
@@ -91,6 +91,12 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
   const bio = profile.bio || profile.about || 'Verified SportSync athlete sharing match highlights and trial records.';
   const skills: string[] = Array.isArray(cvData?.skills) ? cvData.skills : [target.sport || 'Athletics'];
   const achievements: any[] = Array.isArray(cvData?.achievements) ? cvData.achievements : [];
+  const sharedDocs: Array<{ id?: string; docType?: string; title?: string; url?: string }> =
+    Array.isArray(cvData?.sharedDocs)
+      ? cvData.sharedDocs
+      : Array.isArray(cvData?.sharedCertificates)
+      ? cvData.sharedCertificates
+      : [];
 
   const handleToggleFollow = async () => {
     if (!target) return;
@@ -206,6 +212,35 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
               ))}
             </div>
           </div>
+
+          {sharedDocs.length > 0 && (
+            <div>
+              <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[10px] mb-1.5">Shared CV, Resume & Certificates</h4>
+              <div className="space-y-1.5">
+                {sharedDocs.map((d, idx) => (
+                  <div key={d.id || idx} className="p-2.5 rounded-xl bg-blue-50/70 border border-blue-200 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <FileText className="w-4 h-4 text-blue-600 shrink-0" />
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-900 truncate">{d.title || 'Credential'}</div>
+                        <div className="text-[10px] text-blue-700 font-semibold">{d.docType || 'Document'}</div>
+                      </div>
+                    </div>
+                    {d.url && (
+                      <a
+                        href={d.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-2.5 py-1 rounded-lg bg-white border border-blue-200 text-blue-700 font-bold inline-flex items-center gap-1 shrink-0"
+                      >
+                        Open <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {achievements.length > 0 && (
             <div>

@@ -25,6 +25,7 @@ import {
   getFirestore,
   collection,
   doc,
+  getDoc,
   addDoc,
   setDoc,
   deleteDoc,
@@ -1322,6 +1323,42 @@ function getProfileHTML() {
         </p>
       </div>
 
+      <!-- SHARED CV, RESUME & CERTIFICATES SECTION (Visible to all visitors) -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-black text-slate-900">Shared Sports CV, Resume & Certificates</h2>
+            <p class="text-xs text-slate-500">Publicly viewable by coaches, scouts, and fellow athletes visiting this profile.</p>
+          </div>
+          ${!state.publicCvMode ? `
+            <button onclick="window.SportSphere.openShareDocumentModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+              <span class="material-symbols-outlined text-base">upload_file</span>
+              <span>Share CV / Resume</span>
+            </button>
+          ` : ''}
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${((activeData.sharedDocs || [])).map((d) => `
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-3">
+              <div class="space-y-1 min-w-0">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-blue-100 text-blue-700">${d.docType || 'Resume'}</span>
+                <div class="font-bold text-slate-900 text-sm truncate">${d.title}</div>
+                <div class="text-[11px] text-slate-400">Shared ${d.uploadedAt || 'Recently'}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${d.url ? `<a href="${d.url}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-blue-700 text-xs font-bold hover:bg-blue-50">View / Open</a>` : ''}
+                ${!state.publicCvMode ? `<button onclick="window.SportSphere.removeSharedDoc('${d.id}')" class="px-2 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100 cursor-pointer">Remove</button>` : ''}
+              </div>
+            </div>
+          `).join('') || `
+            <div class="col-span-full text-center py-6 text-xs text-slate-400 border border-dashed border-slate-200 rounded-2xl">
+              ${state.publicCvMode ? 'No external CV or resume links shared yet. Use Download Resume (PDF) above to export this athlete’s Sports CV.' : 'No CV or resume shared yet. Click "Share CV / Resume" to attach your resume or certificate link.'}
+            </div>
+          `}
+        </div>
+      </div>
+
       <!-- ATHLETIC CAREER & EXPERIENCE -->
       <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-6">
         <div class="flex items-center justify-between">
@@ -1650,17 +1687,27 @@ export async function viewAuthorProfile(hlId) {
   }
 
   const handle = (hl.author?.handle || '').replace(/^@/, '');
+  let firestoreUserCv = null;
+  if (hl.userId && fbDb) {
+    try {
+      const uSnap = await getDoc(doc(fbDb, 'users', hl.userId));
+      if (uSnap.exists()) firestoreUserCv = uSnap.data();
+    } catch {}
+  }
+
   const res = await SportSphereAPI.getAthleteCv({
     uid: hl.userId || '',
     handle,
     name: hl.author?.name || '',
   });
 
-  if (res.found && res.cv) {
+  if (firestoreUserCv || (res.found && res.cv)) {
+    const mergedCv = { ...(res.cv || {}), ...(firestoreUserCv || {}) };
     state.publicCvMode = true;
     state.publicCvData = {
-      ...res.cv,
-      userId: res.cv.userId || hl.userId || '',
+      ...mergedCv,
+      sharedDocs: firestoreUserCv?.sharedDocs || res.cv?.sharedDocs || [],
+      userId: mergedCv.userId || hl.userId || '',
     };
   } else {
     state.publicCvMode = true;
@@ -1691,8 +1738,25 @@ export async function viewAuthorProfile(hlId) {
 
 function syncProfileCvToBackend() {
   if (!state.athleteProfile) return Promise.resolve();
+  const uid = fbAuth?.currentUser?.uid || '';
+  if (uid && fbDb) {
+    setDoc(
+      doc(fbDb, 'users', uid),
+      {
+        uid,
+        role: 'athlete',
+        name: state.athleteProfile.profile?.name || '',
+        profile: state.athleteProfile.profile,
+        skills: state.athleteProfile.skills || [],
+        achievements: state.athleteProfile.achievements || [],
+        sharedDocs: state.athleteProfile.sharedDocs || [],
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    ).catch(() => {});
+  }
   return SportSphereAPI.saveAthleteCv({
-    userId: fbAuth?.currentUser?.uid || '',
+    userId: uid,
     email: state.athleteProfile.profile?.email || fbAuth?.currentUser?.email || '',
     profile: state.athleteProfile.profile,
     experience: state.athleteProfile.experience || [],
@@ -1700,7 +1764,114 @@ function syncProfileCvToBackend() {
     skills: state.athleteProfile.skills || [],
     recommendations: state.athleteProfile.recommendations || [],
     achievements: state.athleteProfile.achievements || [],
+    sharedDocs: state.athleteProfile.sharedDocs || [],
   });
+}
+
+export function openShareDocumentModal() {
+  const modalContainer = document.getElementById('modal-container');
+  if (!modalContainer) return;
+  modalContainer.innerHTML = `
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay animate-fade-in" onclick="if(event.target === this) window.SportSphere.closeModal()">
+      <form onsubmit="window.SportSphere.submitSharedDocument(event)" class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 relative animate-slide-up space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h2 class="text-base font-black text-slate-900">Share Sports CV, Resume or Certificate</h2>
+          <button type="button" onclick="window.SportSphere.closeModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer">
+            <span class="material-symbols-outlined text-lg">close</span>
+          </button>
+        </div>
+        <div class="text-xs space-y-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Document Type *</label>
+            <select id="share-doc-type" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold">
+              <option value="Sports CV">Sports CV</option>
+              <option value="Resume">Resume / Bio-Data</option>
+              <option value="Certificate">Merit / Participation Certificate</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Document Title *</label>
+            <input type="text" id="share-doc-title" required placeholder="e.g., Official 2026 Athletics Resume" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Upload File from Device (PDF, JPG, PNG) *</label>
+            <input type="file" id="share-doc-file" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp" required class="w-full px-3 py-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:font-bold cursor-pointer" />
+            <p id="share-doc-status" class="text-[11px] text-slate-500 mt-1">Uploaded securely via Cloudinary (max 10MB).</p>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="window.SportSphere.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold cursor-pointer">Cancel</button>
+          <button type="submit" id="share-doc-submit" class="px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">Upload & Publish</button>
+        </div>
+      </form>
+    </div>
+  `;
+}
+
+export async function submitSharedDocument(e) {
+  e.preventDefault();
+  const docType = document.getElementById('share-doc-type')?.value || 'Sports CV';
+  const title = document.getElementById('share-doc-title')?.value?.trim() || '';
+  const file = document.getElementById('share-doc-file')?.files?.[0];
+  const statusEl = document.getElementById('share-doc-status');
+  const submitBtn = document.getElementById('share-doc-submit');
+  if (!title || !file) return;
+
+  if (file.size > 10 * 1024 * 1024) {
+    if (statusEl) statusEl.textContent = 'File exceeds 10MB limit.';
+    return;
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Uploading...';
+  }
+  if (statusEl) statusEl.textContent = `Uploading ${file.name}...`;
+
+  try {
+    const cfg = getCloudinaryConfig();
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('upload_preset', cfg.uploadPreset || 'sportsync_highlights');
+    formData.append('folder', 'sportsync/athlete_docs');
+
+    const res = await fetch(`https://api.cloudinary.com/v1_1/${cfg.cloudName || 'ksh8nmnu'}/auto/upload`, {
+      method: 'POST',
+      body: formData,
+    });
+    const data = await res.json();
+    if (!res.ok || !data.secure_url) {
+      throw new Error(data?.error?.message || 'Upload failed');
+    }
+
+    if (!Array.isArray(state.athleteProfile.sharedDocs)) state.athleteProfile.sharedDocs = [];
+    state.athleteProfile.sharedDocs.unshift({
+      id: `doc-${Date.now()}`,
+      docType,
+      title,
+      url: data.secure_url,
+      fileName: file.name,
+      uploadedAt: new Date().toLocaleDateString(),
+    });
+    await syncProfileCvToBackend();
+    closeModal();
+    renderActiveTab();
+    showToast('Document uploaded & published on your public profile!', 'info');
+  } catch (err) {
+    if (statusEl) statusEl.textContent = err?.message || 'Upload failed. Please try again.';
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Upload & Publish';
+    }
+  }
+}
+
+export async function removeSharedDoc(docId) {
+  if (!Array.isArray(state.athleteProfile?.sharedDocs)) return;
+  state.athleteProfile.sharedDocs = state.athleteProfile.sharedDocs.filter((d) => d.id !== docId);
+  await syncProfileCvToBackend();
+  renderActiveTab();
+  showToast('Document removed from profile.', 'info');
 }
 
 // Highlight interactions
@@ -4987,6 +5158,9 @@ window.SportSphere = {
   submitScholarshipApplication,
   toggleFollowUser,
   setNearbyRadius,
+  openShareDocumentModal,
+  submitSharedDocument,
+  removeSharedDoc,
   openModal,
   closeModal,
   handleTrialTimeSubmit,

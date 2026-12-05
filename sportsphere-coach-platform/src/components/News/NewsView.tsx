@@ -1,4 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
+import { collection, onSnapshot } from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '../../firebase/config';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Newspaper,
@@ -33,7 +35,37 @@ export const NewsView: React.FC<NewsViewProps> = ({ onShowToast, onNavigate }) =
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeArticle, setActiveArticle] = useState<NewsBulletin | null>(null);
   const [savedOnly, setSavedOnly] = useState<boolean>(false);
-  const [likedArticles, setLikedArticles] = useState<Record<string, boolean>>({})
+  const [likedArticles, setLikedArticles] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!isFirebaseConfigured() || !db) return;
+    return onSnapshot(collection(db, 'announcements'), (snap) => {
+      const liveNews: NewsBulletin[] = snap.docs
+        .filter((d) => d.data().status === 'published')
+        .map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            title: data.title || 'Organizer Broadcast',
+            category: 'Scouting',
+            scope: 'national' as NewsScope,
+            summary: data.message || '',
+            content: `${data.eventTitle ? `Event: ${data.eventTitle}\n\n` : ''}${data.message || ''}`,
+            source: data.organizerName || 'SportSync Organizer',
+            timestamp: data.createdAt?.toDate ? data.createdAt.toDate().toLocaleDateString() : 'Live',
+            readTime: '1 min read',
+            image: data.attachmentUrl || 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=800&q=80',
+            isHot: true,
+          } as NewsBulletin;
+        });
+      if (liveNews.length > 0) {
+        setNewsList((prev) => {
+          const ids = new Set(liveNews.map((n) => n.id));
+          return [...liveNews, ...prev.filter((p) => !ids.has(p.id))];
+        });
+      }
+    });
+  }, []);
 
   const categories = [
     { key: 'all', label: 'All News' },
