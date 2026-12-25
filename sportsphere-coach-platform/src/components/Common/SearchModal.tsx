@@ -93,7 +93,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNav
             {!query.trim() && (
               <div className="text-center py-8">
                 <p className="text-xs font-medium text-slate-400">
-                  Type to search across SportSphere Coach Intelligence
+                  Type to search across SportSync Coach Intelligence
                 </p>
                 <div className="flex items-center justify-center gap-2 mt-3 flex-wrap">
                   {['Leo Sterling', 'All-State Football', 'Speed Drills', 'Sprint Benchmarks'].map((item) => (

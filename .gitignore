@@ -7,15 +7,19 @@ node_modules/
 dist/
 */dist/
 */*/dist/
+dist_verify/
+*/dist_verify/
 build/
 */build/
 
-# Environment files
+# Environment & Secret files
 .env
 .env.local
 .env.*.local
 */.env
 */.env.local
+serviceAccountKey.json
+*/serviceAccountKey.json
 
 # Logs
 *.log

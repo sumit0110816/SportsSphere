@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { GraduationCap, Building2, Dumbbell, CheckCircle2, ArrowRight } from 'lucide-react';
+import { GraduationCap, Building2, Dumbbell, ShieldCheck, CheckCircle2, ArrowRight } from 'lucide-react';
 import { ROLE_CONFIG, type UserRole } from '../types/auth';
 
 interface RoleSelectorProps {
@@ -41,10 +41,18 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
       description: 'Scout verified athletic talent across regional circuits, review tactical match footage, and manage varsity squad depth charts.',
       highlights: ['Athlete scouting radar & telemetry', 'Film sessions & match reviews', 'Roster & depth chart control', 'Sanctioned competition calendar'],
     },
+    {
+      id: 'admin',
+      icon: <ShieldCheck size={24} color="#10B981" />,
+      color: '#10B981',
+      badge: 'ADMIN GOVERNANCE',
+      description: 'Govern the SportSync ecosystem, verify organizers and coaches, manage scholarship grants, and monitor platform audit logs.',
+      highlights: ['Organizer & coach verification', 'User & role governance', 'Scholarship & event oversight', 'Real-time audit logs'],
+    },
   ];
 
   return (
-    <div style={{ maxWidth: '960px', margin: '0 auto', width: '100%' }}>
+    <div style={{ maxWidth: '1280px', margin: '0 auto', width: '100%' }}>
       {/* Header section */}
       <div style={{ textAlign: 'center', marginBottom: '32px' }}>
         <h1
@@ -77,8 +85,8 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-          gap: '18px',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+          gap: '14px',
           marginBottom: '28px',
         }}
       >
@@ -99,6 +107,7 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
+                padding: '20px',
                 minHeight: '320px',
                 borderWidth: isSelected ? '2px' : '1.5px',
                 borderColor: isSelected ? color : '#E2E8F0',
@@ -173,7 +182,7 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
                 <p
                   style={{
                     fontSize: '13px',
-                    color: '#64748B',
+                    color: '#475569',
                     lineHeight: 1.45,
                     marginBottom: '16px',
                   }}
@@ -191,7 +200,7 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
                         alignItems: 'center',
                         gap: '8px',
                         fontSize: '12px',
-                        color: isSelected ? '#1E293B' : '#475569',
+                        color: isSelected ? '#0F172A' : '#334155',
                         fontWeight: 500,
                       }}
                     >
@@ -215,7 +224,7 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
                 style={{
                   marginTop: '18px',
                   paddingTop: '12px',
-                  borderTop: '1px solid #F1F5F9',
+                  borderTop: '1px solid #E2E8F0',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -224,7 +233,7 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
                 <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 500 }}>
                   Workspace: <strong style={{ color: color, fontWeight: 700 }}>{config.badge}</strong>
                 </span>
-                <span style={{ fontSize: '11px', color: '#94A3B8', fontWeight: 500 }}>
+                <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 500 }}>
                   Direct Access
                 </span>
               </div>
@@ -275,7 +284,7 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
             style={{
               background: 'none',
               border: 'none',
-              color: '#1D4ED8',
+              color: '#2563EB',
               fontWeight: 700,
               cursor: 'pointer',
               textDecoration: 'underline',

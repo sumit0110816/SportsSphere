@@ -2,8 +2,6 @@
 
 *, *::before, *::after {
   box-sizing: border-box;
-  margin: 0;
-  padding: 0;
 }
 
 :root {
@@ -260,3 +258,76 @@ body {
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+
+
+/* =========================================================
+   SPORTSYNC ELEGANT LIGHT SPORTS THEME (Soft & Unified)
+   ========================================================= */
+html, body, #root {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  background:
+    linear-gradient(135deg, rgba(236, 253, 245, 0.80) 0%, rgba(245, 249, 252, 0.74) 50%, rgba(239, 246, 255, 0.82) 100%),
+    url('/heroes/squad-hero.jpg') center/cover fixed no-repeat !important;
+  color: #0F172A !important;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+header, aside {
+  background-color: rgba(255, 255, 255, 0.90) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+.bg-white {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 6px 24px -6px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.bg-slate-50 {
+  background-color: #F8FAFC !important;
+}
+
+.bg-slate-100 {
+  background-color: #F1F5F9 !important;
+}
+
+.text-slate-900, .text-slate-800 {
+  color: #0F172A !important;
+}
+
+.text-slate-700, .text-slate-600 {
+  color: #475569 !important;
+}
+
+.text-slate-500, .text-slate-400 {
+  color: #64748B !important;
+}
+
+.text-blue-600, .text-indigo-600 {
+  color: #0F766E !important;
+}
+
+.bg-blue-600, .bg-indigo-600 {
+  background: linear-gradient(135deg, #0F766E, #0D9488) !important;
+  color: #FFFFFF !important;
+}
+
+.hover\:bg-blue-700:hover, .hover\:bg-indigo-700:hover {
+  background: linear-gradient(135deg, #115E59, #0F766E) !important;
+}
+
+input, select, textarea {
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+  border-color: #CBD5E1 !important;
+}

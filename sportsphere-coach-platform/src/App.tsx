@@ -78,7 +78,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF8FF] text-[#131B2E] flex flex-col font-['Inter'] relative selection:bg-[#1D4ED8] selection:text-white">
+    <div className="min-h-screen bg-transparent text-[#0F172A] flex flex-col font-['Inter'] relative selection:bg-[#1D4ED8] selection:text-white">
       {/* Top Navigation Bar */}
       <Navbar
         currentTab={currentTab}

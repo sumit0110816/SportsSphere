@@ -147,7 +147,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="sticky top-0 z-40 w-full glass-nav border-b border-slate-200/80 shadow-xs backdrop-blur-md bg-white/90">
       {/* Primary Top Bar */}
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div className="w-full px-3 sm:px-6 h-16 flex items-center justify-between gap-4">
         {/* Brand & Active Context */}
         <div className="flex items-center gap-4 shrink-0">
           <div
@@ -155,13 +155,13 @@ export const Header: React.FC<HeaderProps> = ({
             className="flex items-center gap-2.5 group cursor-pointer"
           >
             <img
-              alt="SportSphere Logo"
+              alt="SportSync Logo"
               className="h-8 w-auto object-contain transition-transform group-hover:scale-105"
               src="https://lh3.googleusercontent.com/aida/AEtjO1WYdl4Y14uT03QWUe8uZhlhlYVQvLVYbnw2fxyBfaOwMwPHI6YKz5LXrc_ycX_83O8F_nh5rK8x7CHr9WckYZmICCIFpNP67hUZKRimBBTG2yUT-3z9n2PZMqkoIsHC4ur9v_4y7yHNnOKKjoDO7ASeazac7ZuysUMW3DF-DwJRgwPpq0p8egN46h3DqcZT2qe_zJHOw22Vm0u4cF5HaRuEDbSNY51q536fkq7MtEO_3ps3JoX_9Oyi6Lj4"
             />
             <div className="flex flex-col">
               <span className="font-extrabold text-lg text-slate-900 leading-tight tracking-tight flex items-center gap-1.5">
-                SportSphere
+                SportSync
                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">
                   {currentRole === 'Athlete' ? 'Pro Athlete' : `${currentRole} Portal`}
                 </span>
@@ -379,7 +379,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Help Button */}
           <button
             type="button"
-            onClick={() => showToast('SportSphere Talent Support desk: 24/7 athlete assistance')}
+            onClick={() => showToast('SportSync Talent Support desk: 24/7 athlete assistance')}
             className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
             title="Help & Knowledge Base"
           >
@@ -479,7 +479,7 @@ export const Header: React.FC<HeaderProps> = ({
                         localStorage.removeItem('sportsphere_auth_user');
                         sessionStorage.clear();
                       } catch {}
-                      showToast('Signed out of SportSphere active athlete session.');
+                      showToast('Signed out of SportSync active athlete session.');
                       setTimeout(() => {
                         window.location.href = 'http://localhost:3004';
                       }, 350);
@@ -498,7 +498,7 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Secondary Horizontal Mega-Navigation Bar */}
       <div className="bg-white/80 border-t border-slate-200/70 overflow-x-auto scrollbar-none">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-1 text-xs font-semibold text-slate-600">
+        <div className="w-full px-3 sm:px-6 flex items-center justify-between gap-1 text-xs font-semibold text-slate-600">
           <div className="flex items-center gap-1 py-1.5 flex-nowrap shrink-0">
             {/* 1. Overview */}
             <button

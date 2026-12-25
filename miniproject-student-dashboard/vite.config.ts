@@ -142,7 +142,11 @@ function sharedSyncPlugin(): Plugin {
                 totalCapacity: payload.totalCapacity || 16,
                 status: payload.status || 'Open',
                 fee: payload.fee || '₹500 / team',
-                feeAmount: payload.feeAmount || 500,
+                feeAmount: payload.feeAmount ?? 500,
+                paymentQrUrl: payload.paymentQrUrl || '',
+                paymentQrPublicId: payload.paymentQrPublicId || '',
+                paymentUpiId: payload.paymentUpiId || '',
+                paymentAccountName: payload.paymentAccountName || '',
                 organizerName: payload.organizerName || 'Verified Collegiate Organizer',
                 publishedAt: new Date().toISOString(),
               };
@@ -224,6 +228,11 @@ function sharedSyncPlugin(): Plugin {
                 eventDate: payload.eventDate || 'Upcoming',
                 venue: payload.venue || 'Sanctioned Arena',
                 fee: payload.fee || '₹500 (Paid)',
+                feeAmount: Number(payload.feeAmount || 0),
+                feeStatus: payload.feeStatus || (Number(payload.feeAmount || 0) === 0 ? 'Waived' : 'Paid'),
+                paymentId: payload.paymentId || '',
+                paymentProofUrl: payload.paymentProofUrl || '',
+                paymentMethod: payload.paymentMethod || (Number(payload.feeAmount || 0) === 0 ? 'Free' : 'UPI QR Scanner'),
                 status: payload.status || 'Confirmed',
                 organizerStatus: payload.organizerStatus || 'Pending',
                 bibNumber: payload.bibNumber || `SS-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -240,6 +249,24 @@ function sharedSyncPlugin(): Plugin {
                 const ev = db.events.find((e: any) => e.id === reg.competitionId);
                 if (ev) ev.registeredCount = (Number(ev.registeredCount) || 0) + 1;
               }
+              if (!Array.isArray(db.notifications)) db.notifications = [];
+              db.notifications.unshift({
+                id: `notif-pay-${Date.now()}`,
+                target: 'organizers',
+                targetAudience: 'organizers',
+                type: 'payment',
+                title: Number(reg.feeAmount) > 0
+                  ? `Payment Received: ₹${reg.feeAmount} from ${reg.athleteName}`
+                  : `New Free Registration: ${reg.athleteName}`,
+                message: Number(reg.feeAmount) > 0
+                  ? `${reg.competitionTitle} • UTR/Ref: ${reg.paymentId || 'Verified'}`
+                  : `${reg.competitionTitle} • Free Entry`,
+                eventId: reg.competitionId,
+                paymentId: reg.paymentId,
+                amount: reg.feeAmount,
+                createdAt: new Date().toISOString(),
+                read: false,
+              });
               writeDb(db);
               res.end(JSON.stringify({ success: true, registration: reg }));
               return;

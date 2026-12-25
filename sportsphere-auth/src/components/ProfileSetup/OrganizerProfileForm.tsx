@@ -7,7 +7,6 @@ import {
   Building2,
   Mail,
   Phone,
-  CreditCard,
   FileCheck,
   Upload,
   CheckCircle,
@@ -39,17 +38,11 @@ export const OrganizerProfileForm: React.FC<OrganizerProfileFormProps> = ({
   const [collegeName, setCollegeName] = useState('IIT Delhi');
   const [collegeEmail, setCollegeEmail] = useState(initialEmail || '');
   const [contactNumber, setContactNumber] = useState('+91 98765 43210');
-  const [collegeId, setCollegeId] = useState('2023CS1089');
-  const [department, setDepartment] = useState('Board for Sports Activities (BSA)');
   const [designation, setDesignation] = useState('Sports Council Convener');
-  const [bio, setBio] = useState('Authorized student tournament director coordinating inter-collegiate championships.');
+  const [bio, setBio] = useState('Authorized tournament director coordinating inter-collegiate and organizational championships.');
 
-  // Document Uploads & Previews
-  const [collegeIdDocName, setCollegeIdDocName] = useState('College_ID_Card.png');
-  const [collegeIdDocUrl, setCollegeIdDocUrl] = useState(
-    'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80'
-  );
-  const [nocLetterName, setNocLetterName] = useState('Dean_Sports_NOC_Letter.pdf');
+  // Document Upload & Preview (Signed College / Organization Proof)
+  const [nocLetterName, setNocLetterName] = useState('Signed_Authorization_Proof.pdf');
   const [nocLetterUrl, setNocLetterUrl] = useState(
     'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80'
   );
@@ -57,17 +50,7 @@ export const OrganizerProfileForm: React.FC<OrganizerProfileFormProps> = ({
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // File picker handler for ID Card
-  const handleIdUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setCollegeIdDocName(file.name);
-      const fakeUrl = URL.createObjectURL(file);
-      setCollegeIdDocUrl(fakeUrl);
-    }
-  };
-
-  // File picker handler for NOC Letter
+  // File picker handler for Signed Authorization Proof
   const handleNocUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -86,19 +69,15 @@ export const OrganizerProfileForm: React.FC<OrganizerProfileFormProps> = ({
       return;
     }
     if (!collegeEmail.trim() || !collegeEmail.includes('@')) {
-      setError('Please provide your official college email');
+      setError('Please provide your official college or organization email');
       return;
     }
     if (!contactNumber.trim() || contactNumber.length < 8) {
       setError('Please provide a valid official contact number');
       return;
     }
-    if (!collegeId.trim()) {
-      setError('Please enter your official College ID or Student ID');
-      return;
-    }
     if (!collegeName.trim()) {
-      setError('Please specify your affiliated College / University name');
+      setError('Please specify your affiliated College / University / Organization name');
       return;
     }
 
@@ -108,14 +87,11 @@ export const OrganizerProfileForm: React.FC<OrganizerProfileFormProps> = ({
       fullName: fullName.trim(),
       collegeEmail: collegeEmail.trim(),
       contactNumber: contactNumber.trim(),
-      collegeId: collegeId.trim(),
       collegeName: collegeName.trim(),
-      department: department.trim(),
       designation: designation.trim() || 'Tournament Organizer',
       organizationName: collegeName.trim(),
-      organizationType: 'Collegiate Sports Council',
+      organizationType: 'College / Sports Organization',
       phone: contactNumber.trim(),
-      collegeIdDocUrl,
       nocLetterUrl,
       bio: bio.trim(),
       avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(
@@ -135,13 +111,8 @@ export const OrganizerProfileForm: React.FC<OrganizerProfileFormProps> = ({
           phone: profileData.contactNumber,
           contactNumber: profileData.contactNumber,
           collegeName: profileData.collegeName,
-          studentId: profileData.collegeId,
-          collegeId: profileData.collegeId,
-          department: profileData.department,
-          collegeIdDocUrl,
           nocLetterUrl,
           documents: [
-            { name: collegeIdDocName, url: collegeIdDocUrl, type: 'image', size: '1.4 MB' },
             { name: nocLetterName, url: nocLetterUrl, type: 'pdf', size: '2.3 MB' },
           ],
         }),
@@ -222,7 +193,7 @@ export const OrganizerProfileForm: React.FC<OrganizerProfileFormProps> = ({
             Organizer Authorization Credentials
           </h2>
           <p style={{ fontSize: '13px', color: '#64748B', margin: 0 }}>
-            Submit your university affiliation, ID proof, and Dean NOC letter. SportSphere Admin must authorize your application before access to the Organizer Studio (Port 3001) is granted.
+            Submit your college or organization affiliation and signed authorization proof. SportSync Admin must authorize your application before access to the Organizer Studio is granted.
           </p>
         </div>
 
@@ -241,7 +212,7 @@ export const OrganizerProfileForm: React.FC<OrganizerProfileFormProps> = ({
         >
           <AlertCircle size={18} color="#D97706" style={{ flexShrink: 0, marginTop: '2px' }} />
           <div style={{ fontSize: '12.5px', color: '#92400E', lineHeight: 1.45 }}>
-            <strong>Institutional Governance:</strong> Student & faculty organizers are authorized exclusively for their verified college. Uploaded documents are audited in real time by the Platform Admin.
+            <strong>Institutional Governance:</strong> Organizers are authorized exclusively for their verified college or organization. Uploaded signed proof is audited in real time by the Platform Admin.
           </div>
         </div>
 
@@ -268,13 +239,13 @@ export const OrganizerProfileForm: React.FC<OrganizerProfileFormProps> = ({
             <div>
               <label className="field-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Building2 size={13} color="#D97706" />
-                Affiliated College / University *
+                Affiliated College / University / Organization *
               </label>
               <input
                 type="text"
                 value={collegeName}
                 onChange={(e) => setCollegeName(e.target.value)}
-                placeholder="e.g. IIT Delhi / BITS Pilani / COEP"
+                placeholder="e.g. IIT Delhi / State Sports Federation / Club"
                 className="auth-input auth-input-organizer"
                 required
               />
@@ -297,13 +268,13 @@ export const OrganizerProfileForm: React.FC<OrganizerProfileFormProps> = ({
             <div>
               <label className="field-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Mail size={13} color="#D97706" />
-                Official College Email (.edu / .ac.in) *
+                Official College / Organization Email *
               </label>
               <input
                 type="email"
                 value={collegeEmail}
                 onChange={(e) => setCollegeEmail(e.target.value)}
-                placeholder="e.g. student.sports@iitd.ac.in"
+                placeholder="e.g. sports@iitd.ac.in or director@org.com"
                 className="auth-input auth-input-organizer"
                 required
               />
@@ -324,97 +295,21 @@ export const OrganizerProfileForm: React.FC<OrganizerProfileFormProps> = ({
             </div>
           </div>
 
-          {/* Row 3: College ID Number, Department & Designation */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
-            <div>
-              <label className="field-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <CreditCard size={13} color="#D97706" />
-                College / Student ID *
-              </label>
-              <input
-                type="text"
-                value={collegeId}
-                onChange={(e) => setCollegeId(e.target.value)}
-                placeholder="e.g. 2023CS1089"
-                className="auth-input auth-input-organizer"
-                required
-              />
-            </div>
-            <div>
-              <label className="field-label">Department</label>
-              <input
-                type="text"
-                value={department}
-                onChange={(e) => setDepartment(e.target.value)}
-                placeholder="e.g. Sports Board"
-                className="auth-input auth-input-organizer"
-              />
-            </div>
-            <div>
-              <label className="field-label">Role / Designation</label>
-              <input
-                type="text"
-                value={designation}
-                onChange={(e) => setDesignation(e.target.value)}
-                placeholder="e.g. Sports Convener"
-                className="auth-input auth-input-organizer"
-              />
-            </div>
+          {/* Row 3: Role / Designation */}
+          <div>
+            <label className="field-label">Role / Designation</label>
+            <input
+              type="text"
+              value={designation}
+              onChange={(e) => setDesignation(e.target.value)}
+              placeholder="e.g. Sports Convener / Event Director"
+              className="auth-input auth-input-organizer"
+            />
           </div>
 
-          {/* Row 4: Mandatory Document Uploads */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-            {/* College ID Card Upload */}
-            <div
-              style={{
-                border: '1.5px dashed #CBD5E1',
-                borderRadius: '12px',
-                padding: '16px',
-                backgroundColor: '#F8FAFC',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: '12px', fontWeight: 700, color: '#334155', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <CreditCard size={14} color="#D97706" />
-                  College ID Card Proof *
-                </span>
-                <span style={{ fontSize: '11px', color: '#10B981', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '3px' }}>
-                  <CheckCircle size={12} /> Ready
-                </span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#FFFFFF', padding: '8px 10px', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
-                <FileText size={16} color="#64748B" />
-                <span style={{ fontSize: '12px', color: '#1E293B', fontWeight: 600, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {collegeIdDocName}
-                </span>
-                <label
-                  style={{
-                    cursor: 'pointer',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    color: '#D97706',
-                    background: '#FFFBEB',
-                    padding: '4px 8px',
-                    borderRadius: '6px',
-                    border: '1px solid #FDE68A',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                  }}
-                >
-                  <Upload size={11} /> Change
-                  <input type="file" accept="image/*,.pdf" onChange={handleIdUpload} style={{ display: 'none' }} />
-                </label>
-              </div>
-              <p style={{ margin: 0, fontSize: '11px', color: '#64748B' }}>
-                Scanned student or faculty ID showing name, college & photo.
-              </p>
-            </div>
-
-            {/* Dean NOC Letter Upload */}
+          {/* Row 4: Mandatory Signed Proof Upload */}
+          <div>
+            {/* Signed Authorization Proof Upload */}
             <div
               style={{
                 border: '1.5px dashed #CBD5E1',
@@ -429,7 +324,7 @@ export const OrganizerProfileForm: React.FC<OrganizerProfileFormProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: '12px', fontWeight: 700, color: '#334155', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <FileCheck size={14} color="#D97706" />
-                  Dean / Sports Advisor NOC *
+                  Signed College / Organization Proof *
                 </span>
                 <span style={{ fontSize: '11px', color: '#10B981', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '3px' }}>
                   <CheckCircle size={12} /> Ready
@@ -460,7 +355,7 @@ export const OrganizerProfileForm: React.FC<OrganizerProfileFormProps> = ({
                 </label>
               </div>
               <p style={{ margin: 0, fontSize: '11px', color: '#64748B' }}>
-                Official authorization letter on university letterhead with seal.
+                Signed authorization letter or official proof from the college or organization you belong to, verifying your identity.
               </p>
             </div>
           </div>

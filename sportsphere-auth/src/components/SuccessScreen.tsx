@@ -151,8 +151,7 @@ export const SuccessScreen: React.FC<SuccessScreenProps> = ({ session, onReset }
         </h2>
 
         <p style={{ fontSize: '14px', color: '#475569', margin: '0 0 24px', lineHeight: 1.5 }}>
-          Your {config.title} profile is live. Redirecting you to your workspace at{' '}
-          <span style={{ color: config.color, fontWeight: 800 }}>{config.dashboardUrl}</span>
+          Your {config.title} profile is live. Redirecting you to your workspace.
         </p>
 
         {/* Profile Card Preview */}
@@ -180,11 +179,24 @@ export const SuccessScreen: React.FC<SuccessScreenProps> = ({ session, onReset }
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: '28px',
+              fontSize: '26px',
               flexShrink: 0,
+              overflow: 'hidden',
             }}
           >
-            {(profile && 'avatar' in profile && profile.avatar) || '⭐'}
+            {(() => {
+              const avatarVal = profile && 'avatar' in profile ? profile.avatar : '';
+              if (avatarVal && (/^(https?:\/\/|\/|data:)/i.test(avatarVal))) {
+                return (
+                  <img
+                    src={avatarVal}
+                    alt={name || 'Profile'}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  />
+                );
+              }
+              return avatarVal || '⭐';
+            })()}
           </div>
 
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -192,18 +204,6 @@ export const SuccessScreen: React.FC<SuccessScreenProps> = ({ session, onReset }
               <h4 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {name}
               </h4>
-              <span
-                style={{
-                  fontSize: '10px',
-                  fontWeight: 800,
-                  padding: '2px 8px',
-                  borderRadius: '999px',
-                  background: config.color,
-                  color: '#FFFFFF',
-                }}
-              >
-                Port {config.port}
-              </span>
             </div>
             <p style={{ margin: '0 0 4px', fontSize: '12px', color: '#64748B' }}>
               {email}
@@ -284,7 +284,7 @@ export const SuccessScreen: React.FC<SuccessScreenProps> = ({ session, onReset }
             marginBottom: '14px',
           }}
         >
-          <span>Launch {config.title} (Port {config.port})</span>
+          <span>Launch {config.title} Dashboard</span>
           <ExternalLink size={18} />
         </button>
 
@@ -333,7 +333,7 @@ export const SuccessScreen: React.FC<SuccessScreenProps> = ({ session, onReset }
               }}
             >
               <GraduationCap size={13} />
-              Student Portal :3000
+              Student Portal
               <ExternalLink size={11} />
             </a>
           )}
@@ -357,7 +357,7 @@ export const SuccessScreen: React.FC<SuccessScreenProps> = ({ session, onReset }
               }}
             >
               <Trophy size={13} />
-              Organizer Studio :3001
+              Organizer Studio
               <ExternalLink size={11} />
             </a>
           )}
@@ -381,7 +381,7 @@ export const SuccessScreen: React.FC<SuccessScreenProps> = ({ session, onReset }
               }}
             >
               <Dumbbell size={13} />
-              Coach Platform :3002
+              Coach Platform
               <ExternalLink size={11} />
             </a>
           )}

@@ -1,4 +1,4 @@
-export type UserRole = 'student' | 'organizer' | 'coach';
+export type UserRole = 'student' | 'organizer' | 'coach' | 'admin';
 
 export type AuthMode = 'signup' | 'login';
 
@@ -28,7 +28,7 @@ export interface OrganizerProfileData {
   fullName: string;
   collegeEmail: string;
   contactNumber: string;
-  collegeId: string;
+  collegeId?: string;
   collegeName: string;
   department?: string;
   collegeIdDocUrl?: string;
@@ -118,5 +118,21 @@ export const ROLE_CONFIG = {
     accentHex: '#7C3AED',
     accentBg: 'rgba(124, 58, 237, 0.08)',
     features: ['LinkedIn-style coach profile', 'Highlight reels & video posts', 'Local, district & national news', 'Nearby tournament radar'],
+  },
+  admin: {
+    title: 'Platform Admin',
+    tagline: 'Govern users, approvals & platform analytics',
+    badge: 'ADMIN GOVERNANCE',
+    color: '#10B981',
+    gradient: 'from-emerald-600 to-teal-600',
+    btnClass: 'btn-admin',
+    borderClass: 'active-admin',
+    inputClass: 'auth-input-admin',
+    dotClass: 'step-dot-admin',
+    dashboardUrl: 'http://localhost:3003',
+    port: 3003,
+    accentHex: '#10B981',
+    accentBg: 'rgba(16, 185, 129, 0.08)',
+    features: ['User & role verification', 'Organizer & coach approvals', 'Audit logs & governance', 'Ecosystem analytics'],
   },
 } as const;

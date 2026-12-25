@@ -123,7 +123,7 @@ export default function App() {
       image: sportImages[cat] || sportImages.Athletics,
       tags: ['Admin Sanctioned', `${tier} Circuit`, 'Official Meet'],
       eligibility: 'Open to All Enrolled Varsity Athletes',
-      description: ev.subtitle || 'Official tournament sanctioned by Platform Admin on SportSphere.',
+      description: ev.subtitle || 'Official tournament sanctioned by Platform Admin on SportSync.',
       registeredCount: ev.registeredCount || 0,
       maxSlots: ev.totalCapacity || 16,
       isBookmarked: false,

@@ -69,6 +69,7 @@ interface AdminLayoutProps {
 export const AdminLayout: React.FC<AdminLayoutProps> = ({ onExitAdmin, onOpenPortal }) => {
   const [currentSection, setCurrentSection] = useState<AdminSection>('overview');
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -241,20 +242,46 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onExitAdmin, onOpenPor
       style={{
         display: 'flex',
         minHeight: '100vh',
-        backgroundColor: isDark ? '#0B1120' : '#F8FAFC',
+        backgroundColor: 'transparent',
         color: isDark ? '#F1F5F9' : '#0F172A',
         fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       }}
     >
-      {/* Sidebar */}
-      <AdminSidebar
-        currentSection={currentSection}
-        onSelectSection={setCurrentSection}
-        isCollapsed={isCollapsed}
-        onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
-        onExitAdmin={onExitAdmin}
-        pendingBadges={pendingBadges}
-      />
+      {/* Slide-over Sidebar Drawer (triggered by 3-lines menu button) */}
+      {isSidebarOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 60,
+            display: 'flex',
+          }}
+        >
+          <div
+            onClick={() => setIsSidebarOpen(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'rgba(15, 23, 42, 0.55)',
+              backdropFilter: 'blur(4px)',
+            }}
+          />
+          <div style={{ position: 'relative', zIndex: 70, height: '100%' }}>
+            <AdminSidebar
+              currentSection={currentSection}
+              onSelectSection={(sec) => {
+                setCurrentSection(sec);
+                setIsSidebarOpen(false);
+              }}
+              isCollapsed={false}
+              onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
+              onClose={() => setIsSidebarOpen(false)}
+              onExitAdmin={onExitAdmin}
+              pendingBadges={pendingBadges}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Main Content Area */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
@@ -266,15 +293,14 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onExitAdmin, onOpenPor
           onSearchChange={setSearchQuery}
           isLiveDb={isFirebaseConfigured()}
           onOpenPortal={onOpenPortal}
+          onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
         />
 
         <main
           style={{
             flex: 1,
-            padding: '28px',
-            maxWidth: '1440px',
+            padding: '24px 28px',
             width: '100%',
-            margin: '0 auto',
             boxSizing: 'border-box',
           }}
         >

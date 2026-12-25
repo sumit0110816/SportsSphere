@@ -1,8 +1,15 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @layer base {
   body {
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    letter-spacing: -0.02em;
   }
 }
 
@@ -98,4 +105,104 @@
 }
 .btn-pulse {
   animation: subtlePulse 2.8s infinite;
+}
+
+
+/* =========================================================
+   SPORTSYNC ELEGANT LIGHT SPORTS THEME (Soft & Unified)
+   ========================================================= */
+html, body, #root {
+  background:
+    linear-gradient(135deg, rgba(255, 251, 235, 0.80) 0%, rgba(246, 249, 253, 0.74) 50%, rgba(239, 246, 255, 0.82) 100%),
+    url('/heroes/sprint-hero.jpg') center/cover fixed no-repeat !important;
+  color: #0F172A !important;
+}
+
+header, aside, nav.fixed {
+  background-color: rgba(255, 255, 255, 0.90) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+.bg-white {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 6px 24px -6px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.bg-\[\#f8fafc\], .bg-slate-50, .bg-slate-50\/70, .bg-slate-50\/80, .bg-slate-50\/50 {
+  background-color: #F8FAFC !important;
+  border-color: rgba(15, 23, 42, 0.07) !important;
+}
+
+.bg-slate-100, .bg-slate-100\/80 {
+  background-color: #F1F5F9 !important;
+  border-color: rgba(15, 23, 42, 0.07) !important;
+}
+
+.bg-white\/95 {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+}
+
+.bg-\[\#EAEDFF\]\/70 {
+  background-color: #EEF2FF !important;
+  border-color: rgba(37, 99, 235, 0.12) !important;
+}
+
+.border-slate-200, .border-slate-200\/80, .border-slate-200\/90, .border-slate-100 {
+  border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+.text-slate-900, .text-slate-800, .text-\[\#131B2E\] {
+  color: #0F172A !important;
+}
+
+.text-slate-700, .text-slate-600 {
+  color: #475569 !important;
+}
+
+.text-slate-500, .text-slate-400 {
+  color: #64748B !important;
+}
+
+.text-blue-600, .text-blue-700 {
+  color: #D97706 !important;
+}
+
+.bg-blue-600 {
+  background: linear-gradient(135deg, #D97706, #EA580C) !important;
+  color: #FFFFFF !important;
+}
+
+.hover\:bg-blue-700:hover {
+  background: linear-gradient(135deg, #B45309, #C2410C) !important;
+}
+
+.bg-blue-50 {
+  background-color: #FFFBEB !important;
+}
+
+.border-blue-200, .border-blue-500 {
+  border-color: #F59E0B !important;
+}
+
+.hover\:bg-slate-50:hover, .hover\:bg-slate-100:hover, .hover\:bg-slate-100\/80:hover, .hover\:bg-white:hover, .hover\:bg-blue-50\/40:hover {
+  background-color: rgba(37, 99, 235, 0.06) !important;
+}
+
+input, select, textarea {
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+  border-color: #CBD5E1 !important;
+}
+
+input::placeholder, textarea::placeholder {
+  color: #94A3B8 !important;
+}
+
+.logo-pill-white {
+  background-color: #FFFFFF !important;
 }

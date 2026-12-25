@@ -4,6 +4,7 @@ import {
   Sun,
   Moon,
   ExternalLink,
+  Menu,
 } from 'lucide-react';
 import type { AdminSection } from '../../types/admin';
 
@@ -15,6 +16,7 @@ interface AdminHeaderProps {
   onSearchChange: (query: string) => void;
   isLiveDb: boolean;
   onOpenPortal?: () => void;
+  onToggleSidebar?: () => void;
 }
 
 const sectionTitles: Record<AdminSection, { title: string; subtitle: string }> = {
@@ -84,6 +86,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   onSearchChange,
   isLiveDb,
   onOpenPortal,
+  onToggleSidebar,
 }) => {
   const currentInfo = sectionTitles[currentSection] || {
     title: 'Dashboard',
@@ -108,29 +111,54 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
         transition: 'background 0.2s, border 0.2s',
       }}
     >
-      {/* Current Title & Subtitle */}
-      <div>
-        <h1
-          style={{
-            fontSize: '18px',
-            fontWeight: 700,
-            color: isDark ? '#F8FAFC' : '#0F172A',
-            margin: 0,
-            lineHeight: 1.2,
-            letterSpacing: '-0.01em',
-          }}
-        >
-          {currentInfo.title}
-        </h1>
-        <p
-          style={{
-            fontSize: '12px',
-            color: isDark ? '#94A3B8' : '#64748B',
-            margin: '2px 0 0 0',
-          }}
-        >
-          {currentInfo.subtitle}
-        </p>
+      {/* Left: 3-Lines Menu Button + Current Title & Subtitle */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+        {onToggleSidebar && (
+          <button
+            type="button"
+            onClick={onToggleSidebar}
+            title="Open Admin Menu"
+            aria-label="Toggle navigation drawer"
+            style={{
+              width: '38px',
+              height: '38px',
+              borderRadius: '10px',
+              border: `1px solid ${isDark ? '#1E293B' : '#E2E8F0'}`,
+              backgroundColor: isDark ? '#1E293B' : '#F8FAFC',
+              color: isDark ? '#F8FAFC' : '#0F172A',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+          >
+            <Menu size={18} />
+          </button>
+        )}
+        <div>
+          <h1
+            style={{
+              fontSize: '18px',
+              fontWeight: 700,
+              color: isDark ? '#F8FAFC' : '#0F172A',
+              margin: 0,
+              lineHeight: 1.2,
+              letterSpacing: '-0.01em',
+            }}
+          >
+            {currentInfo.title}
+          </h1>
+          <p
+            style={{
+              fontSize: '12px',
+              color: isDark ? '#94A3B8' : '#64748B',
+              margin: '2px 0 0 0',
+            }}
+          >
+            {currentInfo.subtitle}
+          </p>
+        </div>
       </div>
 
       {/* Header Actions */}

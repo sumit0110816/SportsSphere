@@ -176,7 +176,7 @@ export const RadarView: React.FC<RadarViewProps> = ({ onShowToast, selectedAthle
   };
 
   return (
-    <div className="flex flex-col w-full pb-20 max-w-5xl mx-auto px-4 sm:px-6 space-y-4">
+    <div className="flex flex-col w-full pb-20 px-3 sm:px-6 space-y-4">
       {/* 1. Athlete Selector & Profile Summary */}
       <div className="w-full bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
         <div className="flex items-start justify-between gap-4 mb-3">

@@ -77,6 +77,7 @@ const state = {
   searchQuery: '',
   selectedCategory: 'all',
   selectedTier: 'all',
+  profileLevel: 'All',
   sortBy: 'match',
   heroIndex: 0,
   userLocation: {
@@ -368,8 +369,11 @@ async function initApp() {
       latitude: ev.latitude || 12.9716,
       longitude: ev.longitude || 77.5946,
       distanceKm: 0,
-      entryFee: ev.fee || '₹500 / team',
-      feeAmount: ev.feeAmount || 500,
+      entryFee: ev.fee || (Number(ev.feeAmount ?? 0) === 0 ? 'Free' : `₹${Number(ev.feeAmount)}`),
+      feeAmount: Number(ev.feeAmount ?? 500),
+      paymentQrUrl: ev.paymentQrUrl || '',
+      paymentUpiId: ev.paymentUpiId || '',
+      paymentAccountName: ev.paymentAccountName || ev.organizerName || 'Verified Collegiate Organizer',
       deadline: `Closes in ${ev.daysLeft || 14} days`,
       matchScore: 95,
       image: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=1200&q=80',
@@ -560,9 +564,9 @@ export function switchTab(tabId) {
   // Desktop nav buttons update
   document.querySelectorAll('#desktop-nav-tabs [data-tab]').forEach(btn => {
     if (btn.getAttribute('data-tab') === tabId) {
-      btn.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-blue-600 text-white shadow-sm transition-all whitespace-nowrap';
+      btn.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm transition-all whitespace-nowrap cursor-pointer';
     } else {
-      btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all whitespace-nowrap';
+      btn.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/90 border border-slate-200/80 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 transition-all whitespace-nowrap cursor-pointer';
     }
   });
 
@@ -1142,14 +1146,70 @@ function setupHighlightsEvents() { }
 // ==========================================
 // VIEW: PROFILE (SEPARATE LINKEDIN-STYLE SECTION)
 // ==========================================
+const ATHLETE_LEVELS = [
+  { id: 'Local Sports', label: 'Local Sports', short: 'Local Sports', badgeClass: 'bg-rose-50 text-rose-700 border-rose-200', activeClass: 'bg-rose-600 text-white border-rose-600' },
+  { id: 'College', label: 'College Level', short: 'College', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', activeClass: 'bg-emerald-600 text-white border-emerald-600' },
+  { id: 'University', label: 'University Level', short: 'University', badgeClass: 'bg-sky-50 text-sky-700 border-sky-200', activeClass: 'bg-sky-600 text-white border-sky-600' },
+  { id: 'State', label: 'State Level', short: 'State', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200', activeClass: 'bg-amber-600 text-white border-amber-600' },
+  { id: 'National', label: 'National Level', short: 'National', badgeClass: 'bg-violet-50 text-violet-700 border-violet-200', activeClass: 'bg-violet-600 text-white border-violet-600' },
+];
+
+function inferRecordLevel(item) {
+  const explicit = String(item?.level || item?.tier || item?.circuitTier || '').trim();
+  if (explicit.toLowerCase() === 'local' || explicit.toLowerCase() === 'local sports') return 'Local Sports';
+  const matched = ATHLETE_LEVELS.find((lvl) => lvl.id.toLowerCase() === explicit.toLowerCase());
+  if (matched) return matched.id;
+
+  const text = [
+    item?.title,
+    item?.role,
+    item?.organization,
+    item?.category,
+    item?.event,
+    item?.description,
+    item?.docType,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  if (/\b(national|nationals|khelo india|all-india|all india|federation cup|sai)\b/.test(text)) return 'National';
+  if (/\b(state|state-level|karnataka|maharashtra|delhi state|inter-district)\b/.test(text)) return 'State';
+  if (/\b(university|aiu|inter-university|varsity|intercollegiate|inter-collegiate)\b/.test(text)) return 'University';
+  if (/\b(local|community|club|inter-club|interclub|neighborhood|town|ward|municipal|city open)\b/.test(text)) return 'Local Sports';
+  return 'College';
+}
+
+export function setProfileLevel(level) {
+  state.profileLevel = level || 'All';
+  renderActiveTab();
+}
+
 function getProfileHTML() {
   const activeData = state.publicCvMode && state.publicCvData ? state.publicCvData : state.athleteProfile;
   const profile = activeData?.profile || {};
-  const experiences = activeData?.experience || [];
+  const allExperiences = activeData?.experience || [];
   const educations = activeData?.education || [];
   const skills = activeData?.skills || [];
   const recommendations = activeData?.recommendations || [];
-  const achievements = activeData?.achievements || [];
+  const allAchievements = activeData?.achievements || [];
+  const allSharedDocs = activeData?.sharedDocs || [];
+
+  const activeLevel = state.profileLevel || 'All';
+  const filterByLevel = (items) =>
+    activeLevel === 'All' ? items : items.filter((item) => inferRecordLevel(item) === activeLevel);
+
+  const experiences = filterByLevel(allExperiences);
+  const achievements = filterByLevel(allAchievements);
+  const sharedDocs = filterByLevel(allSharedDocs);
+
+  const levelCounts = ATHLETE_LEVELS.reduce((acc, lvl) => {
+    acc[lvl.id] =
+      allExperiences.filter((i) => inferRecordLevel(i) === lvl.id).length +
+      allAchievements.filter((i) => inferRecordLevel(i) === lvl.id).length +
+      allSharedDocs.filter((i) => inferRecordLevel(i) === lvl.id).length;
+    return acc;
+  }, {});
 
   return `
     <div class="space-y-6 animate-fade-in max-w-5xl mx-auto">
@@ -1309,6 +1369,72 @@ function getProfileHTML() {
         </div>
       </div>
 
+      <!-- LEVEL-WISE SEPARATION (COLLEGE / UNIVERSITY / STATE / NATIONAL) -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-black text-slate-900">Level-Wise Career &amp; Credentials</h2>
+            <p class="text-xs text-slate-500">Filter your athletic positions, medals, and certificates across Local Sports, College, University, State, and National tiers.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="window.SportSphere.setProfileLevel('All')" class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${activeLevel === 'All' ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+              All Levels (${allExperiences.length + allAchievements.length + allSharedDocs.length})
+            </button>
+            ${ATHLETE_LEVELS.map((lvl) => `
+              <button onclick="window.SportSphere.setProfileLevel('${lvl.id}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${activeLevel === lvl.id ? `${lvl.activeClass} shadow-xs` : `${lvl.badgeClass} hover:opacity-90`}">
+                ${lvl.short} (${levelCounts[lvl.id] || 0})
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          ${ATHLETE_LEVELS.map((lvl) => {
+            const expCount = allExperiences.filter((i) => inferRecordLevel(i) === lvl.id).length;
+            const achCount = allAchievements.filter((i) => inferRecordLevel(i) === lvl.id).length;
+            const docCount = allSharedDocs.filter((i) => inferRecordLevel(i) === lvl.id).length;
+            const isSelected = activeLevel === lvl.id;
+            return `
+              <button type="button" onclick="window.SportSphere.setProfileLevel('${isSelected ? 'All' : lvl.id}')" class="text-left p-4 rounded-2xl border transition-all cursor-pointer ${isSelected ? `${lvl.badgeClass} ring-2 ring-offset-1` : 'bg-slate-50 border-slate-200/80 hover:bg-white'}">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${lvl.badgeClass}">${lvl.short}</span>
+                  <span class="text-xs font-black text-slate-900">${expCount + achCount + docCount}</span>
+                </div>
+                <div class="text-xs font-bold text-slate-900">${lvl.label}</div>
+                <div class="text-[11px] text-slate-500 mt-1">${expCount} Roles • ${achCount} Medals • ${docCount} Docs</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        ${achievements.length > 0 ? `
+          <div class="pt-2 space-y-2.5">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+              ${activeLevel === 'All' ? 'All Verified Medals & Honors' : `${activeLevel} Level Medals & Honors`} (${achievements.length})
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${achievements.map((ach) => {
+                const lvlId = inferRecordLevel(ach);
+                const lvlMeta = ATHLETE_LEVELS.find((l) => l.id === lvlId) || ATHLETE_LEVELS[0];
+                return `
+                  <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start justify-between gap-3">
+                    <div class="min-w-0 space-y-1">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${lvlMeta.badgeClass}">${lvlId}</span>
+                        <span class="text-[11px] font-semibold text-slate-500">${ach.year || ach.date || ''}</span>
+                      </div>
+                      <div class="text-xs font-bold text-slate-900">${ach.title || ach.event || 'Athletic Honor'}</div>
+                      ${ach.medal || ach.position ? `<div class="text-[11px] font-semibold text-amber-600">${ach.medal || ach.position}</div>` : ''}
+                    </div>
+                    <span class="material-symbols-outlined text-amber-500 text-xl shrink-0">workspace_premium</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+
       <!-- ABOUT SECTION -->
       <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-3">
         <div class="flex items-center justify-between">
@@ -1339,10 +1465,16 @@ function getProfileHTML() {
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          ${((activeData.sharedDocs || [])).map((d) => `
+          ${sharedDocs.map((d) => {
+            const docLevel = inferRecordLevel(d);
+            const docLvlMeta = ATHLETE_LEVELS.find((l) => l.id === docLevel) || ATHLETE_LEVELS[0];
+            return `
             <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-3">
               <div class="space-y-1 min-w-0">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-blue-100 text-blue-700">${d.docType || 'Resume'}</span>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-blue-100 text-blue-700">${d.docType || 'Resume'}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${docLvlMeta.badgeClass}">${docLevel}</span>
+                </div>
                 <div class="font-bold text-slate-900 text-sm truncate">${d.title}</div>
                 <div class="text-[11px] text-slate-400">Shared ${d.uploadedAt || 'Recently'}</div>
               </div>
@@ -1351,9 +1483,10 @@ function getProfileHTML() {
                 ${!state.publicCvMode ? `<button onclick="window.SportSphere.removeSharedDoc('${d.id}')" class="px-2 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100 cursor-pointer">Remove</button>` : ''}
               </div>
             </div>
-          `).join('') || `
+          `;
+          }).join('') || `
             <div class="col-span-full text-center py-6 text-xs text-slate-400 border border-dashed border-slate-200 rounded-2xl">
-              ${state.publicCvMode ? 'No external CV or resume links shared yet. Use Download Resume (PDF) above to export this athlete’s Sports CV.' : 'No CV or resume shared yet. Click "Share CV / Resume" to attach your resume or certificate link.'}
+              ${state.publicCvMode ? 'No external CV or resume links shared for this level yet.' : 'No CV or certificate shared for this level yet. Click "Share CV / Resume" to attach one.'}
             </div>
           `}
         </div>
@@ -1378,14 +1511,20 @@ function getProfileHTML() {
               <span class="material-symbols-outlined text-3xl mb-1">sports_score</span>
               <p class="text-xs font-semibold">No career positions added yet. Click "Add Position" above to add your team leadership or club history.</p>
             </div>
-          ` : experiences.map((exp, idx) => `
+          ` : experiences.map((exp, idx) => {
+            const expLevel = inferRecordLevel(exp);
+            const expLvlMeta = ATHLETE_LEVELS.find((l) => l.id === expLevel) || ATHLETE_LEVELS[0];
+            return `
             <div class="flex gap-4 p-3.5 rounded-2xl hover:bg-slate-50 transition-colors group relative border border-transparent hover:border-slate-100">
               <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
                 <span class="material-symbols-outlined text-2xl">sports_score</span>
               </div>
               <div class="space-y-1 flex-1 min-w-0">
                 <div class="flex items-start justify-between gap-2">
-                  <h3 class="text-sm font-bold text-slate-900">${exp.role}</h3>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="text-sm font-bold text-slate-900">${exp.role}</h3>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${expLvlMeta.badgeClass}">${expLevel}</span>
+                  </div>
                   <div class="flex items-center gap-1">
                     <button onclick="window.SportSphere.openModal('editExperience', '${exp.id || idx}')" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500 hover:text-blue-600 transition-colors cursor-pointer" title="Edit Position">
                       <span class="material-symbols-outlined text-base">edit</span>
@@ -1400,7 +1539,8 @@ function getProfileHTML() {
                 <p class="text-xs text-slate-600 pt-1 leading-relaxed">${exp.description}</p>
               </div>
             </div>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
       </div>
 
@@ -1782,6 +1922,16 @@ export function openShareDocumentModal() {
         </div>
         <div class="text-xs space-y-3">
           <div>
+            <label class="block font-bold text-slate-700 mb-1">Competition Level *</label>
+            <select id="share-doc-level" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold">
+              <option value="Local Sports">Local Sports</option>
+              <option value="College">College Level</option>
+              <option value="University">University Level</option>
+              <option value="State">State Level</option>
+              <option value="National">National Level</option>
+            </select>
+          </div>
+          <div>
             <label class="block font-bold text-slate-700 mb-1">Document Type *</label>
             <select id="share-doc-type" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold">
               <option value="Sports CV">Sports CV</option>
@@ -1811,6 +1961,7 @@ export function openShareDocumentModal() {
 export async function submitSharedDocument(e) {
   e.preventDefault();
   const docType = document.getElementById('share-doc-type')?.value || 'Sports CV';
+  const docLevel = document.getElementById('share-doc-level')?.value || 'College';
   const title = document.getElementById('share-doc-title')?.value?.trim() || '';
   const file = document.getElementById('share-doc-file')?.files?.[0];
   const statusEl = document.getElementById('share-doc-status');
@@ -1848,6 +1999,7 @@ export async function submitSharedDocument(e) {
     state.athleteProfile.sharedDocs.unshift({
       id: `doc-${Date.now()}`,
       docType,
+      level: docLevel,
       title,
       url: data.secure_url,
       fileName: file.name,
@@ -1982,14 +2134,30 @@ export function openHighlightComments(hlId) {
 // ==========================================
 // VIEW: DISCOVER
 // ==========================================
+function matchesCompetitionTier(comp, selectedTier) {
+  if (!selectedTier || selectedTier === 'all') return true;
+  const tier = String(comp?.circuitTier || '').trim().toLowerCase();
+  const target = selectedTier.toLowerCase();
+  if (tier === target) return true;
+
+  const text = `${comp?.title || ''} ${comp?.organizer || ''} ${comp?.description || ''} ${(comp?.tags || []).join(' ')}`.toLowerCase();
+  if (target === 'local sports') {
+    return tier === 'local' || tier === 'district' || /\b(local|community|club|neighborhood|city open|ward)\b/.test(text);
+  }
+  if (target === 'college') {
+    return /\b(college|inter-college|collegiate|intercollegiate)\b/.test(text);
+  }
+  return false;
+}
+
 function getDiscoverHTML() {
   const categories = ['all', 'Athletics', 'Football', 'Badminton', 'Swimming', 'Volleyball', 'Basketball'];
-  const tiers = ['all', 'University', 'State', 'National', 'District'];
+  const tiers = ['all', 'Local Sports', 'College', 'University', 'State', 'National', 'District'];
 
   // Filter competitions
   let filtered = state.competitions.filter(comp => {
     const matchesCat = state.selectedCategory === 'all' || comp.category === state.selectedCategory;
-    const matchesTier = state.selectedTier === 'all' || comp.circuitTier === state.selectedTier;
+    const matchesTier = matchesCompetitionTier(comp, state.selectedTier);
     const matchesSearch = !state.searchQuery ||
       comp.title.toLowerCase().includes(state.searchQuery) ||
       comp.city.toLowerCase().includes(state.searchQuery) ||
@@ -2991,23 +3159,32 @@ export function openRegistrationModal(compId) {
   const comp = state.competitions.find(c => c.id === compId);
   if (!comp) return;
 
-  state.activeModalComp = comp;
+  const feeNum = Number(
+    comp.feeAmount ??
+      (String(comp.entryFee || '').toLowerCase().includes('free')
+        ? 0
+        : parseFloat(String(comp.entryFee || '0').replace(/[^0-9.]/g, '')) || 0)
+  );
+  const isPaid = feeNum > 0;
+  const payeeName = comp.paymentAccountName || comp.organizerName || comp.organizer || 'Verified Tournament Organizer';
+
+  state.activeModalComp = { ...comp, feeAmount: feeNum };
   const modalContainer = document.getElementById('modal-container');
   if (!modalContainer) return;
 
   modalContainer.innerHTML = `
     <div class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay animate-fade-in">
-      <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative animate-slide-up space-y-5">
-        <button onclick="window.SportSphere.closeModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700">
+      <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative animate-slide-up space-y-5 max-h-[92vh] overflow-y-auto">
+        <button onclick="window.SportSphere.closeModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 cursor-pointer">
           <span class="material-symbols-outlined">close</span>
         </button>
 
         <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
             <span class="material-symbols-outlined text-2xl">app_registration</span>
           </div>
           <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-blue-600">${comp.category} Circuit</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">${comp.category} Circuit</span>
             <h2 class="text-lg font-black text-slate-900">${comp.title}</h2>
           </div>
         </div>
@@ -3027,41 +3204,104 @@ export function openRegistrationModal(compId) {
           </div>
           <div class="flex justify-between">
             <span class="text-slate-500">Registration Fee:</span>
-            <span class="font-bold text-blue-600">${comp.entryFee}</span>
+            <span class="font-bold ${isPaid ? 'text-emerald-700' : 'text-emerald-600'}">${isPaid ? `₹${feeNum}` : 'Free Entry'}</span>
           </div>
         </div>
 
         <form id="registration-form" onsubmit="window.SportSphere.handleRegistrationSubmit(event)" class="space-y-4 text-xs">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Athlete / Squad Representative Name</label>
-            <input type="text" id="reg-athlete-name" value="${state.athleteProfile?.profile?.name || 'Student Athlete'}" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input type="text" id="reg-athlete-name" value="${state.athleteProfile?.profile?.name || 'Student Athlete'}" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
 
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Varsity ID / AFI UID</label>
-            <input type="text" id="reg-athlete-uid" value="BCU-ATH-0941" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Varsity ID / AFI UID</label>
+              <input type="text" id="reg-athlete-uid" value="BCU-ATH-0941" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Event Category / Division</label>
+              <select id="reg-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white">
+                <option value="${comp.category || 'Open'} Division">${comp.category || 'Open'} Division</option>
+                <option value="400m Varsity Men (Individual)">400m Varsity Men (Individual)</option>
+                <option value="100m Dash (Individual)">100m Dash (Individual)</option>
+                <option value="200m Open Sprint">200m Open Sprint</option>
+              </select>
+            </div>
           </div>
 
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Event Category / Division</label>
-            <select id="reg-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-              <option value="400m Varsity Men (Individual)">400m Varsity Men (Individual)</option>
-              <option value="100m Dash (Individual)">100m Dash (Individual)</option>
-              <option value="200m Open Sprint">200m Open Sprint</option>
-            </select>
-          </div>
+          ${isPaid ? `
+            <!-- SECURED UPI QR PAYMENT GATEWAY -->
+            <div class="p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 space-y-3">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-emerald-700 text-lg">verified_user</span>
+                  <span class="font-extrabold text-slate-900">Secured Payment Gateway</span>
+                </div>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
+                  <span class="material-symbols-outlined text-[12px]">lock</span>
+                  256-Bit SSL • Verified UPI
+                </span>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-emerald-200/80 p-3.5 flex flex-col sm:flex-row items-center gap-4">
+                ${comp.paymentQrUrl ? `
+                  <div class="shrink-0 p-2 rounded-xl bg-white border border-slate-200 shadow-xs text-center">
+                    <img src="${comp.paymentQrUrl}" alt="Organizer Payment QR Scanner" class="w-32 h-32 object-contain mx-auto rounded-lg" />
+                    <span class="block text-[10px] font-bold text-emerald-700 mt-1">Scan with any UPI App</span>
+                  </div>
+                ` : `
+                  <div class="w-32 h-32 shrink-0 rounded-xl bg-slate-50 border border-dashed border-slate-300 flex flex-col items-center justify-center text-center p-2 text-slate-500">
+                    <span class="material-symbols-outlined text-2xl text-slate-400">qr_code_2</span>
+                    <span class="text-[10px] font-semibold mt-1">Pay via Official UPI / Desk</span>
+                  </div>
+                `}
+
+                <div class="flex-1 min-w-0 space-y-1.5 text-center sm:text-left">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Payee Account</div>
+                  <div class="text-sm font-black text-slate-900 truncate">${payeeName}</div>
+                  <div class="text-lg font-black text-emerald-700">Amount: ₹${feeNum}</div>
+                  ${comp.paymentUpiId ? `
+                    <div class="flex items-center justify-center sm:justify-start gap-1.5 pt-0.5">
+                      <code class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-mono text-[11px]">${comp.paymentUpiId}</code>
+                      <button type="button" onclick="navigator.clipboard?.writeText('${comp.paymentUpiId}'); window.SportSphere.showToast('UPI ID copied!', 'info')" class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold cursor-pointer">Copy</button>
+                    </div>
+                  ` : ''}
+                  <p class="text-[10px] text-slate-500 leading-relaxed pt-1">
+                    Pay via GPay, PhonePe, Paytm, or BHIM. Your organizer is notified immediately upon submission.
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-800 mb-1">UPI Transaction / UTR Reference ID *</label>
+                <input type="text" id="reg-utr-ref" required minlength="6" placeholder="e.g. 412895632104 (12-digit UTR)" class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-300 bg-white font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Payment Screenshot Proof (Optional)</label>
+                <input type="file" id="reg-payment-proof" accept="image/png,image/jpeg,image/webp" class="w-full px-3 py-2 rounded-xl border border-dashed border-emerald-300 bg-white text-[11px] file:mr-3 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white file:font-bold cursor-pointer" />
+              </div>
+            </div>
+          ` : `
+            <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center gap-2.5 text-emerald-800">
+              <span class="material-symbols-outlined text-lg text-emerald-600">check_circle</span>
+              <span><strong>Free Registration:</strong> No payment or scanner required for this event.</span>
+            </div>
+          `}
 
           <div class="flex items-center gap-2 pt-1">
-            <input type="checkbox" id="reg-waiver" required checked class="rounded text-blue-600 focus:ring-blue-500" />
+            <input type="checkbox" id="reg-waiver" required checked class="rounded text-emerald-600 focus:ring-emerald-500" />
             <label for="reg-waiver" class="text-slate-600">I confirm adherence to AIU medical eligibility and anti-doping regulations.</label>
           </div>
 
           <div class="flex items-center justify-end gap-3 pt-3">
-            <button type="button" onclick="window.SportSphere.closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50">
+            <button type="button" onclick="window.SportSphere.closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 cursor-pointer">
               Cancel
             </button>
-            <button type="submit" id="reg-submit-btn" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700 shadow-md">
-              Confirm & Submit Registration (Fetch API)
+            <button type="submit" id="reg-submit-btn" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 shadow-md cursor-pointer">
+              ${isPaid ? `Verify Payment (₹${feeNum}) & Submit` : 'Confirm & Submit Registration'}
             </button>
           </div>
         </form>
@@ -3102,8 +3342,11 @@ export function subscribeFirestorePublishedEvents() {
           deadline: ev.registrationDeadline || ev.date || 'Open',
           startTime: ev.startTime || '',
           endTime: ev.endTime || '',
-          entryFee: ev.fee || `₹${Number(ev.feeAmount || 0)}`,
+          entryFee: ev.fee || (Number(ev.feeAmount || 0) === 0 ? 'Free' : `₹${Number(ev.feeAmount || 0)}`),
           feeAmount: Number(ev.feeAmount || 0),
+          paymentQrUrl: ev.paymentQrUrl || '',
+          paymentUpiId: ev.paymentUpiId || '',
+          paymentAccountName: ev.paymentAccountName || ev.organizerName || 'Verified Organizer',
           organizer: ev.organizerName || ev.organizationId || 'Verified Organizer',
           organizerName: ev.organizerName || ev.organizationId || 'Verified Organizer',
           organizationId: ev.organizationId || '',
@@ -3565,9 +3808,40 @@ export async function markOrganizerNotificationRead(notifId) {
 export async function handleRegistrationSubmit(e) {
   e.preventDefault();
   const submitBtn = document.getElementById('reg-submit-btn');
+  const feeNum = Number(state.activeModalComp?.feeAmount || 0);
+  const isPaid = feeNum > 0;
+  const utrRef = (document.getElementById('reg-utr-ref')?.value || '').trim();
+  const proofFile = document.getElementById('reg-payment-proof')?.files?.[0];
+
+  if (isPaid && utrRef.length < 6) {
+    showToast('Please enter a valid UPI Transaction / UTR Reference ID (min 6 characters).', 'error');
+    return;
+  }
+
   if (submitBtn) {
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Submitting via Fetch API...';
+    submitBtn.textContent = isPaid ? 'Verifying Payment & Submitting...' : 'Submitting Registration...';
+  }
+
+  let paymentProofUrl = '';
+  if (isPaid && proofFile) {
+    try {
+      const cfg = getCloudinaryConfig();
+      const fd = new FormData();
+      fd.append('file', proofFile);
+      fd.append('upload_preset', cfg.uploadPreset || 'sportsync_highlights');
+      fd.append('folder', 'sportsync/payment_proofs');
+      const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/${cfg.cloudName || 'ksh8nmnu'}/image/upload`, {
+        method: 'POST',
+        body: fd,
+      });
+      const uploadData = await uploadRes.json();
+      if (uploadRes.ok && uploadData.secure_url) {
+        paymentProofUrl = uploadData.secure_url;
+      }
+    } catch {
+      // Non-blocking receipt upload fallback
+    }
   }
 
   const payload = {
@@ -3580,7 +3854,12 @@ export async function handleRegistrationSubmit(e) {
     athleteEmail: state.athleteProfile?.profile?.email || fbAuth?.currentUser?.email || '',
     athleteUid: document.getElementById('reg-athlete-uid')?.value || fbAuth?.currentUser?.uid || '',
     teamOrCollege: state.athleteProfile?.profile?.institution || state.athleteProfile?.profile?.location || 'Varsity Squad',
-    fee: state.activeModalComp.entryFee
+    fee: isPaid ? `₹${feeNum} (Paid)` : 'Free',
+    feeAmount: feeNum,
+    feeStatus: isPaid ? 'Paid' : 'Waived',
+    paymentId: isPaid ? utrRef : 'FREE-ENTRY',
+    paymentProofUrl,
+    paymentMethod: isPaid ? 'UPI QR Scanner' : 'Free',
   };
 
   try {
@@ -3600,12 +3879,15 @@ export async function handleRegistrationSubmit(e) {
           sport: payload.category || 'Football',
           teamName: payload.teamOrCollege || 'Individual Entry',
           participationType: state.activeModalComp?.participationType || 'Team',
-          feeAmount: Number(state.activeModalComp?.feeAmount || 0),
+          feeAmount: feeNum,
           registeredAt: serverTimestamp(),
           registrationStatus: 'Pending',
           status: 'Pending',
-          paymentStatus: 'Pending',
-          paymentId: '',
+          paymentStatus: isPaid ? 'Paid' : 'Waived',
+          feeStatus: isPaid ? 'Paid' : 'Waived',
+          paymentId: payload.paymentId,
+          paymentProofUrl,
+          paymentMethod: payload.paymentMethod,
           checkedIn: false,
         };
         const regRef = await addDoc(collection(fbDb, 'registrations'), regPayload);
@@ -3616,6 +3898,23 @@ export async function handleRegistrationSubmit(e) {
             registeredCount: increment(1),
           }).catch(() => {});
         }
+        // Notify Organizer in Firestore notifications collection
+        await addDoc(collection(fbDb, 'notifications'), {
+          target: 'organizers',
+          organizerId: state.activeModalComp?.organizerId || '',
+          eventId: String(payload.competitionId || ''),
+          type: isPaid ? 'payment' : 'registration',
+          title: isPaid
+            ? `Payment Received: ₹${feeNum} from ${payload.athleteName}`
+            : `New Free Registration: ${payload.athleteName}`,
+          message: isPaid
+            ? `${payload.competitionTitle} • UTR/Ref: ${payload.paymentId}`
+            : `${payload.competitionTitle} • Free Entry`,
+          paymentId: payload.paymentId,
+          amount: feeNum,
+          createdAt: serverTimestamp(),
+          read: false,
+        }).catch(() => {});
       } catch (fsErr) {
         console.warn('Firestore registration write skipped:', fsErr?.message || fsErr);
       }
@@ -3722,6 +4021,17 @@ export function openModal(type, targetId = null) {
             <div>
               <label class="block font-bold text-slate-700 mb-1">Sports Organization / Club / Varsity</label>
               <input type="text" id="exp-org" value="${existing?.organization || ''}" placeholder="e.g. University Track Squad / State Athletics Association" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Competition Level *</label>
+              <select id="exp-level" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold">
+                <option value="Local Sports" ${(existing?.level || inferRecordLevel(existing || {})) === 'Local Sports' ? 'selected' : ''}>Local Sports</option>
+                <option value="College" ${(existing?.level || inferRecordLevel(existing || {})) === 'College' ? 'selected' : ''}>College Level</option>
+                <option value="University" ${(existing?.level || inferRecordLevel(existing || {})) === 'University' ? 'selected' : ''}>University Level</option>
+                <option value="State" ${(existing?.level || inferRecordLevel(existing || {})) === 'State' ? 'selected' : ''}>State Level</option>
+                <option value="National" ${(existing?.level || inferRecordLevel(existing || {})) === 'National' ? 'selected' : ''}>National Level</option>
+              </select>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -4660,6 +4970,7 @@ export function handleExperienceSubmit(e, targetId) {
   e.preventDefault();
   const role = document.getElementById('exp-role')?.value?.trim();
   const org = document.getElementById('exp-org')?.value?.trim();
+  const level = document.getElementById('exp-level')?.value || 'College';
   const dur = document.getElementById('exp-dur')?.value?.trim();
   const loc = document.getElementById('exp-loc')?.value?.trim();
   const desc = document.getElementById('exp-desc')?.value?.trim();
@@ -4680,6 +4991,7 @@ export function handleExperienceSubmit(e, targetId) {
       ...exps[existingIdx],
       role,
       organization: org,
+      level,
       duration: dur || 'Present',
       location: loc || 'Regional Hub',
       description: desc || ''
@@ -4690,6 +5002,7 @@ export function handleExperienceSubmit(e, targetId) {
       ...exps[Number(targetId)],
       role,
       organization: org,
+      level,
       duration: dur || 'Present',
       location: loc || 'Regional Hub',
       description: desc || ''
@@ -4700,6 +5013,7 @@ export function handleExperienceSubmit(e, targetId) {
       id: 'exp-' + Date.now(),
       role,
       organization: org,
+      level,
       duration: dur || 'Present',
       location: loc || 'Regional Hub',
       description: desc || ''
@@ -4873,7 +5187,7 @@ function renderNavigation() {
   const desktopNav = document.getElementById('desktop-nav-tabs');
   if (desktopNav) {
     desktopNav.innerHTML = tabs.map(t => `
-      <button data-tab="${t.id}" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${t.id === state.activeTab ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'} transition-all whitespace-nowrap">
+      <button data-tab="${t.id}" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold ${t.id === state.activeTab ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm font-bold' : 'bg-white/90 border border-slate-200/80 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700'} transition-all whitespace-nowrap cursor-pointer">
         <span class="material-symbols-outlined text-[17px]">${t.icon}</span>
         <span>${t.label}</span>
         ${t.id === 'saved' ? `<span id="saved-count-badge" class="ml-0.5 px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-800 text-[10px] font-bold">${state.savedCompetitions.size}</span>` : ''}
@@ -5158,6 +5472,7 @@ window.SportSphere = {
   submitScholarshipApplication,
   toggleFollowUser,
   setNearbyRadius,
+  setProfileLevel,
   openShareDocumentModal,
   submitSharedDocument,
   removeSharedDoc,

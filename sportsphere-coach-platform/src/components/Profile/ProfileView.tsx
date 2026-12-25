@@ -562,7 +562,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
   return (
-    <div className="flex flex-col w-full pb-28 max-w-4xl mx-auto px-4 sm:px-6 space-y-4 font-['Inter']">
+    <div className="flex flex-col w-full pb-28 px-3 sm:px-6 space-y-4 font-['Inter']">
       {/* 1. LinkedIn Top Profile Card */}
       <section className="bg-white rounded-2xl sm:rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden relative">
         {/* Cover Banner */}
@@ -606,7 +606,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <span className="text-3xl sm:text-4xl">{coach.avatar || coachInitials}</span>
                 )}
               </div>
-              <span className="absolute bottom-2 right-2 w-5 h-5 rounded-full bg-emerald-500 ring-4 ring-white" title="Active on SportSphere" />
+              <span className="absolute bottom-2 right-2 w-5 h-5 rounded-full bg-emerald-500 ring-4 ring-white" title="Active on SportSync" />
             </div>
 
             {/* Quick Edit button */}
@@ -1587,7 +1587,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       type="email"
                       value={editEmail}
                       onChange={(e) => setEditEmail(e.target.value)}
-                      placeholder="coach@sportsphere.org"
+                      placeholder="coach@sportsync.org"
                       className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-blue-600"
                     />
                   </div>

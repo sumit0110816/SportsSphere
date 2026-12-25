@@ -145,7 +145,7 @@ export const NewsView: React.FC<NewsViewProps> = ({ onShowToast, onNavigate }) =
   const trendingArticles = newsList.slice(1, 4);
 
   return (
-    <div className="flex flex-col w-full pb-24 max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
+    <div className="flex flex-col w-full pb-24 px-3 sm:px-6 space-y-6">
       {/* Header Banner */}
       <section className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-4">
         <div>
@@ -154,7 +154,7 @@ export const NewsView: React.FC<NewsViewProps> = ({ onShowToast, onNavigate }) =
               <Newspaper className="w-4 h-4" />
             </div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-[#131B2E] font-['Plus_Jakarta_Sans'] tracking-tight">
-              SportSphere Intelligence & News
+              SportSync Intelligence & News
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
@@ -503,7 +503,7 @@ export const NewsView: React.FC<NewsViewProps> = ({ onShowToast, onNavigate }) =
                     <Clock className="w-3.5 h-3.5" /> {activeArticle.readTime}
                   </span>
                   <span>•</span>
-                  <span>Published by SportSphere Editorial Board</span>
+                  <span>Published by SportSync Editorial Board</span>
                 </div>
               </div>
 

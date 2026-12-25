@@ -105,7 +105,11 @@ function sharedSyncPlugin(): Plugin {
                 totalCapacity: payload.totalCapacity || 16,
                 status: payload.status || 'pending',
                 fee: payload.fee || '₹500 / team',
-                feeAmount: payload.feeAmount || 500,
+                feeAmount: payload.feeAmount ?? 500,
+                paymentQrUrl: payload.paymentQrUrl || '',
+                paymentQrPublicId: payload.paymentQrPublicId || '',
+                paymentUpiId: payload.paymentUpiId || '',
+                paymentAccountName: payload.paymentAccountName || '',
                 organizerName: payload.organizerName || 'Verified Collegiate Organizer',
                 publishedAt: new Date().toISOString(),
               };

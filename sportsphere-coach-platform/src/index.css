@@ -1,8 +1,9 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @layer base {
   :root {
-    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
     --font-body: 'Inter', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
   }
@@ -12,12 +13,19 @@
     padding: 0;
     width: 100%;
     min-height: 100%;
-    background-color: #faf8ff;
-    color: #131b2e;
+    background-color: #F5F7FC;
+    color: #0F172A;
     font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
   }
 
   /* Prevent jitter on metric numbers, stopwatches, percentages, scores */
@@ -68,4 +76,89 @@
 }
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
+}
+
+
+/* =========================================================
+   SPORTSYNC ELEGANT LIGHT SPORTS THEME (Soft & Unified)
+   ========================================================= */
+html, body, #root {
+  background:
+    linear-gradient(135deg, rgba(238, 242, 255, 0.80) 0%, rgba(245, 248, 253, 0.74) 50%, rgba(240, 249, 255, 0.82) 100%),
+    url('/heroes/court-hero.jpg') center/cover fixed no-repeat !important;
+  color: #0F172A !important;
+}
+
+header, aside, nav.fixed {
+  background-color: rgba(255, 255, 255, 0.90) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+.bg-white {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 6px 24px -6px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.bg-\[\#faf8ff\], .bg-\[\#FAF8FF\], .bg-\[\#f8fafc\], .bg-\[\#F8FAFC\], .bg-slate-50, .bg-slate-50\/80 {
+  background-color: #F8FAFC !important;
+  border-color: rgba(15, 23, 42, 0.07) !important;
+}
+
+.bg-slate-100, .bg-slate-100\/80 {
+  background-color: #F1F5F9 !important;
+  border-color: rgba(15, 23, 42, 0.07) !important;
+}
+
+.bg-\[\#FAF8FF\]\/95, .bg-white\/95, .bg-white\/90 {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(18px) !important;
+  border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+.border-slate-200, .border-slate-100 {
+  border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+.text-slate-900, .text-slate-800, .text-\[\#131b2e\] {
+  color: #0F172A !important;
+}
+
+.text-slate-700, .text-slate-600 {
+  color: #475569 !important;
+}
+
+.text-slate-500, .text-slate-400 {
+  color: #64748B !important;
+}
+
+.text-blue-600, .text-indigo-600 {
+  color: #7C3AED !important;
+}
+
+.bg-blue-600, .bg-\[\#1D4ED8\] {
+  background: linear-gradient(135deg, #7C3AED, #9333EA) !important;
+  color: #FFFFFF !important;
+}
+
+.hover\:bg-blue-700:hover, .hover\:bg-\[\#1E40AF\]:hover {
+  background: linear-gradient(135deg, #6D28D9, #7E22CE) !important;
+}
+
+.hover\:bg-slate-50:hover, .hover\:bg-slate-100:hover {
+  background-color: rgba(79, 70, 229, 0.06) !important;
+}
+
+input, select, textarea {
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+  border-color: #CBD5E1 !important;
+}
+
+.logo-pill-white {
+  background-color: #FFFFFF !important;
 }

@@ -48,6 +48,10 @@ export interface SportEvent {
   totalCapacity: number;
   fee?: string;
   feeAmount?: number;
+  paymentQrUrl?: string;
+  paymentQrPublicId?: string;
+  paymentUpiId?: string;
+  paymentAccountName?: string;
   eligibility?: string;
   ageGroup?: string;
   genderCategory?: 'Men' | 'Women' | 'Mixed' | 'Open';
@@ -76,6 +80,8 @@ export interface RegistrationApplicant {
   feeAmount: number;
   feeStatus: 'Paid' | 'Pending' | 'Failed' | 'Refunded' | 'Waived';
   paymentId?: string;
+  paymentProofUrl?: string;
+  paymentMethod?: string;
   status: 'Pending' | 'Approved' | 'Declined';
   rejectionReason?: string;
   checkedIn?: boolean;

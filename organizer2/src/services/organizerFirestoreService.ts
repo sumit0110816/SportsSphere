@@ -121,6 +121,10 @@ export function subscribeToOrganizerEvents(
               totalCapacity: Number(d.totalCapacity || 16),
               fee: d.fee || `₹${Number(d.feeAmount || 0)}`,
               feeAmount: Number(d.feeAmount || 0),
+              paymentQrUrl: d.paymentQrUrl || '',
+              paymentQrPublicId: d.paymentQrPublicId || '',
+              paymentUpiId: d.paymentUpiId || '',
+              paymentAccountName: d.paymentAccountName || '',
               eligibility: d.eligibility || '',
               ageGroup: d.ageGroup || '',
               genderCategory: d.genderCategory || 'Open',
@@ -294,6 +298,8 @@ export function subscribeToEventRegistrations(
               feeAmount: Number(d.feeAmount || 0),
               feeStatus: d.paymentStatus || d.feeStatus || 'Pending',
               paymentId: d.paymentId || '',
+              paymentProofUrl: d.paymentProofUrl || '',
+              paymentMethod: d.paymentMethod || '',
               status:
                 regStatus === 'Confirmed' || regStatus === 'Approved'
                   ? 'Approved'

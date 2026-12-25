@@ -8,6 +8,7 @@ import { OrganizerProfileForm } from './components/ProfileSetup/OrganizerProfile
 import { CoachProfileForm } from './components/ProfileSetup/CoachProfileForm';
 import { SuccessScreen } from './components/SuccessScreen';
 import { VerificationPendingScreen } from './components/VerificationPendingScreen';
+import { SportsLandingHero } from './components/SportsLandingHero';
 import {
   type UserRole,
   type AuthMode,
@@ -27,6 +28,16 @@ import {
 } from './firebase/authService';
 
 export const App: React.FC = () => {
+  const [showLandingHero, setShowLandingHero] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('mode') === 'signup' || params.get('auth') === '1') {
+        return false;
+      }
+    }
+    return true;
+  });
+
   const [mode, setMode] = useState<AuthMode>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -91,6 +102,20 @@ export const App: React.FC = () => {
     if (result.user?.uid) {
       setCurrentUid(result.user.uid);
     }
+    if (selectedRole === 'admin') {
+      const derivedName =
+        creds.email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase()) ||
+        'Platform Admin';
+      setSession({
+        role: 'admin',
+        email: creds.email,
+        name: derivedName,
+        profile: null,
+        verificationStatus: 'approved',
+      });
+      setStep('success');
+      return;
+    }
     setStep('profile');
   };
 
@@ -138,14 +163,14 @@ export const App: React.FC = () => {
         // 1. Account Suspended Check
         if (statusData.status === 'suspended') {
           setAuthError(
-            `Account Suspended: ${statusData.rejectionReason || 'This account has been suspended by the Platform Administrator for policy violations.'} Please contact governance@sportsphere.org.`
+            `Account Suspended: ${statusData.rejectionReason || 'This account has been suspended by the Platform Administrator for policy violations.'} Please contact governance@sportsync.org.`
           );
           setIsLoading(false);
           return;
         }
 
-        // 2. Student Athlete: access granted if not suspended
-        if (assignedRole === 'student') {
+        // 2. Student Athlete & Admin: access granted if not suspended
+        if (assignedRole === 'student' || assignedRole === 'admin') {
           newSession.verificationStatus = 'approved';
           setSession(newSession);
           setStep('success');
@@ -179,7 +204,7 @@ export const App: React.FC = () => {
       // Local sync fallback
     }
 
-    if (assignedRole === 'student') {
+    if (assignedRole === 'student' || assignedRole === 'admin') {
       newSession.verificationStatus = 'approved';
       setSession(newSession);
       setStep('success');
@@ -216,7 +241,7 @@ export const App: React.FC = () => {
       result.user?.displayName ||
       (result.profile as { fullName?: string })?.fullName ||
       result.user?.email?.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase()) ||
-      'SportSphere Member';
+      'SportSync Member';
 
     const newSession: UserSession = {
       role: assignedRole,
@@ -236,14 +261,14 @@ export const App: React.FC = () => {
         // 1. Account Suspended Check
         if (statusData.status === 'suspended') {
           setAuthError(
-            `Account Suspended: ${statusData.rejectionReason || 'This account has been suspended by the Platform Administrator for policy violations.'} Please contact governance@sportsphere.org.`
+            `Account Suspended: ${statusData.rejectionReason || 'This account has been suspended by the Platform Administrator for policy violations.'} Please contact governance@sportsync.org.`
           );
           setIsLoading(false);
           return;
         }
 
-        // 2. Student Athlete: access granted if not suspended
-        if (assignedRole === 'student') {
+        // 2. Student Athlete & Admin: access granted if not suspended
+        if (assignedRole === 'student' || assignedRole === 'admin') {
           newSession.verificationStatus = 'approved';
           setSession(newSession);
           setStep('success');
@@ -267,7 +292,7 @@ export const App: React.FC = () => {
       }
     } catch {}
 
-    if (assignedRole === 'student') {
+    if (assignedRole === 'student' || assignedRole === 'admin') {
       newSession.verificationStatus = 'approved';
       setSession(newSession);
       setStep('success');
@@ -291,7 +316,7 @@ export const App: React.FC = () => {
 
     const newSession: UserSession = {
       role: 'student',
-      email: credentials?.email || 'athlete@sportsphere.org',
+      email: credentials?.email || 'athlete@sportsync.org',
       name: profile.fullName,
       profile,
       verificationStatus: 'approved',
@@ -310,7 +335,7 @@ export const App: React.FC = () => {
 
     const newSession: UserSession = {
       role: 'organizer',
-      email: credentials?.email || profile.collegeEmail || 'organizer@sportsphere.org',
+      email: credentials?.email || profile.collegeEmail || 'organizer@sportsync.org',
       name: profile.fullName,
       profile,
       verificationStatus: 'pending',
@@ -330,7 +355,7 @@ export const App: React.FC = () => {
 
     const newSession: UserSession = {
       role: 'coach',
-      email: credentials?.email || profile.email || 'coach@sportsphere.org',
+      email: credentials?.email || profile.email || 'coach@sportsync.org',
       name: profile.fullName,
       profile,
       verificationStatus: 'pending',
@@ -356,8 +381,22 @@ export const App: React.FC = () => {
     ? credentials.email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())
     : '';
 
+  if (showLandingHero && step !== 'success' && step !== 'verification_pending') {
+    return (
+      <SportsLandingHero
+        onEnterPortal={(targetMode, role) => {
+          setAuthError('');
+          setMode(targetMode);
+          if (role) setSelectedRole(role);
+          setStep(targetMode === 'signup' ? 'role' : 'credentials');
+          setShowLandingHero(false);
+        }}
+      />
+    );
+  }
+
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', position: 'relative', background: '#F8FAFC' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', position: 'relative', background: '#050D1A', color: '#F8FAFC' }}>
       {/* Background with clean light canvas */}
       <div className="auth-bg" />
 
@@ -370,6 +409,29 @@ export const App: React.FC = () => {
           window.location.href = 'http://localhost:3003';
         }}
       />
+
+      {/* Back to 3D Sports Landing */}
+      <div style={{ position: 'relative', zIndex: 15, maxWidth: '960px', width: '100%', margin: '14px auto 0', padding: '0 20px' }}>
+        <button
+          onClick={() => setShowLandingHero(true)}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '7px 14px',
+            borderRadius: '999px',
+            border: '1px solid #CBD5E1',
+            background: '#FFFFFF',
+            color: '#334155',
+            fontSize: '12px',
+            fontWeight: 700,
+            cursor: 'pointer',
+            boxShadow: '0 2px 8px rgba(15,23,42,0.05)',
+          }}
+        >
+          ← Back to SportSync Home
+        </button>
+      </div>
 
       {/* Main Container */}
       <main
@@ -527,31 +589,6 @@ export const App: React.FC = () => {
           )}
         </AnimatePresence>
       </main>
-
-      {/* Clean Enterprise Footer */}
-      <footer
-        style={{
-          width: '100%',
-          padding: '16px 28px',
-          borderTop: '1px solid #E2E8F0',
-          background: '#FFFFFF',
-          fontSize: '12px',
-          color: '#64748B',
-          position: 'relative',
-          zIndex: 10,
-        }}
-      >
-        <div style={{ maxWidth: '960px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-          <span>© 2026 SportSphere Multi-Role Sports Technology Ecosystem</span>
-          <div style={{ display: 'flex', gap: '14px', fontWeight: 600 }}>
-            <span style={{ color: '#0284C7' }}>Athlete: :3000</span>
-            <span style={{ color: '#D97706' }}>Organizer: :3001</span>
-            <span style={{ color: '#4F46E5' }}>Coach: :3002</span>
-            <span style={{ color: '#DC2626' }}>Admin: :3003</span>
-            <span style={{ color: '#0F172A' }}>Auth: :3004</span>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 };

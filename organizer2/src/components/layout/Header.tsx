@@ -11,7 +11,7 @@ import {
   LogOut,
   Flag,
 } from 'lucide-react';
-import { ViewId } from '../../types';
+import { ViewId, RegistrationApplicant } from '../../types';
 import { getLoggedInOrganizer } from '../../utils/userSession';
 
 interface HeaderProps {
@@ -22,6 +22,7 @@ interface HeaderProps {
   onNavigate: (view: ViewId) => void;
   showToast: (msg: string) => void;
   pendingApprovalsCount: number;
+  registrations?: RegistrationApplicant[];
   isMobileSidebarOpen?: boolean;
   onToggleMobileSidebar?: () => void;
 }
@@ -42,9 +43,11 @@ export const Header: React.FC<HeaderProps> = ({
   onNavigate,
   showToast,
   pendingApprovalsCount,
+  registrations = [],
   isMobileSidebarOpen = false,
   onToggleMobileSidebar,
 }) => {
+  const paidAlerts = registrations.filter((r) => r.feeStatus === 'Paid' && Number(r.feeAmount || 0) > 0).slice(0, 3);
   const [showCreditsPopover, setShowCreditsPopover] = useState(false);
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(true);
@@ -88,8 +91,9 @@ export const Header: React.FC<HeaderProps> = ({
           {onToggleMobileSidebar && (
             <button
               onClick={onToggleMobileSidebar}
-              className="md:hidden p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 active:scale-95 rounded-lg transition-all cursor-pointer"
+              className="p-2 text-slate-300 hover:text-white hover:bg-slate-800/60 active:scale-95 rounded-xl transition-all cursor-pointer"
               aria-label="Toggle navigation drawer"
+              title="All Features Menu"
             >
               {isMobileSidebarOpen ? (
                 <X className="w-5 h-5 text-blue-600" />
@@ -104,17 +108,12 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => onNavigate('overview')}
             className="flex items-center gap-2 sm:gap-2.5 group text-left focus:outline-hidden cursor-pointer transition-transform duration-200 active:scale-95"
           >
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-[#0037B0] to-[#1D4ED8] flex items-center justify-center text-white shadow-sm shadow-blue-500/20 group-hover:scale-105 transition-transform">
-              <Globe className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 group-hover:rotate-12" strokeWidth={2.2} />
+            <div className="logo-pill-white rounded-xl px-2.5 py-1 shadow-md flex items-center justify-center shrink-0">
+              <img src="/sportsync-logo.jpg" alt="SportSync - Unified Sports Platform" className="h-7 w-auto object-contain block" />
             </div>
-            <div>
-              <div className="font-['Plus_Jakarta_Sans'] font-extrabold text-base tracking-tight text-[#131B2E] group-hover:text-blue-700 transition-colors leading-none">
-                SportSync
-              </div>
-              <div className="hidden sm:block text-[10px] font-bold text-blue-600 uppercase tracking-widest leading-none mt-0.5">
-                Organizer Portal
-              </div>
-            </div>
+            <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/30">
+              Organizer
+            </span>
           </button>
 
           {/* Header Nav Tabs — Coach-style pill nav (Desktop lg+) */}
@@ -287,6 +286,31 @@ export const Header: React.FC<HeaderProps> = ({
                   </button>
                 </div>
                 <div className="space-y-2">
+                  {paidAlerts.map((reg) => (
+                    <div
+                      key={reg.id}
+                      onClick={() => {
+                        onNavigate('payments');
+                        setShowNotifDropdown(false);
+                      }}
+                      className="p-2.5 bg-emerald-50/80 hover:bg-emerald-100/80 border border-emerald-200/70 active:scale-[0.98] rounded-lg cursor-pointer transition-all duration-150"
+                    >
+                      <div className="flex justify-between items-start gap-2">
+                        <div className="font-bold text-emerald-900">
+                          Payment Received: ₹{reg.feeAmount}
+                        </div>
+                        <span className="text-[10px] text-emerald-700 font-bold shrink-0">{reg.appliedAt}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-600 mt-0.5">
+                        {reg.name} • {reg.tournament}
+                      </div>
+                      {reg.paymentId && (
+                        <div className="text-[10px] font-mono text-emerald-700 mt-0.5">
+                          UTR/Ref: {reg.paymentId}
+                        </div>
+                      )}
+                    </div>
+                  ))}
                   <div
                     onClick={() => {
                       onNavigate('registrations');
@@ -384,12 +408,12 @@ export const Header: React.FC<HeaderProps> = ({
                   localStorage.removeItem('sportsphere_auth_user');
                   sessionStorage.clear();
                 } catch {}
-                showToast('Signed out of SportSphere Organizer Portal');
+                showToast('Signed out of SportSync Organizer Portal');
                 setTimeout(() => {
                   window.location.href = 'http://localhost:3004';
                 }, 350);
               }}
-              title="Log out from SportSphere"
+              title="Log out from SportSync"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 transition-colors cursor-pointer active:scale-95 shadow-2xs mt-1"
             >
               <LogOut className="w-3.5 h-3.5" />

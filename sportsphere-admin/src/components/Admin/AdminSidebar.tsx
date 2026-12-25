@@ -15,9 +15,9 @@ import {
   Settings,
   ChevronLeft,
   ChevronRight,
-  Shield,
   ExternalLink,
   Award,
+  X,
 } from 'lucide-react';
 import type { AdminSection } from '../../types/admin';
 
@@ -26,6 +26,7 @@ interface AdminSidebarProps {
   onSelectSection: (section: AdminSection) => void;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
+  onClose?: () => void;
   onExitAdmin?: () => void;
   pendingBadges?: {
     coaches?: number;
@@ -50,6 +51,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   onSelectSection,
   isCollapsed,
   onToggleCollapse,
+  onClose,
   onExitAdmin,
   pendingBadges = {},
 }) => {
@@ -123,10 +125,36 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         transition: 'width 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
         zIndex: 50,
         height: '100vh',
-        position: 'sticky',
+        position: 'relative',
         top: 0,
       }}
     >
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          title="Close Menu"
+          aria-label="Close navigation drawer"
+          style={{
+            position: 'absolute',
+            top: '18px',
+            right: '14px',
+            width: '30px',
+            height: '30px',
+            borderRadius: '8px',
+            border: '1px solid #E2E8F0',
+            backgroundColor: '#F8FAFC',
+            color: '#475569',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            zIndex: 10,
+          }}
+        >
+          <X size={16} />
+        </button>
+      )}
       {/* Brand Header */}
       <div
         style={{
@@ -140,45 +168,38 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', overflow: 'hidden' }}>
           <div
             style={{
-              width: '38px',
-              height: '38px',
+              background: 'rgba(255, 255, 255, 0.96)',
               borderRadius: '10px',
-              background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
+              padding: isCollapsed ? '4px 6px' : '5px 10px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
-              boxShadow: '0 4px 12px rgba(37, 99, 235, 0.35)',
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.25)',
             }}
           >
-            <Shield size={20} color="#FFFFFF" />
+            <img
+              src="/sportsync-logo.jpg"
+              alt="SportSync - Unified Sports Platform"
+              style={{ height: isCollapsed ? '20px' : '26px', width: 'auto', objectFit: 'contain', display: 'block' }}
+            />
           </div>
           {!isCollapsed && (
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ fontWeight: 800, fontSize: '17px', letterSpacing: '-0.02em', color: '#F8FAFC' }}>
-                  Sport<span style={{ color: '#60A5FA' }}>Sync</span>
-                </span>
-                <span
-                  style={{
-                    fontSize: '10px',
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    padding: '2px 6px',
-                    borderRadius: '4px',
-                    background: '#1E293B',
-                    color: '#93C5FD',
-                    border: '1px solid #334155',
-                    letterSpacing: '0.05em',
-                  }}
-                >
-                  Admin
-                </span>
-              </div>
-              <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 500 }}>
-                Central Governance Console
-              </div>
-            </div>
+            <span
+              style={{
+                fontSize: '10px',
+                fontWeight: 800,
+                textTransform: 'uppercase',
+                padding: '3px 8px',
+                borderRadius: '999px',
+                background: 'rgba(56, 189, 248, 0.16)',
+                color: '#38BDF8',
+                border: '1px solid rgba(56, 189, 248, 0.35)',
+                letterSpacing: '0.06em',
+              }}
+            >
+              Admin
+            </span>
           )}
         </div>
 

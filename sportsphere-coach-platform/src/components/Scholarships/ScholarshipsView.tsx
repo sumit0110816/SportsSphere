@@ -58,7 +58,7 @@ export const ScholarshipsView: React.FC<ScholarshipsViewProps> = ({ onShowToast 
   }, []);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-20 space-y-5">
+    <div className="w-full px-3 sm:px-6 pb-20 space-y-5">
       <div className="pt-2">
         <h1 className="text-xl font-extrabold text-slate-900">Sports Scholarships & Govt Grants</h1>
         <p className="text-xs text-slate-500 mt-0.5">

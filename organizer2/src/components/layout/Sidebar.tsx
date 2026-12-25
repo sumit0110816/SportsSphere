@@ -18,6 +18,7 @@ import {
   ChevronRight,
   PanelLeftClose,
   PanelLeft,
+  BadgeCheck,
 } from 'lucide-react';
 import { ViewId } from '../../types';
 import { getLoggedInOrganizer } from '../../utils/userSession';
@@ -97,26 +98,38 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </div>
 
-        {/* Organization Selector Card */}
+        {/* Verified Organizer Profile Card (matches Athlete & Coach sidebars) */}
         {!isCollapsed || isMobile ? (
           <button
             onClick={() => handleItemClick('settings')}
-            className="btn-press w-full mb-4 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100/80 transition-all flex items-center justify-between text-left cursor-pointer group shadow-2xs hover:shadow-xs"
+            className="btn-press w-full mb-4 p-3 rounded-2xl border border-slate-200 bg-slate-50/90 hover:bg-blue-50/60 transition-all flex items-center gap-3 text-left cursor-pointer group shadow-xs"
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-110 group-hover:bg-amber-500/25 transition-all duration-200">
-                <Shield className="w-4 h-4 text-amber-700" strokeWidth={2.2} />
+            <div className="relative shrink-0">
+              <div className="w-11 h-11 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 text-white font-bold text-sm flex items-center justify-center shadow-sm">
+                {(organizer.name || 'OR')
+                  .split(' ')
+                  .filter(Boolean)
+                  .map((n) => n[0])
+                  .slice(0, 2)
+                  .join('')
+                  .toUpperCase()}
               </div>
-              <div className="truncate">
-                <div className="text-xs font-bold text-slate-900 truncate group-hover:text-amber-900 transition-colors">
-                  {organizer.org || 'Sports Association'}
-                </div>
-                <div className="text-[10px] text-slate-400 font-medium">
-                  {organizer.title || 'Event Organizer'}
-                </div>
+              <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-bold text-slate-900 truncate">
+                  {organizer.name || 'Tournament Organizer'}
+                </span>
+                <BadgeCheck className="w-4 h-4 text-amber-600 shrink-0" />
+              </div>
+              <div className="text-[11px] font-bold text-amber-700 tracking-wide uppercase">
+                VIEW PROFILE →
+              </div>
+              <div className="text-xs text-slate-500 truncate font-medium">
+                {organizer.org || 'Sports Association'}
               </div>
             </div>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0 group-hover:text-slate-700 group-hover:translate-y-0.5 transition-all duration-200" />
           </button>
         ) : (
           <button
@@ -249,41 +262,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Desktop Persistent Sidebar — collapsible */}
-      <aside
-        className={`hidden md:flex flex-col bg-white border-r border-slate-200 shrink-0 overflow-y-auto transition-all duration-300 ease-in-out relative ${
-          isCollapsed ? 'w-[60px]' : 'w-64'
-        }`}
-      >
-        {/* Collapse Toggle Button */}
-        {onToggleCollapse && (
-          <button
-            onClick={onToggleCollapse}
-            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="absolute -right-3 top-5 z-10 w-6 h-6 bg-white border border-slate-200 rounded-full flex items-center justify-center text-slate-400 hover:text-blue-600 hover:border-blue-300 shadow-sm transition-all cursor-pointer group"
-          >
-            {isCollapsed ? (
-              <ChevronRight className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
-            ) : (
-              <ChevronLeft className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
-            )}
-          </button>
-        )}
-        {sidebarContent(false)}
-      </aside>
-
-      {/* Mobile Slide-over Drawer */}
+      {/* Slide-over Navigation Drawer (triggered by top-left 3-lines menu button) */}
       {isOpenOnMobile && (
-        <div className="fixed inset-0 z-50 md:hidden animate-fade-in">
+        <div className="fixed inset-0 z-50 animate-fade-in">
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-slate-950/65 backdrop-blur-xs transition-opacity"
             onClick={onCloseMobile}
           />
           {/* Drawer Pane */}
-          <div className="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-white shadow-2xl z-10 flex flex-col transform transition-transform duration-300 ease-out">
+          <aside className="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-white border-r border-slate-200 shadow-2xl z-10 flex flex-col transform transition-transform duration-300 ease-out">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-sky-400">Organizer Menu</span>
+              <button
+                type="button"
+                onClick={onCloseMobile}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 cursor-pointer"
+                aria-label="Close navigation drawer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             {sidebarContent(true)}
-          </div>
+          </aside>
         </div>
       )}
     </>

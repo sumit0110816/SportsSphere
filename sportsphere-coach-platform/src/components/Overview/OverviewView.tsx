@@ -133,7 +133,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const featuredReel = HIGHLIGHT_REELS[0];
 
   return (
-    <div className="flex flex-col w-full pb-12 space-y-6 max-w-5xl mx-auto px-4 sm:px-6">
+    <div className="flex flex-col w-full pb-12 space-y-6 px-3 sm:px-6">
       {/* 1. Coach Personalized Greeting Card */}
       <section className="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 relative overflow-hidden">
         <div className="absolute -right-8 -bottom-8 w-40 h-40 rounded-full bg-blue-50/70 pointer-events-none" />
@@ -146,7 +146,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-['Plus_Jakarta_Sans'] font-extrabold text-slate-900 tracking-tight">
-              Good morning, {coach.name}
+              {coach.name}
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-snug font-['Inter']">
               Discover verified prospects, follow live tournaments, and optimize squad biometrics.

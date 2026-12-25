@@ -149,7 +149,7 @@ export const VerificationPendingScreen: React.FC<VerificationPendingScreenProps>
                 {isOrganizer ? 'Organizer Authorization Pending' : 'Coach Accreditation Under Review'}
               </h2>
               <p style={{ fontSize: '13.5px', color: '#64748B', margin: 0, lineHeight: 1.5 }}>
-                Your {isOrganizer ? 'collegiate organizer application' : 'coach license & certification'} has been dispatched to the <strong>SportSphere Admin Governance Console</strong>. Workspace access is restricted until approved.
+                Your {isOrganizer ? 'collegiate organizer application' : 'coach license & certification'} has been dispatched to the <strong>SportSync Admin Governance Console</strong>. Workspace access is restricted until approved.
               </p>
             </>
           )}
@@ -226,7 +226,7 @@ export const VerificationPendingScreen: React.FC<VerificationPendingScreenProps>
                   margin: '0 0 8px',
                 }}
               >
-                Welcome to SportSphere
+                Welcome to SportSync
               </h2>
               <p style={{ fontSize: '13.5px', color: '#64748B', margin: 0 }}>
                 Your account is active. Launching your workspace...
@@ -285,12 +285,12 @@ export const VerificationPendingScreen: React.FC<VerificationPendingScreenProps>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', fontSize: '13px' }}>
             <div>
               <span style={{ color: '#64748B', fontSize: '11.5px', display: 'block' }}>Applicant Name</span>
-              <strong style={{ color: '#0F172A' }}>{name || 'SportSphere User'}</strong>
+              <strong style={{ color: '#0F172A' }}>{name || 'SportSync User'}</strong>
             </div>
 
             <div>
               <span style={{ color: '#64748B', fontSize: '11.5px', display: 'block' }}>Requested Role</span>
-              <strong style={{ color: config.color }}>{config.title} (Port {config.port})</strong>
+              <strong style={{ color: config.color }}>{config.title}</strong>
             </div>
 
             <div>
@@ -422,7 +422,7 @@ export const VerificationPendingScreen: React.FC<VerificationPendingScreenProps>
               transition: 'all 0.2s',
             }}
           >
-            <span>Open Admin Console (Port 3003) to Review & Approve</span>
+            <span>Open Admin Console to Review & Approve</span>
             <ExternalLink size={15} color="#64748B" />
           </a>
         </div>

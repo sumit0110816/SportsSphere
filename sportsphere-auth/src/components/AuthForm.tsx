@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Mail, Lock, Eye, EyeOff, ArrowRight, ArrowLeft, Shield, Check, GraduationCap, Building2, Dumbbell, Loader2, Zap } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, ArrowLeft, Shield, Check, GraduationCap, Building2, Dumbbell, Loader2 } from 'lucide-react';
 import { ROLE_CONFIG, type UserRole, type BaseCredentials } from '../types/auth';
 
 interface AuthFormProps {
@@ -37,31 +37,6 @@ export const AuthForm: React.FC<AuthFormProps> = ({
 
   const config = ROLE_CONFIG[role];
   const displayError = externalError || localError;
-
-  const handleFillDemo = (demoType: 'student' | 'organizer_approved' | 'organizer_pending' | 'coach_approved' | 'coach_pending') => {
-    if (demoType === 'student') {
-      onSelectRole('student');
-      setEmail('alex.striker@sportsphere.edu');
-      setPassword('Athlete2026!');
-    } else if (demoType === 'organizer_approved') {
-      onSelectRole('organizer');
-      setEmail('ananya.iyer@bits-pilani.ac.in');
-      setPassword('Organizer2026!');
-    } else if (demoType === 'organizer_pending') {
-      onSelectRole('organizer');
-      setEmail('director@nationalleagues.org');
-      setPassword('Organizer2026!');
-    } else if (demoType === 'coach_approved') {
-      onSelectRole('coach');
-      setEmail('vikram.singh@delhiathletics.org');
-      setPassword('Coach2026!');
-    } else if (demoType === 'coach_pending') {
-      onSelectRole('coach');
-      setEmail('coach.rodriguez@eliteacademy.com');
-      setPassword('Coach2026!');
-    }
-    setLocalError('');
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,7 +108,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: '1fr 1fr 1fr',
+                gridTemplateColumns: 'repeat(4, 1fr)',
                 gap: '4px',
                 background: '#F1F5F9',
                 padding: '4px',
@@ -210,6 +185,29 @@ export const AuthForm: React.FC<AuthFormProps> = ({
                 <Dumbbell size={14} />
                 <span>Coach</span>
               </button>
+              <button
+                type="button"
+                onClick={() => onSelectRole('admin')}
+                style={{
+                  padding: '8px 4px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '5px',
+                  background: role === 'admin' ? '#FFFFFF' : 'transparent',
+                  color: role === 'admin' ? '#059669' : '#64748B',
+                  boxShadow: role === 'admin' ? '0 1px 3px rgba(15, 23, 42, 0.08)' : 'none',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                <Shield size={14} />
+                <span>Admin</span>
+              </button>
             </div>
           </div>
         )}
@@ -249,7 +247,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
               marginBottom: '16px',
             }}
           >
-            <strong>🏛️ Organizer Governance:</strong> Access requires verified College Email, Contact Number, College ID Card & Dean NOC Letter approved by Platform Admin.
+            <strong>🏛️ Organizer Governance:</strong> Access requires verified Official Email, Contact Number & Signed College / Organization Proof approved by Platform Admin.
           </div>
         )}
 
@@ -528,103 +526,6 @@ export const AuthForm: React.FC<AuthFormProps> = ({
             )}
           </button>
         </form>
-
-        {/* Quick Demo Credentials shortcut */}
-        <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid #E2E8F0' }}>
-          <div style={{ marginBottom: '8px' }}>
-            <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <Zap size={12} color="#F59E0B" />
-              Quick Demo Accounts (Test Verification Flow):
-            </span>
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-            <button
-              type="button"
-              onClick={() => handleFillDemo('student')}
-              title="Immediate access to Student Dashboard :3000"
-              style={{
-                fontSize: '11px',
-                color: '#0284C7',
-                background: '#F0F9FF',
-                border: '1px solid #BAE6FD',
-                borderRadius: '6px',
-                padding: '4px 8px',
-                cursor: 'pointer',
-                fontWeight: 600,
-              }}
-            >
-              Athlete (Instant :3000)
-            </button>
-            <button
-              type="button"
-              onClick={() => handleFillDemo('organizer_approved')}
-              title="Verified Organizer - immediate access to :3001"
-              style={{
-                fontSize: '11px',
-                color: '#047857',
-                background: '#ECFDF5',
-                border: '1px solid #A7F3D0',
-                borderRadius: '6px',
-                padding: '4px 8px',
-                cursor: 'pointer',
-                fontWeight: 600,
-              }}
-            >
-              Organizer (Approved :3001)
-            </button>
-            <button
-              type="button"
-              onClick={() => handleFillDemo('organizer_pending')}
-              title="Pending Organizer - triggers Admin Review gate"
-              style={{
-                fontSize: '11px',
-                color: '#B45309',
-                background: '#FFFBEB',
-                border: '1px solid #FDE68A',
-                borderRadius: '6px',
-                padding: '4px 8px',
-                cursor: 'pointer',
-                fontWeight: 600,
-              }}
-            >
-              Organizer (Pending Review)
-            </button>
-            <button
-              type="button"
-              onClick={() => handleFillDemo('coach_approved')}
-              title="Verified Coach - immediate access to :3002"
-              style={{
-                fontSize: '11px',
-                color: '#4338CA',
-                background: '#EEF2FF',
-                border: '1px solid #C7D2FE',
-                borderRadius: '6px',
-                padding: '4px 8px',
-                cursor: 'pointer',
-                fontWeight: 600,
-              }}
-            >
-              Coach (Approved :3002)
-            </button>
-            <button
-              type="button"
-              onClick={() => handleFillDemo('coach_pending')}
-              title="Pending Coach - triggers Admin Review gate"
-              style={{
-                fontSize: '11px',
-                color: '#B45309',
-                background: '#FFFBEB',
-                border: '1px solid #FDE68A',
-                borderRadius: '6px',
-                padding: '4px 8px',
-                cursor: 'pointer',
-                fontWeight: 600,
-              }}
-            >
-              Coach (Pending Review)
-            </button>
-          </div>
-        </div>
 
         {/* Toggle between Login and Signup */}
         <div style={{ textAlign: 'center', marginTop: '14px' }}>

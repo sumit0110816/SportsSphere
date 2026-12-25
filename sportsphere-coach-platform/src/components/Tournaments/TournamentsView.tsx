@@ -237,7 +237,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
   const bookmarkedCount = tournaments.filter((t) => t.isBookmarked).length;
 
   return (
-    <div className="flex flex-col w-full pb-28 max-w-5xl mx-auto px-4 sm:px-6 space-y-4">
+    <div className="flex flex-col w-full pb-28 px-3 sm:px-6 space-y-4">
       {/* Search & Tactical Control Bar */}
       <section className="pt-2 flex flex-col gap-3">
         <div className="flex items-center gap-2">

@@ -85,7 +85,7 @@ export const RankingsView: React.FC<RankingsViewProps> = ({ onShowToast, onNavig
   };
 
   return (
-    <div className="flex flex-col w-full pb-20 max-w-5xl mx-auto px-4 sm:px-6 space-y-4">
+    <div className="flex flex-col w-full pb-20 px-3 sm:px-6 space-y-4">
       {/* Top Header & Standard Badge */}
       <div className="pt-2 flex items-center justify-between">
         <div className="flex items-center gap-2">

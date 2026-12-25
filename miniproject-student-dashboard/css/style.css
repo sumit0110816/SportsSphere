@@ -1,5 +1,5 @@
-/* SportSphere Custom CSS3 Stylesheet */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+/* SportSync Custom Stylesheet */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
   --primary-blue: #2563eb;
@@ -170,4 +170,120 @@ html, body {
 .hover-card-elevate:hover {
   transform: translateY(-3px);
   box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.1), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+}
+
+
+/* =========================================================
+   SPORTSYNC ELEGANT LIGHT SPORTS THEME (Soft & Unified)
+   ========================================================= */
+html, body {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-size: 14px;
+  line-height: 1.5;
+  background:
+    linear-gradient(135deg, rgba(240, 248, 255, 0.80) 0%, rgba(244, 250, 255, 0.74) 50%, rgba(236, 253, 245, 0.82) 100%),
+    url('/heroes/all-sports-hero.jpg') center/cover fixed no-repeat !important;
+  color: #0F172A !important;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+header, aside, nav.fixed {
+  background-color: rgba(255, 255, 255, 0.90) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+.bg-white {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 6px 24px -6px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.bg-\[\#f8fafc\], .bg-slate-50, .bg-slate-50\/70, .bg-slate-50\/80, .bg-slate-50\/50 {
+  background-color: #F8FAFC !important;
+  border-color: rgba(15, 23, 42, 0.07) !important;
+}
+
+.bg-slate-100, .bg-slate-100\/80 {
+  background-color: #F1F5F9 !important;
+  border-color: rgba(15, 23, 42, 0.07) !important;
+}
+
+.bg-white\/95, .bg-white\/90 {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+}
+
+.logo-pill-white {
+  background-color: #FFFFFF !important;
+}
+
+.border-slate-200, .border-slate-200\/80, .border-slate-100 {
+  border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+.text-slate-900, .text-slate-800 {
+  color: #0F172A !important;
+}
+
+.text-slate-700, .text-slate-600 {
+  color: #475569 !important;
+}
+
+.text-slate-500, .text-slate-400 {
+  color: #64748B !important;
+}
+
+.text-blue-600, .text-blue-700 {
+  color: #059669 !important;
+}
+
+.bg-blue-600 {
+  background-color: #059669 !important;
+}
+
+.hover\:bg-blue-700:hover {
+  background-color: #047857 !important;
+}
+
+.nav-tab-active {
+  background: linear-gradient(135deg, #059669, #0D9488) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px -2px rgba(5, 150, 105, 0.35) !important;
+}
+
+input, select, textarea {
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+  border-color: #CBD5E1 !important;
+}
+
+input::placeholder, textarea::placeholder {
+  color: #94A3B8 !important;
+}
+
+.hover\:bg-slate-50:hover, .hover\:bg-slate-100:hover, .hover\:bg-slate-200:hover {
+  background-color: rgba(14, 165, 233, 0.08) !important;
+}
+
+.bg-emerald-50 {
+  background-color: #ECFDF5 !important;
+  border-color: #A7F3D0 !important;
+  color: #047857 !important;
+}
+.bg-amber-50 {
+  background-color: #FFFBEB !important;
+  border-color: #FDE68A !important;
+  color: #B45309 !important;
+}
+.bg-rose-50 {
+  background-color: #FFF1F2 !important;
+  border-color: #FECDD3 !important;
+  color: #BE123C !important;
 }

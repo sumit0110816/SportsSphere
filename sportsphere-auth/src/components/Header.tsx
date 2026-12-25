@@ -8,7 +8,7 @@ interface HeaderProps {
   onOpenAdmin?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ mode, onToggleMode, onOpenAdmin }) => {
+export const Header: React.FC<HeaderProps> = ({ mode, onToggleMode }) => {
   return (
     <>
       <header style={{
@@ -24,60 +24,24 @@ export const Header: React.FC<HeaderProps> = ({ mode, onToggleMode, onOpenAdmin 
         boxShadow: '0 1px 2px 0 rgba(15, 23, 42, 0.03)'
       }}>
         {/* Brand logo & athletic identity */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          {/* Athletic monogram icon */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <div style={{
-            width: '38px',
-            height: '38px',
-            borderRadius: '10px',
-            background: '#0F172A',
+            background: 'rgba(255, 255, 255, 0.96)',
+            borderRadius: '12px',
+            padding: '5px 12px',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 2px 8px rgba(15, 23, 42, 0.15)'
+            boxShadow: '0 4px 14px rgba(0, 0, 0, 0.25)'
           }}>
-            <span style={{
-              fontFamily: 'var(--font-display)',
-              color: '#FFFFFF',
-              fontWeight: 900,
-              fontSize: '18px',
-              letterSpacing: '-0.03em'
-            }}>
-              S
-            </span>
-          </div>
-
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: '18px',
-                fontWeight: 800,
-                letterSpacing: '-0.02em',
-                color: '#0F172A'
-              }}>
-                SPORTSYNC
-              </span>
-              <span style={{
-                fontSize: '10px',
-                fontWeight: 700,
-                letterSpacing: '0.04em',
-                padding: '2px 7px',
-                borderRadius: '6px',
-                background: '#F1F5F9',
-                color: '#475569',
-                border: '1px solid #E2E8F0'
-              }}>
-                VARSITY ID
-              </span>
-            </div>
-            <p style={{ fontSize: '11px', color: '#64748B', margin: 0, fontWeight: 500 }}>
-              National Inter-Collegiate Athletics Platform
-            </p>
+            <img
+              src="/sportsync-logo.jpg"
+              alt="SportSync - Unified Sports Platform"
+              style={{ height: '30px', width: 'auto', objectFit: 'contain', display: 'block' }}
+            />
           </div>
         </div>
 
-        {/* Right side simple auth link and admin switcher */}
+        {/* Right side simple auth link */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
           <button
             type="button"
@@ -98,30 +62,6 @@ export const Header: React.FC<HeaderProps> = ({ mode, onToggleMode, onOpenAdmin 
               <span>Need an account? <strong style={{ color: '#1D4ED8', fontWeight: 600 }}>Create Account</strong></span>
             )}
           </button>
-
-          {onOpenAdmin && (
-            <button
-              type="button"
-              onClick={onOpenAdmin}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 14px',
-                borderRadius: '8px',
-                background: '#0F172A',
-                color: '#FFFFFF',
-                fontSize: '12px',
-                fontWeight: 600,
-                border: 'none',
-                cursor: 'pointer',
-              }}
-              title="Open Admin Governance Console on Port 3003"
-            >
-              <span>Admin Console</span>
-              <span style={{ fontSize: '10px', background: '#334155', padding: '1px 5px', borderRadius: '4px', color: '#93C5FD' }}>:3003</span>
-            </button>
-          )}
         </div>
       </header>
     </>

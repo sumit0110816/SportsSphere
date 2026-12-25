@@ -310,7 +310,7 @@ export default function App() {
   const pendingApprovalsCount = registrations.filter((r) => r.status === 'Pending').length;
 
   return (
-    <div className="h-full flex flex-col bg-[#f8fafc] text-slate-800">
+    <div className="min-h-screen flex flex-col bg-transparent text-slate-800">
       {/* Top Header */}
       <Header
         currentView={currentView}
@@ -323,6 +323,7 @@ export default function App() {
         }}
         showToast={showToast}
         pendingApprovalsCount={pendingApprovalsCount}
+        registrations={registrations}
         isMobileSidebarOpen={isMobileSidebarOpen}
         onToggleMobileSidebar={() => setIsMobileSidebarOpen((prev) => !prev)}
       />

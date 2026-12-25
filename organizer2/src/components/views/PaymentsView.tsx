@@ -108,8 +108,21 @@ export const PaymentsView: React.FC<PaymentsViewProps> = ({ events, registration
                 <tr key={reg.id} className="hover:bg-slate-50">
                   <td className="py-3 px-4 font-bold text-slate-900">{reg.name}</td>
                   <td className="py-3 px-3 text-slate-600">{reg.tournament}</td>
-                  <td className="py-3 px-3 font-mono text-[11px] text-slate-500">
-                    {reg.paymentId || '—'}
+                  <td className="py-3 px-3 font-mono text-[11px] text-slate-600">
+                    <div>{reg.paymentId || '—'}</div>
+                    {reg.paymentMethod && (
+                      <div className="text-[10px] font-sans text-slate-400">{reg.paymentMethod}</div>
+                    )}
+                    {reg.paymentProofUrl && (
+                      <a
+                        href={reg.paymentProofUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block mt-0.5 text-[10px] font-sans font-bold text-blue-600 hover:underline"
+                      >
+                        View Receipt →
+                      </a>
+                    )}
                   </td>
                   <td className="py-3 px-3 font-bold text-slate-800">₹{reg.feeAmount || 0}</td>
                   <td className="py-3 px-4 text-right">

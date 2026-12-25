@@ -110,7 +110,7 @@ export const HighlightsView: React.FC<HighlightsViewProps> = ({
   };
 
   return (
-    <div className="flex flex-col w-full pb-20 max-w-5xl mx-auto px-4 sm:px-6 space-y-4">
+    <div className="flex flex-col w-full pb-20 px-3 sm:px-6 space-y-4">
       {/* Segment Control Switcher */}
       <div className="pt-2">
         <div className="bg-slate-100 p-1 rounded-2xl flex items-center justify-between border border-slate-200/60 shadow-xs">

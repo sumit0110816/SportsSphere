@@ -58,7 +58,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="fixed top-0 inset-x-0 z-40 bg-[#FAF8FF]/95 backdrop-blur-xl border-b border-slate-200/80 shadow-[0_1px_8px_rgba(0,0,0,0.03)] pt-safe">
-      <div className="h-16 px-4 md:px-6 flex items-center justify-between gap-4 max-w-7xl mx-auto">
+      <div className="h-16 px-3 sm:px-6 flex items-center justify-between gap-4 w-full">
         {/* Zone 1: Menu toggle + Brand Wordmark */}
         <div className="flex items-center gap-2.5">
           <button
@@ -74,17 +74,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="flex items-center gap-2 text-left group"
           >
             {/* SportSync Emblem */}
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#0037B0] to-[#1D4ED8] flex items-center justify-center text-white shadow-sm shadow-blue-500/20 group-hover:scale-105 transition-transform">
-              <span className="font-['Plus_Jakarta_Sans'] font-extrabold text-sm tracking-tight">S</span>
+            <div className="logo-pill-white rounded-xl px-2.5 py-1 shadow-md flex items-center justify-center shrink-0">
+              <img src="/sportsync-logo.jpg" alt="SportSync - Unified Sports Platform" className="h-7 w-auto object-contain block" />
             </div>
-            <div className="flex flex-col">
-              <span className="font-['Plus_Jakarta_Sans'] font-extrabold text-base tracking-tight text-[#131B2E]">
-                SportSync
-              </span>
-              <span className="hidden sm:inline text-[10px] font-bold text-blue-700 uppercase tracking-widest leading-none">
-                Coach Platform
-              </span>
-            </div>
+            <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/30">
+              Coach
+            </span>
           </button>
         </div>
 
@@ -165,7 +160,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Desktop & Tablet Navigation Ribbon (matches Athlete Dashboard) */}
       <div className="border-t border-slate-200/70 bg-[#FAF8FF]/95 backdrop-blur-md hidden md:block">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 py-2">
+        <div className="w-full px-3 sm:px-6 py-2">
           <nav className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -176,8 +171,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={() => onTabChange(item.key)}
                   className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer ${
                     isActive
-                      ? 'bg-[#1D4ED8] text-white shadow-sm font-bold'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                      ? 'bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-sm font-bold'
+                      : 'bg-white/90 border border-slate-200/80 text-slate-700 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700'
                   }`}
                 >
                   <Icon className="w-4 h-4" />

@@ -114,7 +114,7 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ onShowToast }) => {
   };
 
   return (
-    <div className="flex flex-col w-full pb-20 max-w-5xl mx-auto px-4 sm:px-6 space-y-5">
+    <div className="flex flex-col w-full pb-20 px-3 sm:px-6 space-y-5">
       {/* Header & Quick Action */}
       <div className="flex items-center justify-between gap-3 pt-2">
         <div className="flex flex-col min-w-0">

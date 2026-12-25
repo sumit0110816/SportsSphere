@@ -74,9 +74,9 @@ export const getLoggedInCoach = (): LoggedInCoach => {
   // Fallback if accessed directly without login
   return {
     name: 'Head Coach',
-    email: 'coach@sportsphere.org',
+    email: 'coach@sportsync.org',
     title: 'High-Performance Director & Lead Scout',
-    academy: 'Sportsphere Academy',
+    academy: 'SportSync Academy',
     sport: 'Athletics & Player Development',
     city: 'Regional Sports Center',
     avatar: '⏱️',
