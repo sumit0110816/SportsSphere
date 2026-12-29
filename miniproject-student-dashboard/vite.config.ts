@@ -143,6 +143,7 @@ function sharedSyncPlugin(): Plugin {
                 status: payload.status || 'Open',
                 fee: payload.fee || '₹500 / team',
                 feeAmount: payload.feeAmount ?? 500,
+                paymentCollectionMethod: payload.paymentCollectionMethod || 'both',
                 paymentQrUrl: payload.paymentQrUrl || '',
                 paymentQrPublicId: payload.paymentQrPublicId || '',
                 paymentUpiId: payload.paymentUpiId || '',

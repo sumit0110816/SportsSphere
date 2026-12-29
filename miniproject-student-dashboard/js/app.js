@@ -371,6 +371,7 @@ async function initApp() {
       distanceKm: 0,
       entryFee: ev.fee || (Number(ev.feeAmount ?? 0) === 0 ? 'Free' : `₹${Number(ev.feeAmount)}`),
       feeAmount: Number(ev.feeAmount ?? 500),
+      paymentCollectionMethod: ev.paymentCollectionMethod || 'both',
       paymentQrUrl: ev.paymentQrUrl || '',
       paymentUpiId: ev.paymentUpiId || '',
       paymentAccountName: ev.paymentAccountName || ev.organizerName || 'Verified Collegiate Organizer',
@@ -3166,6 +3167,10 @@ export function openRegistrationModal(compId) {
         : parseFloat(String(comp.entryFee || '0').replace(/[^0-9.]/g, '')) || 0)
   );
   const isPaid = feeNum > 0;
+  const collectionMethod = comp.paymentCollectionMethod || 'both';
+  const allowRazorpay = collectionMethod === 'razorpay' || collectionMethod === 'both';
+  const allowUpiQr = collectionMethod === 'upi_qr' || collectionMethod === 'both';
+  const defaultMethod = allowRazorpay ? 'razorpay' : 'upi_qr';
   const payeeName = comp.paymentAccountName || comp.organizerName || comp.organizer || 'Verified Tournament Organizer';
 
   state.activeModalComp = { ...comp, feeAmount: feeNum };
@@ -3246,26 +3251,28 @@ export function openRegistrationModal(compId) {
               </div>
 
               <!-- Payment Method Selector -->
-              <input type="hidden" id="reg-payment-method" value="razorpay" />
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" id="pm-btn-razorpay" onclick="window.SportSphere.selectRegPaymentMethod('razorpay')" class="p-2.5 rounded-xl border-2 border-emerald-600 bg-white text-left transition-all cursor-pointer shadow-xs">
-                  <div class="flex items-center justify-between gap-1">
-                    <span class="font-extrabold text-slate-900 text-xs">Razorpay</span>
-                    <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-bold uppercase">Instant</span>
-                  </div>
-                  <div class="text-[10px] text-slate-500 mt-0.5">Cards, UPI, NetBanking</div>
-                </button>
-                <button type="button" id="pm-btn-upi" onclick="window.SportSphere.selectRegPaymentMethod('upi_qr')" class="p-2.5 rounded-xl border border-slate-200 bg-white/70 text-left transition-all cursor-pointer hover:border-emerald-300">
-                  <div class="flex items-center justify-between gap-1">
-                    <span class="font-extrabold text-slate-900 text-xs">UPI QR Scanner</span>
-                    <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold uppercase">UTR</span>
-                  </div>
-                  <div class="text-[10px] text-slate-500 mt-0.5">Scan Organizer QR</div>
-                </button>
-              </div>
+              <input type="hidden" id="reg-payment-method" value="${defaultMethod}" />
+              ${allowRazorpay && allowUpiQr ? `
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" id="pm-btn-razorpay" onclick="window.SportSphere.selectRegPaymentMethod('razorpay')" class="p-2.5 rounded-xl border-2 border-emerald-600 bg-white text-left transition-all cursor-pointer shadow-xs">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="font-extrabold text-slate-900 text-xs">Razorpay</span>
+                      <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-bold uppercase">Instant</span>
+                    </div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">Cards, UPI, NetBanking</div>
+                  </button>
+                  <button type="button" id="pm-btn-upi" onclick="window.SportSphere.selectRegPaymentMethod('upi_qr')" class="p-2.5 rounded-xl border border-slate-200 bg-white/70 text-left transition-all cursor-pointer hover:border-emerald-300">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="font-extrabold text-slate-900 text-xs">UPI QR Scanner</span>
+                      <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold uppercase">UTR</span>
+                    </div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">Scan Organizer QR</div>
+                  </button>
+                </div>
+              ` : ''}
 
               <!-- Panel A: Razorpay Checkout -->
-              <div id="reg-panel-razorpay" class="bg-white rounded-2xl border border-emerald-200/80 p-4 space-y-2.5">
+              <div id="reg-panel-razorpay" class="${defaultMethod === 'razorpay' ? '' : 'hidden'} bg-white rounded-2xl border border-emerald-200/80 p-4 space-y-2.5">
                 <div class="flex items-center justify-between">
                   <div>
                     <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Payable via Razorpay</div>
@@ -3282,7 +3289,7 @@ export function openRegistrationModal(compId) {
               </div>
 
               <!-- Panel B: Organizer UPI QR Scanner -->
-              <div id="reg-panel-upi" class="hidden space-y-3">
+              <div id="reg-panel-upi" class="${defaultMethod === 'upi_qr' ? '' : 'hidden'} space-y-3">
                 <div class="bg-white rounded-2xl border border-emerald-200/80 p-3.5 flex flex-col sm:flex-row items-center gap-4">
                   ${comp.paymentQrUrl ? `
                     <div class="shrink-0 p-2 rounded-xl bg-white border border-slate-200 shadow-xs text-center">
@@ -3314,7 +3321,7 @@ export function openRegistrationModal(compId) {
 
                 <div>
                   <label class="block font-bold text-slate-800 mb-1">UPI Transaction / UTR Reference ID *</label>
-                  <input type="text" id="reg-utr-ref" minlength="6" placeholder="e.g. 412895632104 (12-digit UTR)" class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-300 bg-white font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <input type="text" id="reg-utr-ref" ${defaultMethod === 'upi_qr' ? 'required' : ''} minlength="6" placeholder="e.g. 412895632104 (12-digit UTR)" class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-300 bg-white font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                 </div>
 
                 <div>
@@ -3340,7 +3347,7 @@ export function openRegistrationModal(compId) {
               Cancel
             </button>
             <button type="submit" id="reg-submit-btn" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 shadow-md cursor-pointer">
-              ${isPaid ? `Pay ₹${feeNum} with Razorpay` : 'Confirm & Submit Registration'}
+              ${isPaid ? (defaultMethod === 'razorpay' ? `Pay ₹${feeNum} with Razorpay` : `Verify Payment (₹${feeNum}) & Submit`) : 'Confirm & Submit Registration'}
             </button>
           </div>
         </form>
@@ -3383,6 +3390,7 @@ export function subscribeFirestorePublishedEvents() {
           endTime: ev.endTime || '',
           entryFee: ev.fee || (Number(ev.feeAmount || 0) === 0 ? 'Free' : `₹${Number(ev.feeAmount || 0)}`),
           feeAmount: Number(ev.feeAmount || 0),
+          paymentCollectionMethod: ev.paymentCollectionMethod || 'both',
           paymentQrUrl: ev.paymentQrUrl || '',
           paymentUpiId: ev.paymentUpiId || '',
           paymentAccountName: ev.paymentAccountName || ev.organizerName || 'Verified Organizer',

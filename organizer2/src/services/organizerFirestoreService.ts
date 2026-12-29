@@ -121,6 +121,7 @@ export function subscribeToOrganizerEvents(
               totalCapacity: Number(d.totalCapacity || 16),
               fee: d.fee || `₹${Number(d.feeAmount || 0)}`,
               feeAmount: Number(d.feeAmount || 0),
+              paymentCollectionMethod: d.paymentCollectionMethod || 'both',
               paymentQrUrl: d.paymentQrUrl || '',
               paymentQrPublicId: d.paymentQrPublicId || '',
               paymentUpiId: d.paymentUpiId || '',

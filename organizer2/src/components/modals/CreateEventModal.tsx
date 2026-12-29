@@ -108,6 +108,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const [participationType, setParticipationType] = useState<'Individual' | 'Team'>('Team');
   const [totalCapacity, setTotalCapacity] = useState('16');
   const [feeAmount, setFeeAmount] = useState('500');
+  const [paymentCollectionMethod, setPaymentCollectionMethod] = useState<'razorpay' | 'upi_qr' | 'both'>('both');
   const [paymentQrUrl, setPaymentQrUrl] = useState('');
   const [paymentQrPublicId, setPaymentQrPublicId] = useState('');
   const [paymentUpiId, setPaymentUpiId] = useState('');
@@ -172,6 +173,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       setParticipationType(editingEvent.participationType || 'Team');
       setTotalCapacity(String(editingEvent.totalCapacity || 16));
       setFeeAmount(String(editingEvent.feeAmount ?? 0));
+      setPaymentCollectionMethod(editingEvent.paymentCollectionMethod || 'both');
       setPaymentQrUrl(editingEvent.paymentQrUrl || '');
       setPaymentQrPublicId(editingEvent.paymentQrPublicId || '');
       setPaymentUpiId(editingEvent.paymentUpiId || '');
@@ -202,6 +204,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       setParticipationType('Team');
       setTotalCapacity('16');
       setFeeAmount('500');
+      setPaymentCollectionMethod('both');
       setPaymentQrUrl('');
       setPaymentQrPublicId('');
       setPaymentUpiId('');
@@ -379,8 +382,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       setFormError('Registration fee must be 0 or greater.');
       return;
     }
-    if (parsedFee > 0 && !paymentQrUrl) {
-      setFormError('Please upload a Payment QR Scanner for paid events, or set Entry Fee to ₹0 for free registration.');
+    if (parsedFee > 0 && (paymentCollectionMethod === 'upi_qr' || paymentCollectionMethod === 'both') && !paymentQrUrl) {
+      setFormError('Please upload a Payment QR Scanner, or switch Payment Method to Razorpay Gateway (no QR needed).');
       return;
     }
     if (registrationStartDate && registrationDeadline && registrationStartDate > registrationDeadline) {
@@ -426,9 +429,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       totalCapacity: parsedCap,
       fee: parsedFee === 0 ? 'Free' : `₹${parsedFee}`,
       feeAmount: parsedFee,
-      paymentQrUrl: parsedFee === 0 ? '' : paymentQrUrl,
-      paymentQrPublicId: parsedFee === 0 ? '' : paymentQrPublicId,
-      paymentUpiId: parsedFee === 0 ? '' : paymentUpiId.trim(),
+      paymentCollectionMethod: parsedFee === 0 ? undefined : paymentCollectionMethod,
+      paymentQrUrl: parsedFee === 0 || paymentCollectionMethod === 'razorpay' ? '' : paymentQrUrl,
+      paymentQrPublicId: parsedFee === 0 || paymentCollectionMethod === 'razorpay' ? '' : paymentQrPublicId,
+      paymentUpiId: parsedFee === 0 || paymentCollectionMethod === 'razorpay' ? '' : paymentUpiId.trim(),
       paymentAccountName: parsedFee === 0 ? '' : (paymentAccountName.trim() || auth.currentUser.displayName || organizerName),
       eligibility: eligibility.trim(),
       ageGroup: ageGroup.trim(),
@@ -920,7 +924,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               </div>
             </div>
 
-            {/* Secured Payment Scanner Upload (Only for Paid Events) */}
+            {/* Payment Method & Secured Scanner Upload (Only for Paid Events) */}
             {Number(feeAmount) > 0 ? (
               <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -930,17 +934,81 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                     </div>
                     <div>
                       <div className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
-                        Secured Payment QR Scanner *
+                        Payment Collection Method *
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
                           <Lock className="w-2.5 h-2.5" /> SSL Verified
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-600">
-                        Upload your official UPI / Bank QR scanner so athletes can pay ₹{Number(feeAmount)} securely during registration.
+                        Choose how athletes pay ₹{Number(feeAmount)}: UPI QR Scanner, Razorpay Gateway, or Both.
                       </p>
                     </div>
                   </div>
                 </div>
+
+                {/* Method Selector Pills */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentCollectionMethod('upi_qr')}
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                      paymentCollectionMethod === 'upi_qr'
+                        ? 'border-2 border-emerald-600 bg-white shadow-xs'
+                        : 'border-slate-200 bg-white/70 hover:border-emerald-300'
+                    }`}
+                  >
+                    <div className="text-xs font-extrabold text-slate-900">UPI QR Scanner</div>
+                    <div className="text-[10px] text-slate-500">Upload your QR code</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentCollectionMethod('razorpay')}
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                      paymentCollectionMethod === 'razorpay'
+                        ? 'border-2 border-emerald-600 bg-white shadow-xs'
+                        : 'border-slate-200 bg-white/70 hover:border-emerald-300'
+                    }`}
+                  >
+                    <div className="text-xs font-extrabold text-slate-900">Razorpay Gateway</div>
+                    <div className="text-[10px] text-slate-500">Cards, UPI, NetBanking</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentCollectionMethod('both')}
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                      paymentCollectionMethod === 'both'
+                        ? 'border-2 border-emerald-600 bg-white shadow-xs'
+                        : 'border-slate-200 bg-white/70 hover:border-emerald-300'
+                    }`}
+                  >
+                    <div className="text-xs font-extrabold text-slate-900">Both Methods</div>
+                    <div className="text-[10px] text-slate-500">Razorpay + QR Scanner</div>
+                  </button>
+                </div>
+
+                {paymentCollectionMethod === 'razorpay' ? (
+                  <div className="bg-white border border-emerald-200 rounded-xl p-3 space-y-2">
+                    <div className="text-xs font-bold text-emerald-700 flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4" /> Razorpay Gateway Selected (No QR Upload Needed)
+                    </div>
+                    <p className="text-[11px] text-slate-600">
+                      Athletes will pay ₹{Number(feeAmount)} directly via Razorpay (UPI, Cards, NetBanking) and you will be notified immediately.
+                    </p>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                        Payee / Organization Name
+                      </label>
+                      <input
+                        type="text"
+                        value={paymentAccountName}
+                        onChange={(e) => setPaymentAccountName(e.target.value)}
+                        placeholder="e.g. Sports Council / Organizer Name"
+                        className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 outline-hidden"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
@@ -1035,6 +1103,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                   <div className="text-[11px] text-rose-700 font-semibold flex items-center gap-1">
                     <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {qrError}
                   </div>
+                )}
+                  </>
                 )}
               </div>
             ) : (

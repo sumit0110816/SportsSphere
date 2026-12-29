@@ -48,6 +48,7 @@ export interface SportEvent {
   totalCapacity: number;
   fee?: string;
   feeAmount?: number;
+  paymentCollectionMethod?: 'razorpay' | 'upi_qr' | 'both';
   paymentQrUrl?: string;
   paymentQrPublicId?: string;
   paymentUpiId?: string;
