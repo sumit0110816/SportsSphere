@@ -9,6 +9,7 @@ import scholarshipRoutes from './routes/scholarshipRoutes';
 import applicationRoutes from './routes/applicationRoutes';
 import notificationRoutes from './routes/notificationRoutes';
 import eventRoutes from './routes/eventRoutes';
+import paymentRoutes from './routes/paymentRoutes';
 
 dotenv.config();
 
@@ -75,6 +76,7 @@ app.use('/api/scholarships', scholarshipRoutes);
 app.use('/api/applications', applicationRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/events', eventRoutes);
+app.use('/api/payments', paymentRoutes);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

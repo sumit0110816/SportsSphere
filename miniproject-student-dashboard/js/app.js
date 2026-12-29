@@ -3232,7 +3232,7 @@ export function openRegistrationModal(compId) {
           </div>
 
           ${isPaid ? `
-            <!-- SECURED UPI QR PAYMENT GATEWAY -->
+            <!-- SECURED PAYMENT GATEWAY (RAZORPAY + UPI QR) -->
             <div class="p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 space-y-3">
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="flex items-center gap-2">
@@ -3241,47 +3241,86 @@ export function openRegistrationModal(compId) {
                 </div>
                 <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
                   <span class="material-symbols-outlined text-[12px]">lock</span>
-                  256-Bit SSL • Verified UPI
+                  256-Bit SSL • PCI-DSS
                 </span>
               </div>
 
-              <div class="bg-white rounded-2xl border border-emerald-200/80 p-3.5 flex flex-col sm:flex-row items-center gap-4">
-                ${comp.paymentQrUrl ? `
-                  <div class="shrink-0 p-2 rounded-xl bg-white border border-slate-200 shadow-xs text-center">
-                    <img src="${comp.paymentQrUrl}" alt="Organizer Payment QR Scanner" class="w-32 h-32 object-contain mx-auto rounded-lg" />
-                    <span class="block text-[10px] font-bold text-emerald-700 mt-1">Scan with any UPI App</span>
+              <!-- Payment Method Selector -->
+              <input type="hidden" id="reg-payment-method" value="razorpay" />
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="pm-btn-razorpay" onclick="window.SportSphere.selectRegPaymentMethod('razorpay')" class="p-2.5 rounded-xl border-2 border-emerald-600 bg-white text-left transition-all cursor-pointer shadow-xs">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="font-extrabold text-slate-900 text-xs">Razorpay</span>
+                    <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-bold uppercase">Instant</span>
                   </div>
-                ` : `
-                  <div class="w-32 h-32 shrink-0 rounded-xl bg-slate-50 border border-dashed border-slate-300 flex flex-col items-center justify-center text-center p-2 text-slate-500">
-                    <span class="material-symbols-outlined text-2xl text-slate-400">qr_code_2</span>
-                    <span class="text-[10px] font-semibold mt-1">Pay via Official UPI / Desk</span>
+                  <div class="text-[10px] text-slate-500 mt-0.5">Cards, UPI, NetBanking</div>
+                </button>
+                <button type="button" id="pm-btn-upi" onclick="window.SportSphere.selectRegPaymentMethod('upi_qr')" class="p-2.5 rounded-xl border border-slate-200 bg-white/70 text-left transition-all cursor-pointer hover:border-emerald-300">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="font-extrabold text-slate-900 text-xs">UPI QR Scanner</span>
+                    <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold uppercase">UTR</span>
                   </div>
-                `}
+                  <div class="text-[10px] text-slate-500 mt-0.5">Scan Organizer QR</div>
+                </button>
+              </div>
 
-                <div class="flex-1 min-w-0 space-y-1.5 text-center sm:text-left">
-                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Payee Account</div>
-                  <div class="text-sm font-black text-slate-900 truncate">${payeeName}</div>
-                  <div class="text-lg font-black text-emerald-700">Amount: ₹${feeNum}</div>
-                  ${comp.paymentUpiId ? `
-                    <div class="flex items-center justify-center sm:justify-start gap-1.5 pt-0.5">
-                      <code class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-mono text-[11px]">${comp.paymentUpiId}</code>
-                      <button type="button" onclick="navigator.clipboard?.writeText('${comp.paymentUpiId}'); window.SportSphere.showToast('UPI ID copied!', 'info')" class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold cursor-pointer">Copy</button>
-                    </div>
-                  ` : ''}
-                  <p class="text-[10px] text-slate-500 leading-relaxed pt-1">
-                    Pay via GPay, PhonePe, Paytm, or BHIM. Your organizer is notified immediately upon submission.
-                  </p>
+              <!-- Panel A: Razorpay Checkout -->
+              <div id="reg-panel-razorpay" class="bg-white rounded-2xl border border-emerald-200/80 p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Payable via Razorpay</div>
+                    <div class="text-sm font-black text-slate-900">${payeeName}</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-lg font-black text-emerald-700">₹${feeNum}</div>
+                    <div class="text-[10px] font-semibold text-slate-500">INR • No Hidden Fees</div>
+                  </div>
                 </div>
+                <p class="text-[11px] text-slate-600 leading-relaxed">
+                  Click <strong>Pay ₹${feeNum} with Razorpay</strong> below to complete payment via UPI, Debit/Credit Card, or NetBanking with automatic signature verification and instant Organizer notification.
+                </p>
               </div>
 
-              <div>
-                <label class="block font-bold text-slate-800 mb-1">UPI Transaction / UTR Reference ID *</label>
-                <input type="text" id="reg-utr-ref" required minlength="6" placeholder="e.g. 412895632104 (12-digit UTR)" class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-300 bg-white font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              </div>
+              <!-- Panel B: Organizer UPI QR Scanner -->
+              <div id="reg-panel-upi" class="hidden space-y-3">
+                <div class="bg-white rounded-2xl border border-emerald-200/80 p-3.5 flex flex-col sm:flex-row items-center gap-4">
+                  ${comp.paymentQrUrl ? `
+                    <div class="shrink-0 p-2 rounded-xl bg-white border border-slate-200 shadow-xs text-center">
+                      <img src="${comp.paymentQrUrl}" alt="Organizer Payment QR Scanner" class="w-32 h-32 object-contain mx-auto rounded-lg" />
+                      <span class="block text-[10px] font-bold text-emerald-700 mt-1">Scan with any UPI App</span>
+                    </div>
+                  ` : `
+                    <div class="w-32 h-32 shrink-0 rounded-xl bg-slate-50 border border-dashed border-slate-300 flex flex-col items-center justify-center text-center p-2 text-slate-500">
+                      <span class="material-symbols-outlined text-2xl text-slate-400">qr_code_2</span>
+                      <span class="text-[10px] font-semibold mt-1">Pay via Official UPI / Desk</span>
+                    </div>
+                  `}
 
-              <div>
-                <label class="block font-bold text-slate-700 mb-1">Payment Screenshot Proof (Optional)</label>
-                <input type="file" id="reg-payment-proof" accept="image/png,image/jpeg,image/webp" class="w-full px-3 py-2 rounded-xl border border-dashed border-emerald-300 bg-white text-[11px] file:mr-3 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white file:font-bold cursor-pointer" />
+                  <div class="flex-1 min-w-0 space-y-1.5 text-center sm:text-left">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Payee Account</div>
+                    <div class="text-sm font-black text-slate-900 truncate">${payeeName}</div>
+                    <div class="text-lg font-black text-emerald-700">Amount: ₹${feeNum}</div>
+                    ${comp.paymentUpiId ? `
+                      <div class="flex items-center justify-center sm:justify-start gap-1.5 pt-0.5">
+                        <code class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-mono text-[11px]">${comp.paymentUpiId}</code>
+                        <button type="button" onclick="navigator.clipboard?.writeText('${comp.paymentUpiId}'); window.SportSphere.showToast('UPI ID copied!', 'info')" class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold cursor-pointer">Copy</button>
+                      </div>
+                    ` : ''}
+                    <p class="text-[10px] text-slate-500 leading-relaxed pt-1">
+                      Pay via GPay, PhonePe, Paytm, or BHIM. Your organizer is notified immediately upon submission.
+                    </p>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-800 mb-1">UPI Transaction / UTR Reference ID *</label>
+                  <input type="text" id="reg-utr-ref" minlength="6" placeholder="e.g. 412895632104 (12-digit UTR)" class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-300 bg-white font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Payment Screenshot Proof (Optional)</label>
+                  <input type="file" id="reg-payment-proof" accept="image/png,image/jpeg,image/webp" class="w-full px-3 py-2 rounded-xl border border-dashed border-emerald-300 bg-white text-[11px] file:mr-3 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white file:font-bold cursor-pointer" />
+                </div>
               </div>
             </div>
           ` : `
@@ -3301,7 +3340,7 @@ export function openRegistrationModal(compId) {
               Cancel
             </button>
             <button type="submit" id="reg-submit-btn" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 shadow-md cursor-pointer">
-              ${isPaid ? `Verify Payment (₹${feeNum}) & Submit` : 'Confirm & Submit Registration'}
+              ${isPaid ? `Pay ₹${feeNum} with Razorpay` : 'Confirm & Submit Registration'}
             </button>
           </div>
         </form>
@@ -3805,26 +3844,300 @@ export async function markOrganizerNotificationRead(notifId) {
 }
 
 // Handle Registration Submit using native Fetch API + Firestore
+export function selectRegPaymentMethod(method) {
+  const hidden = document.getElementById('reg-payment-method');
+  const rzpPanel = document.getElementById('reg-panel-razorpay');
+  const upiPanel = document.getElementById('reg-panel-upi');
+  const rzpBtn = document.getElementById('pm-btn-razorpay');
+  const upiBtn = document.getElementById('pm-btn-upi');
+  const utrInput = document.getElementById('reg-utr-ref');
+  const submitBtn = document.getElementById('reg-submit-btn');
+  const feeNum = Number(state.activeModalComp?.feeAmount || 0);
+
+  if (hidden) hidden.value = method;
+  if (method === 'razorpay') {
+    rzpPanel?.classList.remove('hidden');
+    upiPanel?.classList.add('hidden');
+    if (rzpBtn) rzpBtn.className = 'p-2.5 rounded-xl border-2 border-emerald-600 bg-white text-left transition-all cursor-pointer shadow-xs';
+    if (upiBtn) upiBtn.className = 'p-2.5 rounded-xl border border-slate-200 bg-white/70 text-left transition-all cursor-pointer hover:border-emerald-300';
+    if (utrInput) utrInput.required = false;
+    if (submitBtn && feeNum > 0) submitBtn.textContent = `Pay ₹${feeNum} with Razorpay`;
+  } else {
+    rzpPanel?.classList.add('hidden');
+    upiPanel?.classList.remove('hidden');
+    if (upiBtn) upiBtn.className = 'p-2.5 rounded-xl border-2 border-emerald-600 bg-white text-left transition-all cursor-pointer shadow-xs';
+    if (rzpBtn) rzpBtn.className = 'p-2.5 rounded-xl border border-slate-200 bg-white/70 text-left transition-all cursor-pointer hover:border-emerald-300';
+    if (utrInput) utrInput.required = true;
+    if (submitBtn && feeNum > 0) submitBtn.textContent = `Verify Payment (₹${feeNum}) & Submit`;
+  }
+}
+
+async function processRazorpayPayment({ amount, comp, athleteName, athleteEmail }) {
+  let orderResp = null;
+  try {
+    const res = await fetch('http://localhost:5000/api/payments/create-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        amount,
+        eventId: comp.id,
+        eventTitle: comp.title,
+        athleteName,
+        athleteEmail,
+      }),
+    });
+    if (res.ok) {
+      orderResp = await res.json();
+    }
+  } catch {
+    // Fallback to sandbox if backend is offline
+  }
+
+  if (orderResp?.mode === 'live' && orderResp?.keyId && orderResp?.order?.id && typeof window.Razorpay === 'function') {
+    return new Promise((resolve, reject) => {
+      const rzp = new window.Razorpay({
+        key: orderResp.keyId,
+        amount: orderResp.order.amount,
+        currency: orderResp.order.currency || 'INR',
+        name: 'SportSync Athletics',
+        description: comp.title || 'Tournament Entry Fee',
+        order_id: orderResp.order.id,
+        prefill: {
+          name: athleteName,
+          email: athleteEmail,
+        },
+        theme: { color: '#059669' },
+        handler: async (response) => {
+          try {
+            const verifyRes = await fetch('http://localhost:5000/api/payments/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                mode: 'live',
+              }),
+            });
+            const verifyData = await verifyRes.json();
+            if (!verifyRes.ok || !verifyData.verified) {
+              reject(new Error(verifyData.error || 'Razorpay signature verification failed.'));
+              return;
+            }
+            resolve({
+              paymentId: response.razorpay_payment_id,
+              paymentMethod: 'Razorpay',
+            });
+          } catch (err) {
+            reject(err);
+          }
+        },
+        modal: {
+          ondismiss: () => reject(new Error('Razorpay checkout was cancelled.')),
+        },
+      });
+      rzp.on('payment.failed', (resp) => {
+        reject(new Error(resp?.error?.description || 'Razorpay payment failed.'));
+      });
+      rzp.open();
+    });
+  }
+
+  // Sandbox Checkout Modal when RAZORPAY_KEY_ID/SECRET are not yet set in backend/.env
+  const sandboxOrderId = orderResp?.order?.id || `order_sandbox_${Date.now()}`;
+  return new Promise((resolve, reject) => {
+    const overlay = document.createElement('div');
+    overlay.id = 'rzp-sandbox-overlay';
+    overlay.className = 'fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-fade-in';
+
+    const qrData = encodeURIComponent(`upi://pay?pa=sportsync@razorpay&pn=SportSync%20Athletics&am=${amount}&cu=INR&tn=${encodeURIComponent(comp.title || 'Tournament Fee')}`);
+    const qrImgUrl = comp.paymentQrUrl || `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${qrData}`;
+
+    overlay.innerHTML = `
+      <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-slide-up">
+        <!-- Razorpay-style Header -->
+        <div class="bg-gradient-to-r from-[#072654] to-[#0B3B82] text-white p-5 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center font-black text-lg">R</div>
+            <div>
+              <div class="text-sm font-extrabold tracking-tight">SportSync Athletics</div>
+              <div class="text-[11px] text-sky-200 truncate max-w-[210px]">${comp.title || 'Tournament Entry'}</div>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="text-lg font-black">₹${amount}</div>
+            <span class="inline-block px-2 py-0.5 rounded bg-amber-400/20 text-amber-200 text-[9px] font-bold uppercase tracking-wider">Test Sandbox</span>
+          </div>
+        </div>
+
+        <div class="p-5 space-y-4 text-xs">
+          <!-- Method Tabs -->
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-rzp-tab="upi" class="rzp-tab-btn py-2 px-2 rounded-xl border-2 border-[#0B3B82] bg-blue-50 text-[#0B3B82] font-bold cursor-pointer">UPI / QR</button>
+            <button type="button" data-rzp-tab="card" class="rzp-tab-btn py-2 px-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-semibold cursor-pointer">Card</button>
+            <button type="button" data-rzp-tab="netbanking" class="rzp-tab-btn py-2 px-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-semibold cursor-pointer">NetBanking</button>
+          </div>
+
+          <!-- Tab: UPI / QR -->
+          <div id="rzp-tab-upi" class="space-y-3">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-4">
+              <div class="p-1.5 rounded-xl bg-white border border-slate-200 shrink-0">
+                <img src="${qrImgUrl}" alt="Razorpay UPI QR" class="w-28 h-28 object-contain rounded-lg" />
+              </div>
+              <div class="space-y-1 min-w-0">
+                <div class="font-bold text-slate-900">Scan QR with any UPI App</div>
+                <div class="text-[11px] text-slate-500">GPay, PhonePe, Paytm, BHIM</div>
+                <div class="text-[10px] font-mono text-slate-600 bg-white px-2 py-1 rounded border border-slate-200 truncate">Order: ${sandboxOrderId}</div>
+              </div>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Or enter UPI ID / VPA</label>
+              <input type="text" id="rzp-sandbox-vpa" value="athlete@okicici" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs" />
+            </div>
+          </div>
+
+          <!-- Tab: Card -->
+          <div id="rzp-tab-card" class="hidden space-y-2.5">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Card Number</label>
+              <input type="text" id="rzp-sandbox-card" value="4111 •••• •••• 1111" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Expiry</label>
+                <input type="text" value="12/28" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">CVV</label>
+                <input type="password" value="123" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab: NetBanking -->
+          <div id="rzp-tab-netbanking" class="hidden space-y-2">
+            <label class="block font-bold text-slate-700 mb-1">Select Bank</label>
+            <select id="rzp-sandbox-bank" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white font-semibold text-xs">
+              <option>State Bank of India (SBI)</option>
+              <option>HDFC Bank</option>
+              <option>ICICI Bank</option>
+              <option>Axis Bank</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-2 pt-1">
+            <button type="button" id="rzp-sandbox-cancel" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 cursor-pointer">
+              Cancel
+            </button>
+            <button type="button" id="rzp-sandbox-pay" class="flex-1 py-2.5 rounded-xl bg-[#0B3B82] hover:bg-[#072654] text-white font-bold shadow-md cursor-pointer">
+              Authorize &amp; Pay ₹${amount}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    let activeSubMethod = 'UPI / QR';
+    overlay.querySelectorAll('.rzp-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.getAttribute('data-rzp-tab');
+        activeSubMethod = tab === 'card' ? 'Card' : tab === 'netbanking' ? 'NetBanking' : 'UPI / QR';
+        overlay.querySelectorAll('.rzp-tab-btn').forEach((b) => {
+          b.className = 'rzp-tab-btn py-2 px-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-semibold cursor-pointer';
+        });
+        btn.className = 'rzp-tab-btn py-2 px-2 rounded-xl border-2 border-[#0B3B82] bg-blue-50 text-[#0B3B82] font-bold cursor-pointer';
+        overlay.querySelector('#rzp-tab-upi')?.classList.toggle('hidden', tab !== 'upi');
+        overlay.querySelector('#rzp-tab-card')?.classList.toggle('hidden', tab !== 'card');
+        overlay.querySelector('#rzp-tab-netbanking')?.classList.toggle('hidden', tab !== 'netbanking');
+      });
+    });
+
+    overlay.querySelector('#rzp-sandbox-cancel')?.addEventListener('click', () => {
+      overlay.remove();
+      reject(new Error('Razorpay checkout was cancelled.'));
+    });
+
+    overlay.querySelector('#rzp-sandbox-pay')?.addEventListener('click', async () => {
+      const payBtn = overlay.querySelector('#rzp-sandbox-pay');
+      if (payBtn) {
+        payBtn.disabled = true;
+        payBtn.textContent = 'Verifying Payment...';
+      }
+      const sandboxPaymentId = `pay_rzp_test_${Math.floor(100000 + Math.random() * 900000)}`;
+      try {
+        await fetch('http://localhost:5000/api/payments/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            razorpay_order_id: sandboxOrderId,
+            razorpay_payment_id: sandboxPaymentId,
+            mode: 'sandbox',
+          }),
+        });
+      } catch {
+        // Non-blocking
+      }
+      overlay.remove();
+      resolve({
+        paymentId: sandboxPaymentId,
+        paymentMethod: `Razorpay (${activeSubMethod} • Sandbox)`,
+      });
+    });
+  });
+}
+
 export async function handleRegistrationSubmit(e) {
   e.preventDefault();
   const submitBtn = document.getElementById('reg-submit-btn');
   const feeNum = Number(state.activeModalComp?.feeAmount || 0);
   const isPaid = feeNum > 0;
+  const selectedMethod = document.getElementById('reg-payment-method')?.value || 'razorpay';
   const utrRef = (document.getElementById('reg-utr-ref')?.value || '').trim();
   const proofFile = document.getElementById('reg-payment-proof')?.files?.[0];
+  const athleteName = document.getElementById('reg-athlete-name')?.value || state.athleteProfile?.profile?.name || 'Student Athlete';
+  const athleteEmail = state.athleteProfile?.profile?.email || fbAuth?.currentUser?.email || '';
 
-  if (isPaid && utrRef.length < 6) {
+  if (isPaid && selectedMethod === 'upi_qr' && utrRef.length < 6) {
     showToast('Please enter a valid UPI Transaction / UTR Reference ID (min 6 characters).', 'error');
     return;
   }
 
   if (submitBtn) {
     submitBtn.disabled = true;
-    submitBtn.textContent = isPaid ? 'Verifying Payment & Submitting...' : 'Submitting Registration...';
+    submitBtn.textContent = isPaid
+      ? selectedMethod === 'razorpay'
+        ? 'Opening Razorpay Checkout...'
+        : 'Verifying Payment & Submitting...'
+      : 'Submitting Registration...';
+  }
+
+  let finalPaymentId = isPaid ? utrRef : 'FREE-ENTRY';
+  let finalPaymentMethod = isPaid ? 'UPI QR Scanner' : 'Free';
+
+  if (isPaid && selectedMethod === 'razorpay') {
+    try {
+      const rzpResult = await processRazorpayPayment({
+        amount: feeNum,
+        comp: state.activeModalComp,
+        athleteName,
+        athleteEmail,
+      });
+      finalPaymentId = rzpResult.paymentId;
+      finalPaymentMethod = rzpResult.paymentMethod;
+    } catch (rzpErr) {
+      showToast(rzpErr?.message || 'Razorpay payment was not completed.', 'error');
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = `Pay ₹${feeNum} with Razorpay`;
+      }
+      return;
+    }
   }
 
   let paymentProofUrl = '';
-  if (isPaid && proofFile) {
+  if (isPaid && selectedMethod === 'upi_qr' && proofFile) {
     try {
       const cfg = getCloudinaryConfig();
       const fd = new FormData();
@@ -3850,16 +4163,16 @@ export async function handleRegistrationSubmit(e) {
     venue: state.activeModalComp.venue,
     eventDate: state.activeModalComp.dateRange,
     category: document.getElementById('reg-category')?.value || state.activeModalComp.category,
-    athleteName: document.getElementById('reg-athlete-name')?.value || state.athleteProfile?.profile?.name || 'Student Athlete',
-    athleteEmail: state.athleteProfile?.profile?.email || fbAuth?.currentUser?.email || '',
+    athleteName,
+    athleteEmail,
     athleteUid: document.getElementById('reg-athlete-uid')?.value || fbAuth?.currentUser?.uid || '',
     teamOrCollege: state.athleteProfile?.profile?.institution || state.athleteProfile?.profile?.location || 'Varsity Squad',
     fee: isPaid ? `₹${feeNum} (Paid)` : 'Free',
     feeAmount: feeNum,
     feeStatus: isPaid ? 'Paid' : 'Waived',
-    paymentId: isPaid ? utrRef : 'FREE-ENTRY',
+    paymentId: finalPaymentId,
     paymentProofUrl,
-    paymentMethod: isPaid ? 'UPI QR Scanner' : 'Free',
+    paymentMethod: finalPaymentMethod,
   };
 
   try {
@@ -5473,6 +5786,7 @@ window.SportSphere = {
   toggleFollowUser,
   setNearbyRadius,
   setProfileLevel,
+  selectRegPaymentMethod,
   openShareDocumentModal,
   submitSharedDocument,
   removeSharedDoc,

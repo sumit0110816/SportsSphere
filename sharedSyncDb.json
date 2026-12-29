@@ -347,7 +347,7 @@
       "district": "belgavi",
       "state": "karnatka",
       "circuitTier": "Inter-University",
-      "registeredCount": 1,
+      "registeredCount": 2,
       "totalCapacity": 16,
       "status": "published",
       "fee": "₹500",
@@ -497,6 +497,19 @@
     }
   ],
   "notifications": [
+    {
+      "id": "notif-pay-1798560464179",
+      "target": "organizers",
+      "targetAudience": "organizers",
+      "type": "payment",
+      "title": "Payment Received: ₹500 from Student Athlete",
+      "message": "camp • UTR/Ref: pay_rzp_test_705890",
+      "eventId": "bqfl8bBRoOrEpm55F5nt",
+      "paymentId": "pay_rzp_test_705890",
+      "amount": 500,
+      "createdAt": "2026-12-29T16:07:44.179Z",
+      "read": false
+    },
     {
       "id": "notif_sch_1796409772499",
       "title": "New Grant Live: chaloo",
@@ -692,6 +705,31 @@
     }
   ],
   "registrations": [
+    {
+      "id": "reg-1798560464156",
+      "competitionId": "bqfl8bBRoOrEpm55F5nt",
+      "competitionTitle": "camp",
+      "category": "Athletics Division",
+      "appliedDate": "Dec 29, 2026",
+      "eventDate": "2027-01-02",
+      "venue": "lingraj",
+      "fee": "₹500 (Paid)",
+      "feeAmount": 500,
+      "feeStatus": "Paid",
+      "paymentId": "pay_rzp_test_705890",
+      "paymentProofUrl": "",
+      "paymentMethod": "Razorpay (Test Sandbox)",
+      "status": "Confirmed",
+      "organizerStatus": "Pending",
+      "bibNumber": "SS-6578",
+      "laneInfo": "Heat 3, Lane 5",
+      "qrCodeSeed": "SS-1798560464179",
+      "athleteName": "Student Athlete",
+      "athleteEmail": "",
+      "athleteUid": "BCU-ATH-0941",
+      "teamOrCollege": "Varsity Sports Association",
+      "createdAt": "2026-12-29T16:07:44.179Z"
+    },
     {
       "id": "reg-1796494380508",
       "competitionId": "bqfl8bBRoOrEpm55F5nt",
@@ -1317,7 +1355,7 @@
         }
       ],
       "sharedDocs": [],
-      "updatedAt": "2026-12-25T14:11:48.118Z"
+      "updatedAt": "2026-12-29T16:14:38.375Z"
     },
     {
       "profile": {
