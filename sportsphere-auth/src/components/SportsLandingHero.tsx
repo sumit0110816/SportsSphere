@@ -550,21 +550,6 @@ export const SportsLandingHero: React.FC<SportsLandingHeroProps> = ({ onEnterPor
             >
               Enter Arena
             </button>
-            <a
-              href="http://localhost:3003"
-              style={{
-                color: '#34D399',
-                textDecoration: 'none',
-                fontWeight: 700,
-                fontSize: '12px',
-                padding: '5px 12px',
-                borderRadius: '9999px',
-                border: '1px solid rgba(52, 211, 153, 0.35)',
-                background: 'rgba(16, 185, 129, 0.12)',
-              }}
-            >
-              Admin Sign In
-            </a>
           </div>
         </div>
       </footer>

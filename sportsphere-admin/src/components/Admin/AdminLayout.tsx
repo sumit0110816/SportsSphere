@@ -3,6 +3,7 @@ import { AdminSidebar } from './AdminSidebar';
 import { AdminHeader } from './AdminHeader';
 import { OverviewView } from './views/OverviewView';
 import { UserManagementView } from './views/UserManagementView';
+import { AthleteVerificationView } from './views/AthleteVerificationView';
 import { CoachVerificationView } from './views/CoachVerificationView';
 import { OrganizerVerificationView } from './views/OrganizerVerificationView';
 import { EventApprovalsView } from './views/EventApprovalsView';
@@ -19,6 +20,7 @@ import { SettingsView } from './views/SettingsView';
 import type {
   AdminSection,
   AdminUser,
+  AthleteApplication,
   CoachApplication,
   OrganizerApplication,
   TournamentEvent,
@@ -37,6 +39,9 @@ import {
   getUsers,
   updateUserStatus,
   updateUserRoles,
+  getAthleteApplications,
+  approveAthleteApplication,
+  rejectAthleteApplication,
   getCoachApplications,
   approveCoachApplication,
   rejectCoachApplication,
@@ -90,6 +95,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onExitAdmin, onOpenPor
   });
 
   const [users, setUsers] = useState<AdminUser[]>([]);
+  const [athleteApps, setAthleteApps] = useState<AthleteApplication[]>([]);
   const [coachApps, setCoachApps] = useState<CoachApplication[]>([]);
   const [orgApps, setOrgApps] = useState<OrganizerApplication[]>([]);
   const [events, setEvents] = useState<TournamentEvent[]>([]);
@@ -105,6 +111,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onExitAdmin, onOpenPor
     const [
       s,
       u,
+      aa,
       ca,
       oa,
       ev,
@@ -117,6 +124,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onExitAdmin, onOpenPor
     ] = await Promise.all([
       getPlatformStats(),
       getUsers(),
+      getAthleteApplications(),
       getCoachApplications(),
       getOrganizerApplications(),
       getEvents(),
@@ -130,6 +138,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onExitAdmin, onOpenPor
 
     setStats(s);
     setUsers(u);
+    setAthleteApps(aa);
     setCoachApps(ca);
     setOrgApps(oa);
     setEvents(ev);
@@ -157,6 +166,16 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onExitAdmin, onOpenPor
 
   const handleUpdateUserRoles = async (uid: string, roles: UserRole[], reason?: string) => {
     await updateUserRoles(uid, roles, reason);
+    await loadData();
+  };
+
+  const handleApproveAthlete = async (id: string, notes?: string) => {
+    await approveAthleteApplication(id, notes);
+    await loadData();
+  };
+
+  const handleRejectAthlete = async (id: string, reason: string) => {
+    await rejectAthleteApplication(id, reason);
     await loadData();
   };
 
@@ -221,6 +240,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onExitAdmin, onOpenPor
   };
 
   // Pending counts
+  const pendingAthletes = athleteApps.filter((a) => a.status === 'pending');
   const pendingCoaches = coachApps.filter((c) => c.status === 'pending');
   const pendingOrganizers = orgApps.filter((o) => o.status === 'pending');
   const pendingEvents = events.filter((e) => e.status === 'pending');
@@ -228,6 +248,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onExitAdmin, onOpenPor
   const pendingReports = reports.filter((r) => r.status === 'open' || r.status === 'investigating');
 
   const pendingBadges = {
+    athletes: pendingAthletes.length,
     coaches: pendingCoaches.length,
     organizers: pendingOrganizers.length,
     events: pendingEvents.length,
@@ -304,6 +325,103 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onExitAdmin, onOpenPor
             boxSizing: 'border-box',
           }}
         >
+          {searchQuery.trim().length > 0 && (() => {
+            const q = searchQuery.trim().toLowerCase();
+            const matchedUsers = users.filter(
+              (u) =>
+                u.fullName.toLowerCase().includes(q) ||
+                u.email.toLowerCase().includes(q) ||
+                u.uid.toLowerCase().includes(q) ||
+                (u.college || '').toLowerCase().includes(q) ||
+                u.roles.some((r) => r.toLowerCase().includes(q))
+            ).slice(0, 6);
+            const matchedEvents = events.filter(
+              (ev) =>
+                ev.title.toLowerCase().includes(q) ||
+                ev.sport.toLowerCase().includes(q) ||
+                ev.organizerName.toLowerCase().includes(q) ||
+                ev.id.toLowerCase().includes(q)
+            ).slice(0, 4);
+
+            return (
+              <div
+                style={{
+                  marginBottom: '20px',
+                  padding: '16px 20px',
+                  borderRadius: '14px',
+                  backgroundColor: theme === 'dark' ? '#1E293B' : '#FFFFFF',
+                  border: `1px solid ${theme === 'dark' ? '#334155' : '#BFDBFE'}`,
+                  boxShadow: '0 8px 24px rgba(15, 23, 42, 0.08)',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                  <span style={{ fontSize: '12px', fontWeight: 700, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Global Search Results for "{searchQuery}" ({matchedUsers.length} Users/Athletes, {matchedEvents.length} Events)
+                  </span>
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    style={{ fontSize: '12px', fontWeight: 600, color: '#64748B', background: 'none', border: 'none', cursor: 'pointer' }}
+                  >
+                    Clear ✕
+                  </button>
+                </div>
+                {matchedUsers.length === 0 && matchedEvents.length === 0 ? (
+                  <div style={{ fontSize: '13px', color: '#64748B' }}>No matching athletes, users, or events found.</div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
+                    {matchedUsers.map((u) => (
+                      <button
+                        key={u.uid}
+                        onClick={() => {
+                          setCurrentSection('users');
+                          setSearchQuery('');
+                        }}
+                        style={{
+                          textAlign: 'left',
+                          padding: '10px 12px',
+                          borderRadius: '10px',
+                          border: `1px solid ${theme === 'dark' ? '#334155' : '#E2E8F0'}`,
+                          backgroundColor: theme === 'dark' ? '#0F172A' : '#F8FAFC',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <div style={{ fontSize: '13px', fontWeight: 700, color: theme === 'dark' ? '#F1F5F9' : '#0F172A' }}>
+                          {u.fullName} <span style={{ fontSize: '11px', fontWeight: 600, color: '#2563EB' }}>({u.roles.join(', ')})</span>
+                        </div>
+                        <div style={{ fontSize: '11.5px', color: '#64748B' }}>
+                          {u.email} {u.college ? `• ${u.college}` : ''}
+                        </div>
+                      </button>
+                    ))}
+                    {matchedEvents.map((ev) => (
+                      <button
+                        key={ev.id}
+                        onClick={() => {
+                          setCurrentSection('events');
+                          setSearchQuery('');
+                        }}
+                        style={{
+                          textAlign: 'left',
+                          padding: '10px 12px',
+                          borderRadius: '10px',
+                          border: `1px solid ${theme === 'dark' ? '#334155' : '#E2E8F0'}`,
+                          backgroundColor: theme === 'dark' ? '#0F172A' : '#F8FAFC',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <div style={{ fontSize: '13px', fontWeight: 700, color: theme === 'dark' ? '#F1F5F9' : '#0F172A' }}>
+                          {ev.title} <span style={{ fontSize: '11px', fontWeight: 600, color: '#059669' }}>(Event)</span>
+                        </div>
+                        <div style={{ fontSize: '11.5px', color: '#64748B' }}>
+                          {ev.sport} • Organizer: {ev.organizerName}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
           {currentSection === 'overview' && (
             <OverviewView
               stats={stats}
@@ -324,6 +442,15 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onExitAdmin, onOpenPor
               theme={theme}
               onUpdateStatus={handleUpdateUserStatus}
               onUpdateRoles={handleUpdateUserRoles}
+            />
+          )}
+
+          {currentSection === 'athlete-verification' && (
+            <AthleteVerificationView
+              applications={athleteApps}
+              theme={theme}
+              onApprove={handleApproveAthlete}
+              onReject={handleRejectAthlete}
             />
           )}
 

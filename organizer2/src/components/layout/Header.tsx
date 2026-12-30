@@ -345,7 +345,7 @@ export const Header: React.FC<HeaderProps> = ({
                   </div>
                   <div
                     onClick={() => {
-                      onNavigate('scores');
+                      onNavigate('events');
                       setShowNotifDropdown(false);
                     }}
                     className="p-2.5 bg-slate-50 hover:bg-slate-100 active:scale-[0.98] rounded-lg cursor-pointer transition-all duration-150"

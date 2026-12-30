@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { GraduationCap, Building2, Dumbbell, ShieldCheck, CheckCircle2, ArrowRight } from 'lucide-react';
+import { GraduationCap, Building2, Dumbbell, CheckCircle2, ArrowRight } from 'lucide-react';
 import { ROLE_CONFIG, type UserRole } from '../types/auth';
 
 interface RoleSelectorProps {
@@ -40,14 +40,6 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
       badge: 'VARSITY COACH & SCOUT',
       description: 'Scout verified athletic talent across regional circuits, review tactical match footage, and manage varsity squad depth charts.',
       highlights: ['Athlete scouting radar & telemetry', 'Film sessions & match reviews', 'Roster & depth chart control', 'Sanctioned competition calendar'],
-    },
-    {
-      id: 'admin',
-      icon: <ShieldCheck size={24} color="#10B981" />,
-      color: '#10B981',
-      badge: 'ADMIN GOVERNANCE',
-      description: 'Govern the SportSync ecosystem, verify organizers and coaches, manage scholarship grants, and monitor platform audit logs.',
-      highlights: ['Organizer & coach verification', 'User & role governance', 'Scholarship & event oversight', 'Real-time audit logs'],
     },
   ];
 

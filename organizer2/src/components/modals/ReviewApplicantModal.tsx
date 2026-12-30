@@ -63,11 +63,53 @@ export const ReviewApplicantModal: React.FC<ReviewApplicantModalProps> = ({
                 <span className="text-slate-500">Registration Fee:</span>
                 <span className="font-bold text-emerald-600">₹{applicant.feeAmount} ({applicant.feeStatus})</span>
               </div>
+              {applicant.paymentMethod && (
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500">Payment Method:</span>
+                  <span className="font-semibold text-slate-800">{applicant.paymentMethod}</span>
+                </div>
+              )}
+              {applicant.paymentId && (
+                <div className="flex justify-between items-center gap-2">
+                  <span className="text-slate-500">UTR / Transaction ID:</span>
+                  <code className="px-2 py-0.5 rounded bg-white border border-slate-200 font-mono text-[11px] font-bold text-slate-900">
+                    {applicant.paymentId}
+                  </code>
+                </div>
+              )}
               <div className="flex justify-between items-center">
                 <span className="text-slate-500">Verification Status:</span>
                 <span className="text-emerald-700 font-semibold">{applicant.documentsStatus}</span>
               </div>
             </div>
+
+            {applicant.paymentProofUrl && (
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-700">Payment Screenshot Proof</span>
+                  <a
+                    href={applicant.paymentProofUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] font-bold text-blue-600 hover:underline"
+                  >
+                    Open Full Image →
+                  </a>
+                </div>
+                <a
+                  href={applicant.paymentProofUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block rounded-lg overflow-hidden border border-slate-200 bg-white"
+                >
+                  <img
+                    src={applicant.paymentProofUrl}
+                    alt="UPI Payment Screenshot"
+                    className="w-full max-h-44 object-contain"
+                  />
+                </a>
+              </div>
+            )}
 
             <div className="p-3 bg-amber-50 rounded-xl border border-amber-200/60 text-[11px] text-amber-800 flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />

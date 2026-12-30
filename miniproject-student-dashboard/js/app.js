@@ -88,12 +88,13 @@ const state = {
     isDetecting: false
   },
   competitions: [],
+  athletesDirectory: [],
   venues: [],
   athleteProfile: null,
   scholarships: [],
   highlights: [],
   categories: [],
-  savedCompetitions: new Set(['comp-4']),
+  savedCompetitions: new Set(),
   selectedVenueId: 'ven-1',
   calendarYear: new Date().getFullYear(),
   calendarMonth: new Date().getMonth(),
@@ -150,6 +151,14 @@ const PRESET_CITIES = [
 
 // Haversine formula to compute distance in km
 function calculateDistanceKm(lat1, lon1, lat2, lon2) {
+  if (
+    !Number.isFinite(Number(lat1)) ||
+    !Number.isFinite(Number(lon1)) ||
+    !Number.isFinite(Number(lat2)) ||
+    !Number.isFinite(Number(lon2))
+  ) {
+    return 12;
+  }
   const R = 6371; // Earth radius in km
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
   const dLon = ((lon2 - lon1) * Math.PI) / 180;
@@ -363,6 +372,7 @@ async function initApp() {
       category: ev.sport || 'Athletics',
       circuitTier: ev.circuitTier || 'District',
       organizer: ev.organizerName || 'Verified Collegiate Organizer',
+      organizerId: ev.organizerId || '',
       dateRange: ev.date || 'Dec 15, 2026',
       venue: ev.venue || 'University Main Ground',
       city: ev.city || ev.district || 'Belagavi',
@@ -384,10 +394,12 @@ async function initApp() {
       tags: [ev.sport || 'Athletics', ev.circuitTier || 'District'],
     }));
     const existingIds = new Set(mappedSynced.map((e) => e.id));
-    state.competitions = [...mappedSynced, ...(comps || []).filter((c) => !existingIds.has(c.id))];
-    state.venues = vens;
+    state.competitions = isFirebaseReady
+      ? mappedSynced
+      : [...mappedSynced, ...(comps || []).filter((c) => !existingIds.has(c.id))];
+    state.venues = isFirebaseReady ? [] : (vens || []);
     state.athleteProfile = applyLoggedInSessionToProfile(ath);
-    state.scholarships = schs;
+    state.scholarships = isFirebaseReady ? [] : (schs || []);
     state.highlights = isFirebaseReady ? [] : (hls || []);
     state.categories = cats || [];
 
@@ -607,7 +619,7 @@ function renderHeaderProfile() {
 
   const savedBadge = document.getElementById('saved-count-badge');
   if (savedBadge) {
-    savedBadge.textContent = state.savedCompetitions.size;
+    savedBadge.textContent = (state.competitions || []).filter(c => state.savedCompetitions.has(c.id)).length;
   }
 
   updateNotificationBadge();
@@ -921,7 +933,7 @@ function getOverviewHTML() {
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Upcoming Trials -->
-        <div class="lg:col-span-2 bg-white rounded-3xl p-6 border border-slate-200 shadow-xs">
+        <div class="lg:col-span-3 bg-white rounded-3xl p-6 border border-slate-200 shadow-xs">
           <div class="flex items-center justify-between mb-5">
             <div class="flex items-center gap-2">
               <span class="material-symbols-outlined text-blue-600 text-xl">event_available</span>
@@ -933,68 +945,42 @@ function getOverviewHTML() {
           </div>
 
           <div class="space-y-4">
-            ${upcoming.map(ev => `
+            ${upcoming.map(ev => {
+              const parsedDate = ev.dateStr ? new Date(ev.dateStr) : null;
+              const hasValidDate = parsedDate && !Number.isNaN(parsedDate.getTime());
+              const monthLabel = ev.month || (hasValidDate ? parsedDate.toLocaleDateString('en-US', { month: 'short' }).toUpperCase() : 'EVT');
+              const dayLabel = ev.day || (hasValidDate ? String(parsedDate.getDate()).padStart(2, '0') : '—');
+              const callParts = String(ev.callTime || '').split('•').map(s => s.trim());
+              const bibLabel = ev.bibNumber || (callParts[0] ? callParts[0].replace(/^Bib\s*/i, '') : 'Confirmed');
+              const heatLabel = ev.heatInfo || callParts[1] || 'Official Entry';
+              return `
               <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-2xl bg-slate-50 border border-slate-200 gap-4 hover:border-blue-300 transition-all">
                 <div class="flex items-center gap-4">
-                  <div class="flex flex-col items-center justify-center w-14 h-14 rounded-2xl bg-blue-600 text-white font-black shadow-sm">
-                    <span class="text-[10px] tracking-wider uppercase">${ev.month}</span>
-                    <span class="text-xl leading-none">${ev.day}</span>
+                  <div class="flex flex-col items-center justify-center w-14 h-14 rounded-2xl bg-blue-600 text-white font-black shadow-sm shrink-0">
+                    <span class="text-[10px] tracking-wider uppercase">${monthLabel}</span>
+                    <span class="text-xl leading-none">${dayLabel}</span>
                   </div>
                   <div>
-                    <h3 class="text-sm font-bold text-slate-900">${ev.title}</h3>
-                    <p class="text-xs text-slate-500 font-medium">${ev.venue}</p>
-                    <div class="flex items-center gap-2 mt-1">
+                    <h3 class="text-sm font-bold text-slate-900">${ev.title || 'Tournament Entry'}</h3>
+                    <p class="text-xs text-slate-500 font-medium">${ev.venue || 'Sanctioned Arena'}</p>
+                    <div class="flex items-center gap-2 mt-1 flex-wrap">
                       <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold">
-                        Bib: ${ev.bibNumber}
+                        Bib: ${bibLabel}
                       </span>
                       <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                        ${ev.heatInfo}
+                        ${heatLabel}
                       </span>
                     </div>
                   </div>
                 </div>
 
                 <div class="flex items-center gap-2 sm:self-center">
-                  <span class="text-xs text-slate-500 font-semibold">${ev.callTime}</span>
+                  <span class="text-xs text-slate-500 font-semibold">${ev.dateStr || ev.callTime || ''}</span>
                 </div>
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
-        </div>
-
-        <!-- Biometric Split Snapshot -->
-        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between mb-4">
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-blue-600 text-xl">speed</span>
-                <h2 class="text-base font-bold text-slate-900">Sprint Biometrics</h2>
-              </div>
-              <button onclick="window.SportSphere.switchTab('analytics')" class="text-xs font-bold text-blue-600">Details</button>
-            </div>
-
-            <p class="text-xs text-slate-500 mb-4">400m Gold standard splits recorded via electronic Omega photofinish gates.</p>
-
-            <div class="space-y-3">
-              ${(state.athleteProfile?.splits || []).map((s, idx) => `
-                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
-                  <div>
-                    <span class="font-bold text-slate-800">Split ${idx + 1}</span>
-                    <p class="text-[10px] text-slate-400">${s.segment}</p>
-                  </div>
-                  <div class="text-right">
-                    <span class="font-mono font-bold text-blue-600 text-sm">${s.time}</span>
-                    <p class="text-[10px] text-emerald-600 font-bold">${s.speed}</p>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-
-          <button onclick="window.SportSphere.openModal('uploadSprint')" class="mt-4 w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all">
-            <span class="material-symbols-outlined text-base">cloud_upload</span>
-            Upload New Sprint Data
-          </button>
         </div>
       </div>
 
@@ -1407,33 +1393,6 @@ function getProfileHTML() {
             `;
           }).join('')}
         </div>
-
-        ${achievements.length > 0 ? `
-          <div class="pt-2 space-y-2.5">
-            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-              ${activeLevel === 'All' ? 'All Verified Medals & Honors' : `${activeLevel} Level Medals & Honors`} (${achievements.length})
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              ${achievements.map((ach) => {
-                const lvlId = inferRecordLevel(ach);
-                const lvlMeta = ATHLETE_LEVELS.find((l) => l.id === lvlId) || ATHLETE_LEVELS[0];
-                return `
-                  <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start justify-between gap-3">
-                    <div class="min-w-0 space-y-1">
-                      <div class="flex items-center gap-2 flex-wrap">
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${lvlMeta.badgeClass}">${lvlId}</span>
-                        <span class="text-[11px] font-semibold text-slate-500">${ach.year || ach.date || ''}</span>
-                      </div>
-                      <div class="text-xs font-bold text-slate-900">${ach.title || ach.event || 'Athletic Honor'}</div>
-                      ${ach.medal || ach.position ? `<div class="text-[11px] font-semibold text-amber-600">${ach.medal || ach.position}</div>` : ''}
-                    </div>
-                    <span class="material-symbols-outlined text-amber-500 text-xl shrink-0">workspace_premium</span>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        ` : ''}
       </div>
 
       <!-- ABOUT SECTION -->
@@ -1811,6 +1770,50 @@ export function exitPublicCv(nextTab = 'overview') {
     window.history.replaceState({}, '', window.location.pathname);
   } catch {}
   switchTab(nextTab);
+}
+
+export async function openAthleteFromSearch(targetUidOrName) {
+  const found = (state.athletesDirectory || []).find(
+    (a) => a.uid === targetUidOrName || a.name.toLowerCase() === String(targetUidOrName).toLowerCase()
+  );
+  let firestoreUserCv = null;
+  if (found?.uid && fbDb) {
+    try {
+      const uSnap = await getDoc(doc(fbDb, 'users', found.uid));
+      if (uSnap.exists()) firestoreUserCv = uSnap.data();
+    } catch {}
+  }
+  const name = found?.name || firestoreUserCv?.profile?.name || firestoreUserCv?.displayName || 'SportSync Athlete';
+  const sport = found?.sport || firestoreUserCv?.sport || 'Athletics';
+  if (firestoreUserCv) {
+    state.publicCvMode = true;
+    state.publicCvData = {
+      ...firestoreUserCv,
+      sharedDocs: firestoreUserCv?.sharedDocs || [],
+      userId: found?.uid || firestoreUserCv.userId || '',
+    };
+  } else {
+    state.publicCvMode = true;
+    state.publicCvData = {
+      userId: found?.uid || '',
+      profile: {
+        name,
+        handle: found?.handle || name.toLowerCase().replace(/[^a-z0-9]/g, ''),
+        headline: found?.headline || `${sport} Competitor • Verified SportSync Athlete`,
+        institution: found?.institution || 'Varsity Sports Hub',
+        location: found?.location || 'Regional Hub',
+        avatar: found?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=2563eb&color=fff&size=150`,
+        connectionsCount: 'Verified Member',
+        scoutingRoles: [sport, 'Collegiate Circuits'],
+      },
+      sharedDocs: [],
+      stats: { speedScore: '92', endurance: '88', agility: '90', verticalJump: '32"' },
+      achievements: [],
+      registrations: [],
+      upcomingEvents: [],
+    };
+  }
+  switchTab('profile');
 }
 
 export async function viewAuthorProfile(hlId) {
@@ -2217,6 +2220,56 @@ function getDiscoverHTML() {
         </div>
       </div>
 
+      <!-- Matching Athletes (from Search) -->
+      ${state.searchQuery ? (() => {
+        const q = state.searchQuery;
+        const dir = Array.isArray(state.athletesDirectory) ? state.athletesDirectory : [];
+        const seen = new Set(dir.map((a) => (a.uid || a.name).toLowerCase()));
+        const fromHighlights = (state.highlights || [])
+          .filter((h) => h.author?.name && !seen.has((h.userId || h.author.name).toLowerCase()))
+          .map((h) => ({
+            uid: h.userId || '',
+            name: h.author.name,
+            sport: h.sport || 'Athletics',
+            institution: 'Verified Athlete',
+            location: '',
+            avatar: h.author.avatar || '',
+          }));
+        const allAthletes = [...dir, ...fromHighlights];
+        const matchedAthletes = allAthletes.filter(
+          (a) =>
+            (a.name || '').toLowerCase().includes(q) ||
+            (a.sport || '').toLowerCase().includes(q) ||
+            (a.institution || '').toLowerCase().includes(q) ||
+            (a.location || '').toLowerCase().includes(q)
+        ).slice(0, 6);
+        if (matchedAthletes.length === 0) return '';
+        return `
+          <div class="bg-white rounded-3xl border border-blue-200 p-4 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-blue-600 text-base">person_search</span>
+                Matching Athletes (${matchedAthletes.length})
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${matchedAthletes.map((a) => `
+                <button onclick="window.SportSphere.openAthleteFromSearch('${String(a.uid || a.name).replace(/'/g, "\\'")}')" class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 hover:border-blue-300 hover:bg-blue-50/50 text-left transition-all cursor-pointer">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <img src="${a.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(a.name)}&background=2563eb&color=fff&size=96`}" alt="${a.name}" class="w-9 h-9 rounded-full object-cover shrink-0 border border-slate-200" />
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold text-slate-900 truncate">${a.name}</div>
+                      <div class="text-[11px] text-slate-500 truncate">${a.sport || 'Athletics'} • ${a.institution || 'SportSync'}</div>
+                    </div>
+                  </div>
+                  <span class="text-[11px] font-bold text-blue-600 shrink-0">View →</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      })() : ''}
+
       <!-- Results Grid -->
       <div>
         <div class="flex items-center justify-between mb-4">
@@ -2411,11 +2464,12 @@ function getMapHTML() {
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Real Interactive Leaflet Map -->
-        <div class="lg:col-span-2 bg-white rounded-3xl p-2 border border-slate-200 shadow-sm relative">
+        <div class="${selectedVenue ? 'lg:col-span-2' : 'lg:col-span-3'} bg-white rounded-3xl p-2 border border-slate-200 shadow-sm relative">
           <div id="leaflet-nearby-map" class="w-full h-[460px] rounded-2xl z-0"></div>
         </div>
 
-        <!-- Selected Stadium Card -->
+        <!-- Selected Stadium Card (only when venues exist) -->
+        ${selectedVenue ? `
         <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs flex flex-col justify-between">
           <div class="space-y-4">
             <div class="relative h-44 rounded-2xl overflow-hidden bg-slate-100">
@@ -2436,7 +2490,7 @@ function getMapHTML() {
             <div>
               <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Facility Highlights</h3>
               <div class="flex flex-wrap gap-1.5">
-                ${selectedVenue.features.map(f => `
+                ${(selectedVenue.features || []).map(f => `
                   <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium border border-slate-200">
                     ${f}
                   </span>
@@ -2460,6 +2514,7 @@ function getMapHTML() {
             View ${selectedVenue.eventsCount} Competitions at this Venue
           </button>
         </div>
+        ` : ''}
       </div>
     </div>
   `;
@@ -2585,13 +2640,27 @@ function getRegistrationsHTML() {
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        ${regs.map(reg => `
-          <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs hover-card-elevate flex flex-col justify-between">
+        ${regs.map(reg => {
+          const paySt = String(reg.paymentStatus || reg.feeStatus || '').toLowerCase();
+          const isFree = Number(reg.feeAmount || 0) === 0 && (paySt === 'waived' || String(reg.fee || '').toLowerCase() === 'free');
+          const isPaymentPending = !isFree && (paySt === 'pending' || String(reg.fee || '').toLowerCase().includes('pending'));
+          const feeDisplay = isPaymentPending
+            ? `${reg.feeAmount ? `₹${reg.feeAmount}` : (reg.fee || 'Fee')} • Payment Pending`
+            : reg.fee;
+          return `
+          <div class="bg-white rounded-3xl p-6 border ${isPaymentPending ? 'border-amber-200' : 'border-slate-200'} shadow-xs hover-card-elevate flex flex-col justify-between">
             <div class="space-y-3">
-              <div class="flex items-center justify-between">
-                <span class="px-3 py-1 rounded-full text-xs font-bold ${reg.status === 'Confirmed' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                  ${reg.status}
-                </span>
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-3 py-1 rounded-full text-xs font-bold ${reg.status === 'Confirmed' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                    ${reg.status}
+                  </span>
+                  ${isPaymentPending ? `
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                      Payment Pending
+                    </span>
+                  ` : ''}
+                </div>
                 <span class="text-xs font-mono text-slate-400">Ref: ${reg.id}</span>
               </div>
 
@@ -2605,7 +2674,7 @@ function getRegistrationsHTML() {
                 </div>
                 <div>
                   <span class="text-[10px] text-slate-400 block">Registration Fee</span>
-                  <span class="font-bold text-slate-800">${reg.fee}</span>
+                  <span class="font-bold ${isPaymentPending ? 'text-amber-700' : 'text-slate-800'}">${feeDisplay}</span>
                 </div>
                 <div>
                   <span class="text-[10px] text-slate-400 block">Assigned Bib</span>
@@ -2630,7 +2699,8 @@ function getRegistrationsHTML() {
               </button>
             </div>
           </div>
-        `).join('')}
+        `;
+        }).join('')}
       </div>
 
       <!-- Real-Time Organizer Announcements & Notifications -->
@@ -3436,6 +3506,32 @@ export function subscribeFirestorePublishedEvents() {
 let followsUnsub = null;
 export function subscribeFirestoreFollows() {
   if (!fbDb) return;
+  try {
+    onSnapshot(collection(fbDb, 'users'), (snap) => {
+      const list = [];
+      snap.forEach((docSnap) => {
+        const u = docSnap.data();
+        const roles = Array.isArray(u.roles) ? u.roles : [u.role || 'athlete'];
+        if (roles.some((r) => String(r).toLowerCase() === 'athlete')) {
+          const p = u.profile || {};
+          list.push({
+            uid: docSnap.id,
+            name: p.name || u.displayName || u.name || 'Athlete',
+            handle: p.handle || '',
+            headline: p.headline || '',
+            sport: (Array.isArray(p.scoutingRoles) && p.scoutingRoles[0]) || u.sport || 'Athletics',
+            institution: p.institution || u.college || 'Varsity Sports Hub',
+            location: p.location || '',
+            avatar: p.avatar || u.photoURL || '',
+          });
+        }
+      });
+      state.athletesDirectory = list;
+      if (state.activeTab === 'discover' && state.searchQuery) {
+        renderDiscoverView();
+      }
+    });
+  } catch {}
   if (followsUnsub) followsUnsub();
   try {
     followsUnsub = onSnapshot(collection(fbDb, 'follows'), (snap) => {
@@ -3602,11 +3698,12 @@ export function openScholarshipApplyModal(schId) {
         </div>
 
         <div class="space-y-3 text-xs">
-          <h3 class="font-extrabold text-slate-800 uppercase tracking-wider text-[11px]">Mandatory Government Documents Verification</h3>
+          <h3 class="font-extrabold text-slate-800 uppercase tracking-wider text-[11px]">Mandatory Government Documents Verification (Direct Upload)</h3>
           ${reqDocs.map((docLabel, idx) => `
             <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
               <label class="block font-bold text-slate-800">${idx + 1}. ${docLabel} *</label>
-              <input type="text" required data-doc-label="${docLabel}" placeholder="Enter Certificate/ID No. or Document Link (Drive/Cloudinary URL)" class="sch-doc-input w-full px-3 py-2 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <input type="file" required accept=".pdf,image/png,image/jpeg,image/webp" data-doc-label="${docLabel}" class="sch-doc-file w-full px-3 py-2 rounded-lg border border-dashed border-blue-300 bg-white text-[11px] file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:font-bold cursor-pointer" />
+              <p class="text-[10px] text-slate-400">Upload PDF, JPG, PNG, or WEBP directly from your device (no link needed).</p>
             </div>
           `).join('')}
         </div>
@@ -3618,7 +3715,7 @@ export function openScholarshipApplyModal(schId) {
 
         <div class="flex items-center justify-end gap-2 pt-2">
           <button type="button" onclick="window.SportSphere.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold cursor-pointer">Cancel</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer">Submit Govt Scholarship Application</button>
+          <button type="submit" id="sch-submit-btn" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer">Upload & Submit Application</button>
         </div>
       </form>
     </div>
@@ -3632,11 +3729,42 @@ export async function submitScholarshipApplication(e, schId) {
     return;
   }
   const sch = (state.scholarships || []).find((s) => s.id === schId);
-  const docInputs = Array.from(document.querySelectorAll('.sch-doc-input'));
-  const proofUrls = docInputs.map((inp) => `${inp.dataset.docLabel}: ${inp.value.trim()}`);
+  const fileInputs = Array.from(document.querySelectorAll('.sch-doc-file'));
   const summary = document.getElementById('sch-achievements-summary')?.value?.trim() || '';
+  const submitBtn = document.getElementById('sch-submit-btn');
+
+  for (const inp of fileInputs) {
+    if (!inp.files?.[0]) {
+      showToast(`Please choose a file for ${inp.dataset.docLabel}.`, 'error');
+      return;
+    }
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Uploading Documents...';
+  }
 
   try {
+    const cfg = getCloudinaryConfig();
+    const proofUrls = [];
+    for (const inp of fileInputs) {
+      const file = inp.files[0];
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('upload_preset', cfg.uploadPreset || 'sportsync_highlights');
+      fd.append('folder', 'sportsync/scholarship_docs');
+      const upRes = await fetch(`https://api.cloudinary.com/v1_1/${cfg.cloudName || 'ksh8nmnu'}/auto/upload`, {
+        method: 'POST',
+        body: fd,
+      });
+      const upData = await upRes.json();
+      if (!upRes.ok || !upData.secure_url) {
+        throw new Error(upData?.error?.message || `Failed to upload ${inp.dataset.docLabel}`);
+      }
+      proofUrls.push(`${inp.dataset.docLabel}: ${upData.secure_url}`);
+    }
+
     await addDoc(collection(fbDb, 'scholarshipApplications'), {
       scholarshipId: schId,
       scholarshipTitle: sch?.title || 'Scholarship Grant',
@@ -4188,11 +4316,18 @@ export async function handleRegistrationSubmit(e) {
     let firestoreRegId = `REG-${Date.now()}`;
     if (fbDb) {
       try {
+        let resolvedOrganizerId = state.activeModalComp?.organizerId || '';
+        if (!resolvedOrganizerId && payload.competitionId) {
+          const evSnap = await getDoc(doc(fbDb, 'events', String(payload.competitionId))).catch(() => null);
+          if (evSnap && evSnap.exists()) {
+            resolvedOrganizerId = evSnap.data()?.organizerId || '';
+          }
+        }
         const regPayload = {
           registrationId: firestoreRegId,
           eventId: String(payload.competitionId || ''),
           eventTitle: payload.competitionTitle || '',
-          organizerId: state.activeModalComp?.organizerId || '',
+          organizerId: resolvedOrganizerId,
           athleteId: fbAuth?.currentUser?.uid || payload.athleteUid || 'guest_athlete',
           athleteName: payload.athleteName,
           email: payload.athleteEmail || '',
@@ -4204,8 +4339,8 @@ export async function handleRegistrationSubmit(e) {
           registeredAt: serverTimestamp(),
           registrationStatus: 'Pending',
           status: 'Pending',
-          paymentStatus: isPaid ? 'Paid' : 'Waived',
-          feeStatus: isPaid ? 'Paid' : 'Waived',
+          paymentStatus: 'Pending',
+          feeStatus: isPaid ? 'Pending' : 'Waived',
           paymentId: payload.paymentId,
           paymentProofUrl,
           paymentMethod: payload.paymentMethod,
@@ -4213,7 +4348,7 @@ export async function handleRegistrationSubmit(e) {
         };
         const regRef = await addDoc(collection(fbDb, 'registrations'), regPayload);
         firestoreRegId = regRef.id;
-        await updateDoc(regRef, { registrationId: regRef.id });
+        await updateDoc(regRef, { registrationId: regRef.id }).catch(() => {});
         if (payload.competitionId) {
           await updateDoc(doc(fbDb, 'events', String(payload.competitionId)), {
             registeredCount: increment(1),
@@ -4222,7 +4357,7 @@ export async function handleRegistrationSubmit(e) {
         // Notify Organizer in Firestore notifications collection
         await addDoc(collection(fbDb, 'notifications'), {
           target: 'organizers',
-          organizerId: state.activeModalComp?.organizerId || '',
+          organizerId: resolvedOrganizerId,
           eventId: String(payload.competitionId || ''),
           type: isPaid ? 'payment' : 'registration',
           title: isPaid
@@ -4238,6 +4373,7 @@ export async function handleRegistrationSubmit(e) {
         }).catch(() => {});
       } catch (fsErr) {
         console.warn('Firestore registration write skipped:', fsErr?.message || fsErr);
+        showToast(`Saved locally, but Firestore sync failed: ${fsErr?.message || 'Sign in required'}`, 'error');
       }
     }
 
@@ -4545,17 +4681,6 @@ export function openModal(type, targetId = null) {
             <div>
               <label class="block font-bold text-slate-700 mb-1">Caption & Training Context</label>
               <textarea id="hl-caption" rows="2" placeholder="Share workout details, split velocities, or tournament match context..." required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block font-bold text-slate-700 mb-1">Key Verified Stat</label>
-                <input type="text" id="hl-stat-timing" placeholder="e.g. 46.82s (PB)" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-              </div>
-              <div>
-                <label class="block font-bold text-slate-700 mb-1">Cadence / Split Stat</label>
-                <input type="text" id="hl-stat-split" placeholder="e.g. Split 4: 12.60s" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-              </div>
             </div>
 
             <div>
@@ -5499,8 +5624,6 @@ function renderNavigation() {
     { id: 'map', label: 'Nearby Map', icon: 'map' },
     { id: 'registrations', label: 'Registrations', icon: 'app_registration' },
     { id: 'calendar', label: 'Calendar', icon: 'calendar_month' },
-    { id: 'achievements', label: 'Medals & Badges', icon: 'military_tech' },
-    { id: 'analytics', label: 'Biometrics', icon: 'insights' },
     { id: 'scholarships', label: 'Grants', icon: 'payments' },
     { id: 'saved', label: 'Saved', icon: 'bookmark' }
   ];
@@ -5511,7 +5634,7 @@ function renderNavigation() {
       <button data-tab="${t.id}" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold ${t.id === state.activeTab ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm font-bold' : 'bg-white/90 border border-slate-200/80 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700'} transition-all whitespace-nowrap cursor-pointer">
         <span class="material-symbols-outlined text-[17px]">${t.icon}</span>
         <span>${t.label}</span>
-        ${t.id === 'saved' ? `<span id="saved-count-badge" class="ml-0.5 px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-800 text-[10px] font-bold">${state.savedCompetitions.size}</span>` : ''}
+        ${t.id === 'saved' ? `<span id="saved-count-badge" class="ml-0.5 px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-800 text-[10px] font-bold">${(state.competitions || []).filter(c => state.savedCompetitions.has(c.id)).length}</span>` : ''}
       </button>
     `).join('');
   }
@@ -5699,25 +5822,6 @@ export function renderSidebar() {
         </div>
       </div>
 
-      <!-- Group 3: Analytics & Verified Records (Remaining Features) -->
-      <div>
-        <span class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Biometrics & Records</span>
-        <div class="mt-1.5 space-y-1">
-          <button onclick="window.SportSphere.switchTab('analytics')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${activeTab === 'analytics' ? 'bg-blue-600 text-white shadow-xs font-bold' : 'text-slate-700 hover:bg-slate-100'}">
-            <span class="material-symbols-outlined text-lg">insights</span>
-            <span>Sprint Biometrics & Curves</span>
-          </button>
-
-          <button onclick="window.SportSphere.switchTab('achievements')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${activeTab === 'achievements' ? 'bg-blue-600 text-white shadow-xs font-bold' : 'text-slate-700 hover:bg-slate-100'}">
-            <div class="flex items-center gap-3">
-              <span class="material-symbols-outlined text-lg">military_tech</span>
-              <span>Medals & Accreditations</span>
-            </div>
-            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'achievements' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'}">6 Medals</span>
-          </button>
-        </div>
-      </div>
-
       <!-- Group 4: Funding & Bookmarks -->
       <div>
         <span class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Grants & Saved</span>
@@ -5732,7 +5836,7 @@ export function renderSidebar() {
               <span class="material-symbols-outlined text-lg">bookmark</span>
               <span>Saved Competitions</span>
             </div>
-            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'saved' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-800'}">${state.savedCompetitions.size}</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'saved' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-800'}">${(state.competitions || []).filter(c => state.savedCompetitions.has(c.id)).length}</span>
           </button>
         </div>
       </div>
@@ -5792,6 +5896,7 @@ window.SportSphere = {
   openScholarshipApplyModal,
   submitScholarshipApplication,
   toggleFollowUser,
+  openAthleteFromSearch,
   setNearbyRadius,
   setProfileLevel,
   selectRegPaymentMethod,

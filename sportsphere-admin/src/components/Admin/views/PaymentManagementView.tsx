@@ -40,6 +40,7 @@ export const PaymentManagementView: React.FC<PaymentManagementViewProps> = ({
     const matchesSearch =
       p.payerName.toLowerCase().includes(search.toLowerCase()) ||
       p.eventTitle.toLowerCase().includes(search.toLowerCase()) ||
+      (p.organizerName || '').toLowerCase().includes(search.toLowerCase()) ||
       p.gatewayId.toLowerCase().includes(search.toLowerCase());
 
     const matchesStatus = statusFilter === 'all' ? true : p.status === statusFilter;
@@ -54,11 +55,11 @@ export const PaymentManagementView: React.FC<PaymentManagementViewProps> = ({
   };
 
   const handleExportCSV = () => {
-    const headers = 'ID,GatewayID,Payer,Email,Event,Amount,PlatformFee,OrganizerPayout,Status,Method,Date\n';
+    const headers = 'ID,GatewayID,Payer,Email,Event,Organizer,Amount,PlatformFee,OrganizerPayout,Status,Method,Date\n';
     const rows = filtered
       .map(
         (p) =>
-          `"${p.id}","${p.gatewayId}","${p.payerName}","${p.payerEmail}","${p.eventTitle}",${p.amount},${p.platformFee},${p.organizerPayout},"${p.status}","${p.method}","${p.createdAt}"`
+          `"${p.id}","${p.gatewayId}","${p.payerName}","${p.payerEmail}","${p.eventTitle}","${p.organizerName || 'Verified Organizer'}",${p.amount},${p.platformFee},${p.organizerPayout},"${p.status}","${p.method}","${p.createdAt}"`
       )
       .join('\n');
     const blob = new Blob([headers + rows], { type: 'text/csv' });
@@ -264,7 +265,7 @@ export const PaymentManagementView: React.FC<PaymentManagementViewProps> = ({
               >
                 <th style={{ padding: '14px 18px' }}>Transaction ID</th>
                 <th style={{ padding: '14px 18px' }}>Payer & Athlete</th>
-                <th style={{ padding: '14px 18px' }}>Tournament</th>
+                <th style={{ padding: '14px 18px' }}>Event & Organizer</th>
                 <th style={{ padding: '14px 18px' }}>Amount (INR)</th>
                 <th style={{ padding: '14px 18px' }}>Method</th>
                 <th style={{ padding: '14px 18px' }}>Status</th>
@@ -287,6 +288,16 @@ export const PaymentManagementView: React.FC<PaymentManagementViewProps> = ({
                     <div style={{ fontSize: '11px', color: '#64748B' }}>
                       {new Date(p.createdAt).toLocaleDateString()}
                     </div>
+                    {p.paymentProofUrl && (
+                      <a
+                        href={p.paymentProofUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ fontSize: '11px', fontWeight: 700, color: '#2563EB', textDecoration: 'none' }}
+                      >
+                        View Receipt →
+                      </a>
+                    )}
                   </td>
 
                   <td style={{ padding: '14px 18px' }}>
@@ -295,8 +306,11 @@ export const PaymentManagementView: React.FC<PaymentManagementViewProps> = ({
                   </td>
 
                   <td style={{ padding: '14px 18px', maxWidth: '240px' }}>
-                    <div style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {p.eventTitle}
+                    </div>
+                    <div style={{ fontSize: '11px', color: '#64748B', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      Organizer: {p.organizerName || 'Verified Organizer'}
                     </div>
                   </td>
 

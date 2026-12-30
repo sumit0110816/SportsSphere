@@ -60,12 +60,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const navItems: NavItemConfig[] = [
     { id: 'teams', label: 'Teams & Athletes', icon: UsersRound },
-    { id: 'fixtures', label: 'Fixtures & Schedule', icon: CalendarRange },
-    { id: 'scores', label: 'Scores & Results', icon: Trophy },
     { id: 'payments', label: 'Payments', icon: CreditCard },
     { id: 'venues', label: 'Venues & Resources', icon: MapPin },
     { id: 'certificates', label: 'Certificates', icon: FileCheck },
-    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 

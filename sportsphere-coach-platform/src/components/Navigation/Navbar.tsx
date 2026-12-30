@@ -13,6 +13,7 @@ import {
   Award,
   Video,
   Users,
+  ClipboardCheck,
   Flag,
 } from 'lucide-react';
 import { TabView } from '../../types/sports';
@@ -47,10 +48,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navItems: { key: TabView; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { key: 'overview', label: 'Overview', icon: LayoutDashboard },
     { key: 'tournaments', label: 'Tournaments', icon: Trophy },
+    { key: 'registrations', label: 'Registrations', icon: ClipboardCheck },
     { key: 'news', label: 'Sports News', icon: Newspaper },
-    { key: 'radar', label: 'Radar', icon: Radar },
     { key: 'profile', label: 'Profile', icon: UserCheck },
-    { key: 'rankings', label: 'Rankings', icon: Award },
     { key: 'highlights', label: 'Highlights', icon: Video },
     { key: 'scholarships', label: 'Scholarships', icon: Award },
     { key: 'network', label: 'Network', icon: Users },

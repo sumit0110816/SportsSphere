@@ -1,6 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Search, X, Trophy, User, Newspaper, Video, ArrowRight } from 'lucide-react';
+import { collection, getDocs } from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '../../firebase/config';
 import { ATHLETES_DATA, TOURNAMENTS_DATA, NEWS_BULLETINS, HIGHLIGHT_REELS } from '../../data/mockData';
 import { TabView } from '../../types/sports';
 
@@ -12,12 +14,53 @@ interface SearchModalProps {
 
 export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNavigate }) => {
   const [query, setQuery] = useState('');
+  const [firestoreAthletes, setFirestoreAthletes] = useState<Array<{
+    id: string;
+    name: string;
+    position: string;
+    team: string;
+    overallRating: number | string;
+    avatar: string;
+    isFirestore?: boolean;
+  }>>([]);
+
+  useEffect(() => {
+    if (!isOpen || !isFirebaseConfigured() || !db) return;
+    let cancelled = false;
+    getDocs(collection(db, 'users'))
+      .then((snap) => {
+        if (cancelled) return;
+        const rows: typeof firestoreAthletes = [];
+        snap.forEach((docSnap) => {
+          const u = docSnap.data();
+          const roles = Array.isArray(u.roles) ? u.roles : [u.role || 'athlete'];
+          if (roles.some((r: string) => String(r).toLowerCase() === 'athlete')) {
+            const p = u.profile || {};
+            const name = p.name || u.displayName || u.name || 'Athlete';
+            rows.push({
+              id: docSnap.id,
+              name,
+              position: (Array.isArray(p.scoutingRoles) && p.scoutingRoles[0]) || u.sport || 'Athlete',
+              team: p.institution || p.location || u.college || 'SportSync Athlete',
+              overallRating: 'Verified',
+              avatar: p.avatar || u.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=2563eb&color=fff&size=120`,
+              isFirestore: true,
+            });
+          }
+        });
+        setFirestoreAthletes(rows);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   const results = useMemo(() => {
     if (!query.trim()) return null;
     const q = query.toLowerCase();
 
-    const matchedAthletes = ATHLETES_DATA.filter(
+    const matchedAthletes = firestoreAthletes.filter(
       (a) => a.name.toLowerCase().includes(q) || a.position.toLowerCase().includes(q) || a.team.toLowerCase().includes(q)
     );
 
@@ -39,7 +82,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNav
       news: matchedNews,
       reels: matchedReels,
     };
-  }, [query]);
+  }, [query, firestoreAthletes]);
 
   if (!isOpen) return null;
 
@@ -122,7 +165,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNav
                         <button
                           key={a.id}
                           onClick={() => {
-                            onNavigate('radar', a.id);
+                            onNavigate((a as any).isFirestore ? 'network' : 'radar', a.id);
                             onClose();
                           }}
                           className="w-full flex items-center justify-between p-2 rounded-xl hover:bg-blue-50/60 text-left transition-colors group"

@@ -39,7 +39,7 @@ export const StudentProfileForm: React.FC<StudentProfileFormProps> = ({
   const [selectedAvatar, setSelectedAvatar] = useState('⚡');
   const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) {
       setError('Please provide your full name');
@@ -48,6 +48,25 @@ export const StudentProfileForm: React.FC<StudentProfileFormProps> = ({
     if (!primarySport.trim()) {
       setError('Please select your primary sport');
       return;
+    }
+
+    try {
+      await fetch('/api/sync/submit-athlete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: fullName.trim(),
+          email: initialEmail,
+          username: username.trim() || `@${fullName.trim().toLowerCase().replace(/\s+/g, '_')}`,
+          institution: institution.trim(),
+          sport: primarySport,
+          positionOrEvent: positionOrEvent.trim(),
+          experienceLevel,
+          city: city.trim(),
+        }),
+      });
+    } catch {
+      // Non-blocking sync fallback
     }
 
     onSubmit({
@@ -341,7 +360,7 @@ export const StudentProfileForm: React.FC<StudentProfileFormProps> = ({
               gap: '8px',
             }}
           >
-            <span>Complete Profile & Open Student Portal (Port 3000)</span>
+            <span>Complete Profile &amp; Continue</span>
             <ArrowRight size={18} />
           </button>
         </form>

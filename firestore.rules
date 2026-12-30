@@ -148,7 +148,13 @@ service cloud.firestore {
       allow update: if isAdmin();
     }
 
-    // Coach/Organizer Verification Applications & Admin Audit Logs
+    // Athlete, Coach & Organizer Verification Applications
+    match /athleteApplications/{appId} {
+      allow read: if isAdmin() || isOwner(resource.data.uid);
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if isAdmin();
+    }
+
     match /coachApplications/{appId} {
       allow read: if isAdmin() || isOwner(resource.data.uid);
       allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;

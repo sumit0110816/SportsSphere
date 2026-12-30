@@ -111,6 +111,7 @@ function sharedSyncPlugin(): Plugin {
                 paymentQrPublicId: payload.paymentQrPublicId || '',
                 paymentUpiId: payload.paymentUpiId || '',
                 paymentAccountName: payload.paymentAccountName || '',
+                organizerId: payload.organizerId || '',
                 organizerName: payload.organizerName || 'Verified Collegiate Organizer',
                 publishedAt: new Date().toISOString(),
               };
@@ -169,13 +170,21 @@ function sharedSyncPlugin(): Plugin {
           });
           req.on('end', () => {
             try {
-              const { id, decision } = JSON.parse(body || '{}');
+              const { id, decision, checkedIn, reason } = JSON.parse(body || '{}');
               const db = readDb();
               if (!Array.isArray(db.registrations)) db.registrations = [];
               const reg = db.registrations.find((r: any) => r.id === id);
               if (reg) {
-                reg.organizerStatus = decision;
-                reg.status = decision === 'Approved' ? 'Confirmed' : decision === 'Declined' ? 'Declined' : reg.status;
+                if (decision) {
+                  reg.organizerStatus = decision;
+                  reg.status = decision === 'Approved' ? 'Confirmed' : decision === 'Declined' ? 'Declined' : reg.status;
+                }
+                if (typeof checkedIn === 'boolean') {
+                  reg.checkedIn = checkedIn;
+                }
+                if (typeof reason === 'string') {
+                  reg.rejectionReason = reason;
+                }
               }
               writeDb(db);
               res.end(JSON.stringify({ success: true, registration: reg }));

@@ -137,6 +137,29 @@
       "phone": "+91 91234 56789",
       "createdAt": "2026-11-01T12:00:00Z",
       "verificationNotes": "Unverified fee collection report"
+    },
+    {
+      "uid": "usr_1798612340576",
+      "email": "saishum13@gmail.com",
+      "fullName": "Saishum13",
+      "college": "IIT Delhi",
+      "roles": [
+        "organizer"
+      ],
+      "status": "approved",
+      "phone": "+91 98765 43210",
+      "createdAt": "2026-12-30T06:32:20.576Z"
+    },
+    {
+      "uid": "usr_1798613452676",
+      "email": "asdc@gmail.com",
+      "fullName": "Asdc",
+      "college": "sdfvbe",
+      "roles": [
+        "student"
+      ],
+      "status": "pending",
+      "createdAt": "2026-12-30T06:50:52.677Z"
     }
   ],
   "coachApplications": [
@@ -215,6 +238,28 @@
     }
   ],
   "organizerApplications": [
+    {
+      "id": "orgapp_1798612340575",
+      "uid": "usr_1798612340576",
+      "fullName": "Saishum13",
+      "email": "saishum13@gmail.com",
+      "phone": "+91 98765 43210",
+      "collegeName": "IIT Delhi",
+      "collegeEmail": "saishum13@gmail.com",
+      "nocLetterUrl": "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80",
+      "documents": [
+        {
+          "name": "Signed_Authorization_Proof.pdf",
+          "url": "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80",
+          "type": "pdf",
+          "size": "2.3 MB"
+        }
+      ],
+      "status": "approved",
+      "submittedAt": "2026-12-30T06:32:20.576Z",
+      "reviewedAt": "2026-12-30T06:33:35.486Z",
+      "verificationNotes": "Authorized for IIT Delhi"
+    },
     {
       "id": "orgapp_1795530653712",
       "uid": "usr_1795530653712",
@@ -335,6 +380,62 @@
     }
   ],
   "events": [
+    {
+      "id": "SmQktDbufl51K476werg",
+      "title": "under 25",
+      "subtitle": "Team • District Level • Open",
+      "sport": "Football",
+      "date": "2027-01-20",
+      "daysLeft": 21,
+      "venue": "jcer",
+      "city": "Belagavi",
+      "district": "Belagavi",
+      "state": "karnataka",
+      "circuitTier": "District",
+      "registeredCount": 0,
+      "totalCapacity": 16,
+      "status": "published",
+      "fee": "₹500",
+      "feeAmount": 500,
+      "paymentCollectionMethod": "both",
+      "paymentQrUrl": "https://res.cloudinary.com/ksh8nmnu/image/upload/v1798610290/sportsync/payment_scanners/laoqrpx9lcb9pqjwcyi4.jpg",
+      "paymentQrPublicId": "sportsync/payment_scanners/laoqrpx9lcb9pqjwcyi4",
+      "paymentUpiId": "454551212",
+      "paymentAccountName": "su mitt",
+      "organizerId": "zHo9huSNSTZHdSlwEB8ZSxJBBHq2",
+      "organizerName": "Sumit Margankop",
+      "publishedAt": "2026-12-30T05:58:32.516Z",
+      "rejectionReason": "Sanctioned & Published by Admin",
+      "sanctionedAt": "2026-12-30T05:59:08.217Z"
+    },
+    {
+      "id": "WlvImTc0XjODAeBBDZVw",
+      "title": "aura",
+      "subtitle": "Team • Inter-University Level • Open",
+      "sport": "Kabaddi",
+      "date": "2027-01-15",
+      "daysLeft": 17,
+      "venue": "rls",
+      "city": "Belagavi",
+      "district": "Belagavi",
+      "state": "karnataka",
+      "circuitTier": "Inter-University",
+      "registeredCount": 0,
+      "totalCapacity": 16,
+      "status": "published",
+      "fee": "₹500",
+      "feeAmount": 500,
+      "paymentCollectionMethod": "both",
+      "paymentQrUrl": "https://res.cloudinary.com/ksh8nmnu/image/upload/v1798566439/sportsync/payment_scanners/kbrw3bjovamvnmdjsq6t.jpg",
+      "paymentQrPublicId": "sportsync/payment_scanners/kbrw3bjovamvnmdjsq6t",
+      "paymentUpiId": "",
+      "paymentAccountName": "Sumit Margankop",
+      "organizerId": "zHo9huSNSTZHdSlwEB8ZSxJBBHq2",
+      "organizerName": "Sumit Margankop",
+      "publishedAt": "2026-12-29T17:47:25.725Z",
+      "rejectionReason": "Sanctioned & Published by Admin",
+      "sanctionedAt": "2026-12-29T17:47:55.796Z"
+    },
     {
       "id": "bqfl8bBRoOrEpm55F5nt",
       "title": "camp",
@@ -706,6 +807,83 @@
   ],
   "registrations": [
     {
+      "id": "coach-reg-1798610463676",
+      "registrationId": "coach-reg-1798610463676",
+      "competitionId": "SmQktDbufl51K476werg",
+      "competitionTitle": "under 25",
+      "category": "FOOTBALL Division",
+      "appliedDate": "Dec 30, 2026",
+      "eventDate": "2027-01-20",
+      "venue": "jcer",
+      "fee": "₹500",
+      "feeAmount": 500,
+      "feeStatus": "Pending",
+      "paymentId": "45646565",
+      "paymentProofUrl": "https://res.cloudinary.com/ksh8nmnu/image/upload/v1798610461/sportsync/payment_proofs/ckydlazgkybx0iyfpwk2.jpg",
+      "paymentMethod": "UPI QR Scanner",
+      "status": "Confirmed",
+      "organizerStatus": "Approved",
+      "athleteName": "Suumitmargankop",
+      "athleteEmail": "suumitmargankop@gmail.com",
+      "phone": "8088214025",
+      "teamOrCollege": "Suumitmargankop Squad",
+      "participationType": "Team",
+      "registeredByRole": "coach",
+      "createdAt": "2026-12-30T06:01:03.685Z",
+      "rejectionReason": ""
+    },
+    {
+      "id": "coach-reg-1798610080280",
+      "registrationId": "coach-reg-1798610080280",
+      "competitionId": "evt-2",
+      "competitionTitle": "Badminton State Championship 2026",
+      "category": "BADMINTON Division",
+      "appliedDate": "Dec 30, 2026",
+      "eventDate": "Dec 18, 2026",
+      "venue": "Indoor Stadium Court 1",
+      "fee": "Free",
+      "feeAmount": 0,
+      "feeStatus": "Waived",
+      "paymentId": "FREE-ENTRY",
+      "paymentProofUrl": "",
+      "paymentMethod": "Free",
+      "status": "Pending",
+      "organizerStatus": "Pending",
+      "athleteName": "Suumitmargankop",
+      "athleteEmail": "suumitmargankop@gmail.com",
+      "phone": "",
+      "teamOrCollege": "Suumitmargankop Squad",
+      "participationType": "Team",
+      "registeredByRole": "coach",
+      "createdAt": "2026-12-30T05:54:40.289Z"
+    },
+    {
+      "id": "coach-reg-1798607225086",
+      "registrationId": "coach-reg-1798607225086",
+      "competitionId": "evt-2",
+      "competitionTitle": "Badminton State Championship 2026",
+      "category": "BADMINTON Division",
+      "appliedDate": "Dec 30, 2026",
+      "eventDate": "Dec 18, 2026",
+      "venue": "Indoor Stadium Court 1",
+      "fee": "Free",
+      "feeAmount": 0,
+      "feeStatus": "Waived",
+      "paymentId": "FREE-ENTRY",
+      "paymentProofUrl": "",
+      "paymentMethod": "Free",
+      "status": "Confirmed",
+      "organizerStatus": "Approved",
+      "athleteName": "Suumitmargankop",
+      "athleteEmail": "suumitmargankop@gmail.com",
+      "phone": "5255251515515",
+      "teamOrCollege": "Suumitmargankop Squad",
+      "participationType": "Team",
+      "registeredByRole": "coach",
+      "createdAt": "2026-12-30T05:07:05.114Z",
+      "rejectionReason": ""
+    },
+    {
       "id": "reg-1798560464156",
       "competitionId": "bqfl8bBRoOrEpm55F5nt",
       "competitionTitle": "camp",
@@ -832,6 +1010,368 @@
     }
   ],
   "athleteCvs": [
+    {
+      "userId": "",
+      "email": "",
+      "profile": {
+        "name": "Abcd",
+        "handle": "abcd_athlete",
+        "headline": "Basketball Competitor | Student Athlete • qwedrgh | Scout Index: 94/100 | Open for Scouting & Trials",
+        "role": "Basketball • Student Athlete",
+        "institution": "qwedrgh",
+        "department": "Sports Sciences & Athletics Department",
+        "location": "Belagavi",
+        "regNumber": "BCU-2023-ATH-0941",
+        "avatar": "https://ui-avatars.com/api/?name=Abcd&background=2563eb&color=fff&size=400&bold=true",
+        "banner": "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1600&q=80",
+        "isOpenToScout": true,
+        "scoutingRoles": [
+          "National Track League Squads",
+          "World University Games Relay Trials",
+          "Corporate Sports Quota Officer"
+        ],
+        "scoutIndex": 94,
+        "stateRank": 2,
+        "nationalPercentile": "Top 2% Varsity Sprinters",
+        "personalBest": "46.82s (400m)",
+        "secondaryBest": "21.14s (200m)",
+        "reactionTime": "0.142s (Blocks)",
+        "trainingPace": "8.85 m/s",
+        "connectionsCount": "840+ Sports Network Connections",
+        "verifiedBadges": [
+          "AFI Electronic Photofinish Certified",
+          "AIU National Collegiate Champion",
+          "NADA Anti-Doping Cleared (A-Pool)",
+          "SAI High Performance Talent Node"
+        ],
+        "bio": "Competitive Basketball student athlete representing qwedrgh. Actively training and competing in championship trials."
+      },
+      "experience": [
+        {
+          "id": "exp-1",
+          "role": "Team Athlete • Basketball",
+          "organization": "qwedrgh",
+          "duration": "Jul 2023 – Present • 2 yrs 4 mos",
+          "location": "Belagavi",
+          "description": "Leading the 5-member varsity relay squad. Anchored the team to victory at the South Zone Games with a split of 45.92s. Overseeing daily acceleration drills and blocks reaction training."
+        },
+        {
+          "id": "exp-2",
+          "role": "Senior Men 400m Sprinter",
+          "organization": "Karnataka State Athletics Association (KSAA)",
+          "duration": "Jan 2022 – Present • 3 yrs 10 mos",
+          "location": "Sree Kanteerava Outdoor Stadium",
+          "description": "Ranked #2 statewide in Under-23 Men division. Secured Silver Medal at the Karnataka State Open with 47.05s."
+        },
+        {
+          "id": "exp-3",
+          "role": "Junior National Sprint Trainee",
+          "organization": "Sports Authority of India (SAI) Regional Centre",
+          "duration": "Jun 2020 – Dec 2021 • 1 yr 7 mos",
+          "location": "SAI Southern Centre, Bengaluru",
+          "description": "Selected under the National Talent Scouting Scheme. Underwent specialized cadence pacing and electronic gate speed analysis."
+        }
+      ],
+      "education": [
+        {
+          "id": "edu-1",
+          "degree": "Bachelor of Physical Education & Sports Sciences (B.P.Ed)",
+          "institution": "qwedrgh",
+          "duration": "2022 – 2026 (Expected)",
+          "grade": "First Class with Distinction (CGPA: 8.8/10)",
+          "activities": "Captain of University Track Team, Sports Council Representative, Dean's Sports Honor Roll"
+        }
+      ],
+      "skills": [
+        {
+          "name": "400m Pacing & Acceleration Curve",
+          "endorsements": 42
+        },
+        {
+          "name": "Starting Blocks Reaction Drive",
+          "endorsements": 38
+        },
+        {
+          "name": "Blind Baton Exchange (20m Box)",
+          "endorsements": 35
+        },
+        {
+          "name": "VO2 Max Anaerobic Conditioning",
+          "endorsements": 29
+        },
+        {
+          "name": "Photofinish Velocity Analysis",
+          "endorsements": 26
+        },
+        {
+          "name": "Sports Psychology & Race Focus",
+          "endorsements": 24
+        }
+      ],
+      "recommendations": [
+        {
+          "id": "rec-1",
+          "author": "Coach Rameshwar Singh",
+          "role": "Chief Athletics Coach • AFI Level-3 Certified",
+          "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80",
+          "relation": "Coached student athlete for 3+ years in University & State Circuits",
+          "text": "Possesses rare competitive drive and mental toughness in pressure situations. Their ability to maintain focus and technique under fatigue is exemplary. Any national club or university program would benefit tremendously from their discipline and leadership."
+        },
+        {
+          "id": "rec-2",
+          "author": "Dr. Sunita Murthy",
+          "role": "Director of Physical Education • Collegiate Sports Board",
+          "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=120&q=80",
+          "relation": "University Sports Faculty & Athletic Board Overseer",
+          "text": "Exemplifies outstanding student-athlete balance. Leads by example in training attendance, ethical sportsmanship, and anti-doping integrity. A true role model for upcoming collegiate athletes."
+        }
+      ],
+      "achievements": [
+        {
+          "id": "ach-1",
+          "title": "Gold Medal - All India Inter-University 400m",
+          "year": "2024",
+          "tier": "National",
+          "icon": "military_tech",
+          "verifiedBy": "AIU Sports Federation",
+          "recordStat": "46.82s (PB)",
+          "description": "Gold in collegiate division with electronic photofinish timing recorded by AFI officials."
+        },
+        {
+          "id": "ach-2",
+          "title": "Silver Medal - Karnataka State Athletics Open",
+          "year": "2024",
+          "tier": "State",
+          "icon": "verified",
+          "verifiedBy": "Karnataka Athletic Assoc.",
+          "recordStat": "47.05s",
+          "description": "Runner-up finish in senior men 400m final at Sree Kanteerava Stadium."
+        },
+        {
+          "id": "ach-3",
+          "title": "AFI National Electronic Timing Clearance",
+          "year": "2024",
+          "tier": "National",
+          "icon": "speed",
+          "verifiedBy": "Athletics Federation of India",
+          "recordStat": "46.82s Gate Standard",
+          "description": "Certified sub-47 timing index officially logged in National Scouting Registry."
+        },
+        {
+          "id": "ach-4",
+          "title": "South Zone 4x400m Relay Record Anchor",
+          "year": "2023",
+          "tier": "University",
+          "icon": "bolt",
+          "verifiedBy": "South Zone University Board",
+          "recordStat": "3:08.41 Squad Time",
+          "description": "Split time 45.92s running final anchor leg in university championship victory."
+        },
+        {
+          "id": "ach-5",
+          "title": "State 200m Sprint Gold Standard",
+          "year": "2023",
+          "tier": "State",
+          "icon": "workspace_premium",
+          "verifiedBy": "State Olympic Committee",
+          "recordStat": "21.14s",
+          "description": "Personal best 200m performance with -0.4 m/s legal headwind recorded."
+        },
+        {
+          "id": "ach-6",
+          "title": "Elite Scout Index 94/100 Certification",
+          "year": "2025",
+          "tier": "Special",
+          "icon": "radar",
+          "verifiedBy": "Sports Authority of India (SAI)",
+          "recordStat": "Rank #2 in State U-23",
+          "description": "Ranked in the top 2% of varsity sprinters nationally based on biometric sprint analysis."
+        }
+      ],
+      "sharedDocs": [],
+      "updatedAt": "2026-12-30T06:38:04.274Z"
+    },
+    {
+      "userId": "",
+      "email": "",
+      "profile": {
+        "name": "sumi marg",
+        "handle": "sumi_athlete",
+        "headline": "Athletics / Track & Field Competitor | Student Athlete • jcer | Scout Index: 94/100 | Open for Scouting & Trials",
+        "role": "Athletics / Track & Field • Student Athlete",
+        "institution": "jcer",
+        "department": "Sports Sciences & Athletics Department",
+        "location": "Belagavi",
+        "regNumber": "BCU-2023-ATH-0941",
+        "avatar": "https://ui-avatars.com/api/?name=sumi%20marg&background=2563eb&color=fff&size=400&bold=true",
+        "banner": "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1600&q=80",
+        "isOpenToScout": true,
+        "scoutingRoles": [
+          "National Track League Squads",
+          "World University Games Relay Trials",
+          "Corporate Sports Quota Officer"
+        ],
+        "scoutIndex": 94,
+        "stateRank": 2,
+        "nationalPercentile": "Top 2% Varsity Sprinters",
+        "personalBest": "46.82s (400m)",
+        "secondaryBest": "21.14s (200m)",
+        "reactionTime": "0.142s (Blocks)",
+        "trainingPace": "8.85 m/s",
+        "connectionsCount": "840+ Sports Network Connections",
+        "verifiedBadges": [
+          "AFI Electronic Photofinish Certified",
+          "AIU National Collegiate Champion",
+          "NADA Anti-Doping Cleared (A-Pool)",
+          "SAI High Performance Talent Node"
+        ],
+        "bio": "bla bla bla bla bla bla bla bla"
+      },
+      "experience": [
+        {
+          "id": "exp-1",
+          "role": "Team Athlete • Athletics / Track & Field",
+          "organization": "jcer",
+          "duration": "Jul 2023 – Present • 2 yrs 4 mos",
+          "location": "Belagavi",
+          "description": "Leading the 5-member varsity relay squad. Anchored the team to victory at the South Zone Games with a split of 45.92s. Overseeing daily acceleration drills and blocks reaction training."
+        },
+        {
+          "id": "exp-2",
+          "role": "Senior Men 400m Sprinter",
+          "organization": "Karnataka State Athletics Association (KSAA)",
+          "duration": "Jan 2022 – Present • 3 yrs 10 mos",
+          "location": "Sree Kanteerava Outdoor Stadium",
+          "description": "Ranked #2 statewide in Under-23 Men division. Secured Silver Medal at the Karnataka State Open with 47.05s."
+        },
+        {
+          "id": "exp-3",
+          "role": "Junior National Sprint Trainee",
+          "organization": "Sports Authority of India (SAI) Regional Centre",
+          "duration": "Jun 2020 – Dec 2021 • 1 yr 7 mos",
+          "location": "SAI Southern Centre, Bengaluru",
+          "description": "Selected under the National Talent Scouting Scheme. Underwent specialized cadence pacing and electronic gate speed analysis."
+        }
+      ],
+      "education": [
+        {
+          "id": "edu-1",
+          "degree": "Bachelor of Physical Education & Sports Sciences (B.P.Ed)",
+          "institution": "jcer",
+          "duration": "2022 – 2026 (Expected)",
+          "grade": "First Class with Distinction (CGPA: 8.8/10)",
+          "activities": "Captain of University Track Team, Sports Council Representative, Dean's Sports Honor Roll"
+        }
+      ],
+      "skills": [
+        {
+          "name": "400m Pacing & Acceleration Curve",
+          "endorsements": 42
+        },
+        {
+          "name": "Starting Blocks Reaction Drive",
+          "endorsements": 38
+        },
+        {
+          "name": "Blind Baton Exchange (20m Box)",
+          "endorsements": 35
+        },
+        {
+          "name": "VO2 Max Anaerobic Conditioning",
+          "endorsements": 29
+        },
+        {
+          "name": "Photofinish Velocity Analysis",
+          "endorsements": 26
+        },
+        {
+          "name": "Sports Psychology & Race Focus",
+          "endorsements": 24
+        }
+      ],
+      "recommendations": [
+        {
+          "id": "rec-1",
+          "author": "Coach Rameshwar Singh",
+          "role": "Chief Athletics Coach • AFI Level-3 Certified",
+          "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80",
+          "relation": "Coached student athlete for 3+ years in University & State Circuits",
+          "text": "Possesses rare competitive drive and mental toughness in pressure situations. Their ability to maintain focus and technique under fatigue is exemplary. Any national club or university program would benefit tremendously from their discipline and leadership."
+        },
+        {
+          "id": "rec-2",
+          "author": "Dr. Sunita Murthy",
+          "role": "Director of Physical Education • Collegiate Sports Board",
+          "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=120&q=80",
+          "relation": "University Sports Faculty & Athletic Board Overseer",
+          "text": "Exemplifies outstanding student-athlete balance. Leads by example in training attendance, ethical sportsmanship, and anti-doping integrity. A true role model for upcoming collegiate athletes."
+        }
+      ],
+      "achievements": [
+        {
+          "id": "ach-1",
+          "title": "Gold Medal - All India Inter-University 400m",
+          "year": "2024",
+          "tier": "National",
+          "icon": "military_tech",
+          "verifiedBy": "AIU Sports Federation",
+          "recordStat": "46.82s (PB)",
+          "description": "Gold in collegiate division with electronic photofinish timing recorded by AFI officials."
+        },
+        {
+          "id": "ach-2",
+          "title": "Silver Medal - Karnataka State Athletics Open",
+          "year": "2024",
+          "tier": "State",
+          "icon": "verified",
+          "verifiedBy": "Karnataka Athletic Assoc.",
+          "recordStat": "47.05s",
+          "description": "Runner-up finish in senior men 400m final at Sree Kanteerava Stadium."
+        },
+        {
+          "id": "ach-3",
+          "title": "AFI National Electronic Timing Clearance",
+          "year": "2024",
+          "tier": "National",
+          "icon": "speed",
+          "verifiedBy": "Athletics Federation of India",
+          "recordStat": "46.82s Gate Standard",
+          "description": "Certified sub-47 timing index officially logged in National Scouting Registry."
+        },
+        {
+          "id": "ach-4",
+          "title": "South Zone 4x400m Relay Record Anchor",
+          "year": "2023",
+          "tier": "University",
+          "icon": "bolt",
+          "verifiedBy": "South Zone University Board",
+          "recordStat": "3:08.41 Squad Time",
+          "description": "Split time 45.92s running final anchor leg in university championship victory."
+        },
+        {
+          "id": "ach-5",
+          "title": "State 200m Sprint Gold Standard",
+          "year": "2023",
+          "tier": "State",
+          "icon": "workspace_premium",
+          "verifiedBy": "State Olympic Committee",
+          "recordStat": "21.14s",
+          "description": "Personal best 200m performance with -0.4 m/s legal headwind recorded."
+        },
+        {
+          "id": "ach-6",
+          "title": "Elite Scout Index 94/100 Certification",
+          "year": "2025",
+          "tier": "Special",
+          "icon": "radar",
+          "verifiedBy": "Sports Authority of India (SAI)",
+          "recordStat": "Rank #2 in State U-23",
+          "description": "Ranked in the top 2% of varsity sprinters nationally based on biometric sprint analysis."
+        }
+      ],
+      "sharedDocs": [],
+      "updatedAt": "2026-12-30T06:07:21.605Z"
+    },
     {
       "userId": "",
       "email": "",
@@ -1355,7 +1895,7 @@
         }
       ],
       "sharedDocs": [],
-      "updatedAt": "2026-12-29T16:23:17.132Z"
+      "updatedAt": "2026-12-30T08:45:05.411Z"
     },
     {
       "profile": {
@@ -1714,7 +2254,7 @@
         }
       ],
       "sharedDocs": [],
-      "updatedAt": "2026-12-05T19:43:49.188Z"
+      "updatedAt": "2026-12-30T05:55:54.350Z"
     },
     {
       "profile": {
@@ -1725,6 +2265,22 @@
       "experience": [],
       "education": [],
       "updatedAt": "2026-12-02T19:33:12.343Z"
+    }
+  ],
+  "athleteApplications": [
+    {
+      "id": "aapp_1798613452676",
+      "uid": "usr_1798613452676",
+      "fullName": "Asdc",
+      "email": "asdc@gmail.com",
+      "username": "@asdc",
+      "sport": "Swimming",
+      "institution": "sdfvbe",
+      "positionOrEvent": "100",
+      "experienceLevel": "State Level Competitor",
+      "city": "bengaluru",
+      "status": "pending",
+      "submittedAt": "2026-12-30T06:50:52.676Z"
     }
   ]
 }

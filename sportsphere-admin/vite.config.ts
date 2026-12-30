@@ -173,6 +173,21 @@ function sharedSyncPlugin(): Plugin {
                       if (!u.roles.includes('coach')) u.roles.push('coach');
                     }
                   }
+                } else if (type === 'athlete') {
+                  if (!Array.isArray(db.athleteApplications)) db.athleteApplications = [];
+                  const app = db.athleteApplications.find((a: any) => a.id === id);
+                  if (app) {
+                    app.status = 'approved';
+                    app.reviewedAt = new Date().toISOString();
+                    if (notes) app.verificationNotes = notes;
+                    const u = db.users.find(
+                      (user: any) => user.email?.toLowerCase() === app.email?.toLowerCase()
+                    );
+                    if (u) {
+                      u.status = 'active';
+                      if (!u.roles.includes('student')) u.roles.push('student');
+                    }
+                  }
                 } else if (type === 'organizer') {
                   const app = db.organizerApplications.find((o: any) => o.id === id);
                   if (app) {
@@ -334,6 +349,21 @@ function sharedSyncPlugin(): Plugin {
                 const { id, type, reason } = payload;
                 if (type === 'coach') {
                   const app = db.coachApplications.find((c: any) => c.id === id);
+                  if (app) {
+                    app.status = 'rejected';
+                    app.rejectionReason = reason;
+                    app.reviewedAt = new Date().toISOString();
+                    const u = db.users.find(
+                      (user: any) => user.email?.toLowerCase() === app.email?.toLowerCase()
+                    );
+                    if (u) {
+                      u.status = 'rejected';
+                      u.verificationNotes = reason;
+                    }
+                  }
+                } else if (type === 'athlete') {
+                  if (!Array.isArray(db.athleteApplications)) db.athleteApplications = [];
+                  const app = db.athleteApplications.find((a: any) => a.id === id);
                   if (app) {
                     app.status = 'rejected';
                     app.rejectionReason = reason;

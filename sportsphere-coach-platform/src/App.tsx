@@ -10,6 +10,7 @@ import { Sidebar } from './components/Navigation/Sidebar';
 import { BottomNav } from './components/Navigation/BottomNav';
 import { OverviewView } from './components/Overview/OverviewView';
 import { TournamentsView } from './components/Tournaments/TournamentsView';
+import { CoachRegistrationsView } from './components/Tournaments/CoachRegistrationsView';
 import { RadarView } from './components/Radar/RadarView';
 import { NewsView } from './components/News/NewsView';
 import { ProfileView } from './components/Profile/ProfileView';
@@ -114,6 +115,10 @@ export default function App() {
                 onShowToast={addToast}
                 initialTournamentId={selectedTargetId}
               />
+            )}
+
+            {currentTab === 'registrations' && (
+              <CoachRegistrationsView onNavigate={handleNavigate} />
             )}
 
             {currentTab === 'radar' && (

@@ -94,10 +94,83 @@ export const RegistrationsView: React.FC<RegistrationsViewProps> = ({
     }
     setLoading(true);
     setErrorMsg('');
+
+    let firestoreItems: RegistrationApplicant[] = [];
+    let syncItems: RegistrationApplicant[] = [];
+    let cancelled = false;
+
+    const mergeAndSet = () => {
+      if (cancelled) return;
+      const seen = new Set<string>();
+      const merged: RegistrationApplicant[] = [];
+      for (const item of firestoreItems) {
+        const key = item.registrationId || item.id;
+        seen.add(key);
+        merged.push(item);
+      }
+      for (const item of syncItems) {
+        const key = item.registrationId || item.id;
+        if (!seen.has(key)) {
+          seen.add(key);
+          merged.push(item);
+        }
+      }
+      setRegistrations(merged);
+    };
+
+    const fetchSyncForEvent = async () => {
+      try {
+        const res = await fetch('/api/sync/registrations');
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        const rows = Array.isArray(data.registrations) ? data.registrations : [];
+        syncItems = rows
+          .filter((r: any) => r.competitionId === activeEventId || r.eventId === activeEventId)
+          .map((r: any) => ({
+            id: r.id,
+            registrationId: r.registrationId || r.id,
+            eventId: r.competitionId || r.eventId || activeEventId,
+            athleteId: r.athleteUid || '',
+            name: r.athleteName || 'Athlete',
+            email: r.athleteEmail || '',
+            phone: r.phone || '',
+            tournament: r.competitionTitle || activeEvent?.title || '',
+            sport: r.category || activeEvent?.sport || '',
+            teamOrCollege: r.teamOrCollege || 'Individual Entry',
+            teamName: r.teamOrCollege || '',
+            participationType: r.participationType || 'Team',
+            documentsStatus: 'Verified',
+            feeAmount: Number(r.feeAmount || 0),
+            feeStatus: r.feeStatus || (Number(r.feeAmount || 0) > 0 ? 'Paid' : 'Waived'),
+            paymentId: r.paymentId || '',
+            paymentProofUrl: r.paymentProofUrl || '',
+            paymentMethod: r.paymentMethod || '',
+            status:
+              r.organizerStatus === 'Approved'
+                ? 'Approved'
+                : r.organizerStatus === 'Declined'
+                ? 'Declined'
+                : 'Pending',
+            rejectionReason: r.rejectionReason || '',
+            checkedIn: Boolean(r.checkedIn),
+            bibNumber: r.bibNumber || '',
+            laneInfo: r.laneInfo || '',
+            appliedAt: r.appliedDate || 'Just now',
+          }));
+        mergeAndSet();
+      } catch {
+        // Non-blocking fallback
+      }
+    };
+
+    fetchSyncForEvent();
+    const syncTimer = setInterval(fetchSyncForEvent, 3000);
+
     const unsub = subscribeToEventRegistrations(
       activeEventId,
       (items) => {
-        setRegistrations(items);
+        firestoreItems = items;
+        mergeAndSet();
         setLoading(false);
       },
       (err) => {
@@ -105,7 +178,12 @@ export const RegistrationsView: React.FC<RegistrationsViewProps> = ({
         setLoading(false);
       }
     );
-    return () => unsub();
+
+    return () => {
+      cancelled = true;
+      clearInterval(syncTimer);
+      unsub();
+    };
   }, [activeEventId]);
 
   useEffect(() => {
@@ -148,6 +226,11 @@ export const RegistrationsView: React.FC<RegistrationsViewProps> = ({
     setBusyId(reg.id);
     const res = await confirmEventRegistration(reg.id);
     setBusyId(null);
+    if (res.success) {
+      setRegistrations((prev) =>
+        prev.map((r) => (r.id === reg.id ? { ...r, status: 'Approved', rejectionReason: '' } : r))
+      );
+    }
     onToast?.(res.success ? `Confirmed ${reg.name}'s registration.` : res.error || 'Confirm failed.');
   };
 
@@ -158,6 +241,11 @@ export const RegistrationsView: React.FC<RegistrationsViewProps> = ({
     const res = await rejectEventRegistration(rejectTarget.id, rejectReason);
     setBusyId(null);
     if (res.success) {
+      setRegistrations((prev) =>
+        prev.map((r) =>
+          r.id === rejectTarget.id ? { ...r, status: 'Declined', rejectionReason: rejectReason.trim() } : r
+        )
+      );
       onToast?.(`Rejected ${rejectTarget.name}'s registration.`);
       setRejectTarget(null);
       setRejectReason('');
@@ -168,9 +256,14 @@ export const RegistrationsView: React.FC<RegistrationsViewProps> = ({
 
   const handleCheckIn = async (reg: RegistrationApplicant) => {
     setBusyId(reg.id);
-    const res = await toggleParticipantCheckIn(reg.id, !reg.checkedIn);
+    const nextChecked = !reg.checkedIn;
+    const res = await toggleParticipantCheckIn(reg.id, nextChecked);
     setBusyId(null);
-    if (!res.success) {
+    if (res.success) {
+      setRegistrations((prev) =>
+        prev.map((r) => (r.id === reg.id ? { ...r, checkedIn: nextChecked } : r))
+      );
+    } else {
       onToast?.(res.error || 'Failed to update check-in.');
     }
   };
@@ -491,6 +584,21 @@ export const RegistrationsView: React.FC<RegistrationsViewProps> = ({
                     >
                       {reg.feeStatus} {reg.feeAmount ? `₹${reg.feeAmount}` : ''}
                     </span>
+                    {reg.paymentId && (
+                      <div className="text-[10px] font-mono text-slate-500 mt-1">
+                        UTR: {reg.paymentId}
+                      </div>
+                    )}
+                    {reg.paymentProofUrl && (
+                      <a
+                        href={reg.paymentProofUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block text-[10px] font-bold text-blue-600 hover:underline mt-0.5"
+                      >
+                        View Screenshot →
+                      </a>
+                    )}
                   </td>
                   <td className="py-3.5 px-3">
                     <button

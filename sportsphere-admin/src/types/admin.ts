@@ -3,6 +3,7 @@ import type { UserRole } from './auth';
 export type AdminSection =
   | 'overview'
   | 'users'
+  | 'athlete-verification'
   | 'coach-verification'
   | 'organizer-verification'
   | 'events'
@@ -36,6 +37,23 @@ export interface VerificationDocument {
   url: string;
   type: 'pdf' | 'image' | 'doc';
   size?: string;
+}
+
+export interface AthleteApplication {
+  id: string;
+  uid: string;
+  fullName: string;
+  email: string;
+  username?: string;
+  institution?: string;
+  sport: string;
+  positionOrEvent?: string;
+  experienceLevel?: string;
+  city?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  submittedAt: string;
+  reviewedAt?: string;
+  rejectionReason?: string;
 }
 
 export interface CoachApplication {
@@ -161,6 +179,8 @@ export interface PaymentRecord {
   payerEmail: string;
   eventId: string;
   eventTitle: string;
+  organizerName?: string;
+  paymentProofUrl?: string;
   amount: number;
   currency: string;
   platformFee: number;

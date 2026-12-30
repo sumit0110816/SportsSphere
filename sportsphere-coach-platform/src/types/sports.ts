@@ -12,6 +12,7 @@ export type SportCategory =
 export type TabView =
   | 'overview'
   | 'tournaments'
+  | 'registrations'
   | 'radar'
   | 'rankings'
   | 'news'

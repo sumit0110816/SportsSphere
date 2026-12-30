@@ -28,6 +28,10 @@ const sectionTitles: Record<AdminSection, { title: string; subtitle: string }> =
     title: 'User Management',
     subtitle: 'Multi-role profile governance, account states, and institutional affiliations',
   },
+  'athlete-verification': {
+    title: 'Athlete Verification',
+    subtitle: 'Review athlete sign-up profiles, institution details, and sport credentials',
+  },
   'coach-verification': {
     title: 'Coach Verification',
     subtitle: 'Accreditation verification, AFI/FIBA licenses, and coaching credentials review',

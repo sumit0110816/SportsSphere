@@ -23,8 +23,9 @@ import { TOURNAMENTS_DATA, ATHLETES_DATA } from '../../data/mockData';
 import { SportCategory, Tournament } from '../../types/sports';
 import { getLoggedInCoach } from '../../utils/userSession';
 import { fetchPublishedOrganizerTournaments } from '../../utils/syncTournaments';
-import { collection, onSnapshot, query, where } from 'firebase/firestore';
-import { db, isFirebaseConfigured } from '../../firebase/config';
+import { addDoc, collection, doc, getDoc, increment, onSnapshot, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
+import { auth, db, isFirebaseConfigured } from '../../firebase/config';
+import { uploadMediaToCloudinary } from '../../utils/cloudinary';
 import { LeafletEventMap } from '../Common/LeafletEventMap';
 
 function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -57,6 +58,13 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
   const [isPrepDrawerOpen, setIsPrepDrawerOpen] = useState(false);
   const [selectedTournament, setSelectedTournament] = useState<Tournament | null>(null);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
+  const [regTeamName, setRegTeamName] = useState('');
+  const [regCategory, setRegCategory] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regUtrRef, setRegUtrRef] = useState('');
+  const [regProofFile, setRegProofFile] = useState<File | null>(null);
+  const [regWaiverChecked, setRegWaiverChecked] = useState(true);
+  const [regSubmitting, setRegSubmitting] = useState(false);
   const [isAssignRosterModalOpen, setIsAssignRosterModalOpen] = useState(false);
 
   // Roster assignment selection
@@ -114,7 +122,13 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
             location: [ev.city, ev.state].filter(Boolean).join(', ') || ev.venue || 'India',
             venue: ev.venue || 'Sanctioned Arena',
             organizer: ev.organizerName || ev.organizationId || 'Verified Organizer',
-            entryFee: ev.fee || `₹${Number(ev.feeAmount || 0)}`,
+            organizerId: ev.organizerId || '',
+            entryFee: ev.fee || (Number(ev.feeAmount || 0) > 0 ? `₹${Number(ev.feeAmount)}` : 'Free'),
+            feeAmount: Number(ev.feeAmount || 0),
+            paymentQrUrl: ev.paymentQrUrl || '',
+            paymentUpiId: ev.paymentUpiId || '',
+            paymentAccountName: ev.paymentAccountName || ev.organizerName || 'Verified Organizer',
+            paymentMethod: ev.paymentMethod || 'qr',
             prizePool: ev.prizePool || 'Official Certificate & Trophy',
             registeredTeams: Number(ev.registeredCount || 0),
             maxTeams: Number(ev.totalCapacity || 32),
@@ -221,17 +235,137 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
     onShowToast('Tournament Link Copied', `Share link for "${title}" copied to clipboard`, 'success');
   };
 
-  const handleRegisterConfirm = () => {
+  const openRegisterModalFor = (tourney: Tournament) => {
+    setSelectedTournament(tourney);
+    setRegTeamName(`${coach.name} Squad`);
+    setRegCategory(tourney.sport ? `${String(tourney.sport).toUpperCase()} Division` : 'Open Division');
+    setRegPhone('');
+    setRegUtrRef('');
+    setRegProofFile(null);
+    setRegWaiverChecked(true);
+    setIsRegisterModalOpen(true);
+  };
+
+  const handleRegisterConfirm = async () => {
     if (!selectedTournament) return;
-    setTournaments((prev) =>
-      prev.map((t) =>
-        t.id === selectedTournament.id
-          ? { ...t, registeredSlots: Math.min(t.maxSlots, t.registeredSlots + 1) }
-          : t
-      )
-    );
-    setIsRegisterModalOpen(false);
-    onShowToast('Registration Submitted', `Application sent to ${selectedTournament.title} organizers`, 'success');
+    const feeNum = Number((selectedTournament as any).feeAmount || 0);
+    const isPaid = feeNum > 0;
+    const utr = regUtrRef.trim();
+
+    if (!regWaiverChecked) {
+      onShowToast('Waiver Required', 'Please confirm medical eligibility and anti-doping regulations.', 'warning');
+      return;
+    }
+    if (isPaid && utr.length < 6) {
+      onShowToast('UTR Required', 'Please enter a valid UPI Transaction / UTR Reference ID (min 6 characters).', 'warning');
+      return;
+    }
+
+    setRegSubmitting(true);
+    try {
+      let paymentProofUrl = '';
+      if (isPaid && regProofFile) {
+        const up = await uploadMediaToCloudinary(regProofFile, { folder: 'sportsync/payment_proofs' }).catch(() => null);
+        if (up?.success && up.secureUrl) {
+          paymentProofUrl = up.secureUrl;
+        }
+      }
+
+      let resolvedOrganizerId = (selectedTournament as any).organizerId || '';
+      if (!resolvedOrganizerId && isFirebaseConfigured() && db) {
+        const evSnap = await getDoc(doc(db, 'events', selectedTournament.id)).catch(() => null);
+        if (evSnap && evSnap.exists()) {
+          resolvedOrganizerId = evSnap.data()?.organizerId || '';
+        }
+      }
+
+      const finalPaymentId = isPaid ? utr : 'FREE-ENTRY';
+      const newReg = {
+        id: `coach-reg-${Date.now()}`,
+        eventId: selectedTournament.id,
+        eventTitle: selectedTournament.title,
+        sport: regCategory || selectedTournament.sport || 'Athletics',
+        venue: selectedTournament.venue || 'Sanctioned Arena',
+        eventDate: selectedTournament.dates || 'Upcoming',
+        teamName: regTeamName.trim() || `${coach.name} Squad`,
+        feeAmount: feeNum,
+        paymentId: finalPaymentId,
+        paymentProofUrl,
+        paymentMethod: isPaid ? 'UPI QR Scanner' : 'Free',
+        registrationStatus: 'Pending',
+        paymentStatus: isPaid ? 'Pending' : 'Waived',
+        registeredAtStr: new Date().toLocaleDateString(),
+      };
+
+      try {
+        const prev = JSON.parse(localStorage.getItem('coach_registrations_v1') || '[]');
+        localStorage.setItem('coach_registrations_v1', JSON.stringify([newReg, ...prev]));
+      } catch {}
+
+      await fetch('/api/sync/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: newReg.id,
+          eventId: selectedTournament.id,
+          eventTitle: selectedTournament.title,
+          sport: regCategory || selectedTournament.sport || 'Athletics',
+          venue: selectedTournament.venue || 'Sanctioned Arena',
+          eventDate: selectedTournament.dates || 'Upcoming',
+          athleteName: coach.name,
+          athleteEmail: auth?.currentUser?.email || (coach as any).email || '',
+          phone: regPhone.trim(),
+          teamName: regTeamName.trim() || `${coach.name} Squad`,
+          feeAmount: feeNum,
+          paymentId: finalPaymentId,
+          paymentProofUrl,
+          paymentMethod: isPaid ? 'UPI QR Scanner' : 'Free',
+        }),
+      }).catch(() => {});
+
+      if (isFirebaseConfigured() && db && auth?.currentUser) {
+        await addDoc(collection(db, 'registrations'), {
+          eventId: selectedTournament.id,
+          eventTitle: selectedTournament.title,
+          organizerId: resolvedOrganizerId,
+          athleteId: auth.currentUser.uid,
+          athleteName: coach.name,
+          email: auth.currentUser.email || '',
+          phone: regPhone.trim(),
+          sport: regCategory || selectedTournament.sport || 'Athletics',
+          teamName: regTeamName.trim() || `${coach.name} Squad`,
+          participationType: 'Team',
+          feeAmount: feeNum,
+          registeredAt: serverTimestamp(),
+          registrationStatus: 'Pending',
+          status: 'Pending',
+          paymentStatus: 'Pending',
+          feeStatus: isPaid ? 'Pending' : 'Waived',
+          paymentId: finalPaymentId,
+          paymentProofUrl,
+          paymentMethod: isPaid ? 'UPI QR Scanner' : 'Free',
+          registeredByRole: 'coach',
+          checkedIn: false,
+        });
+        await updateDoc(doc(db, 'events', selectedTournament.id), {
+          registeredCount: increment(1),
+        }).catch(() => {});
+      }
+
+      setTournaments((prev) =>
+        prev.map((t) =>
+          t.id === selectedTournament.id
+            ? { ...t, registeredSlots: Math.min(t.maxSlots, t.registeredSlots + 1) }
+            : t
+        )
+      );
+      setIsRegisterModalOpen(false);
+      onShowToast('Registration Submitted', `Application sent to ${selectedTournament.title} organizers`, 'success');
+    } catch (err) {
+      onShowToast('Registration Failed', err instanceof Error ? err.message : 'Please try again.', 'warning');
+    } finally {
+      setRegSubmitting(false);
+    }
   };
 
   const bookmarkedCount = tournaments.filter((t) => t.isBookmarked).length;
@@ -521,7 +655,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
             centerLng={coachCoords.lng}
             radiusKm={mapRadiusKm}
             events={tournaments.filter((t) => !mapRadiusKm || (t.distanceKm ?? 15) <= mapRadiusKm)}
-            heightClass="h-64"
+            heightClass="h-[460px]"
           />
         )}
       </section>
@@ -698,10 +832,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                   </button>
 
                   <button
-                    onClick={() => {
-                      setSelectedTournament(tourney);
-                      setIsRegisterModalOpen(true);
-                    }}
+                    onClick={() => openRegisterModalFor(tourney)}
                     className="h-10 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold font-['Plus_Jakarta_Sans'] flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all flex-1"
                   >
                     <span>Register</span>
@@ -713,37 +844,6 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
           );
         })}
       </section>
-
-      {/* Interactive Coach Scouting Prep Bottom Drawer Floating Banner */}
-      <aside className="fixed bottom-20 left-4 right-4 z-30 max-w-md mx-auto">
-        <div className="p-3 bg-slate-900 text-white rounded-2xl shadow-xl flex items-center justify-between gap-2 border border-slate-700/60 backdrop-blur-md">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-            <div className="flex flex-col min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-white truncate font-['Plus_Jakarta_Sans']">
-                  My Prep List
-                </span>
-                <span className="px-1.5 py-0.2 rounded-full bg-teal-500 text-slate-950 text-[10px] font-extrabold tabular-nums">
-                  {bookmarkedCount} Saved
-                </span>
-              </div>
-              <span className="text-[11px] text-slate-300 truncate">
-                {selectedAthletes.length} Assigned Athletes Eligible
-              </span>
-            </div>
-          </div>
-          <button
-            onClick={() => setIsPrepDrawerOpen(true)}
-            className="h-9 px-3.5 rounded-xl bg-white text-blue-700 text-xs font-bold font-['Plus_Jakarta_Sans'] flex items-center gap-1 shrink-0 active:scale-95 transition-transform shadow-sm"
-          >
-            <span>Manage</span>
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      </aside>
 
       {/* Quick Filter Slide-up Backdrop Modal */}
       {isFilterModalOpen && (
@@ -1006,13 +1106,19 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
       )}
 
       {/* Registration Modal */}
-      {isRegisterModalOpen && selectedTournament && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      {isRegisterModalOpen && selectedTournament && (() => {
+        const sel: any = selectedTournament;
+        const feeNum = Number(sel.feeAmount || 0);
+        const isPaid = feeNum > 0;
+        const feeDisplay = sel.entryFee || (isPaid ? `₹${feeNum}` : 'Free');
+        const sanctionDisplay = sel.level || sel.tag || 'Sanctioned';
+        return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
           <div
             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
             onClick={() => setIsRegisterModalOpen(false)}
           />
-          <div className="relative w-full max-w-md bg-white rounded-2xl p-5 shadow-2xl z-10 space-y-4">
+          <div className="relative w-full max-w-lg bg-white rounded-2xl p-5 shadow-2xl z-10 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-slate-900 font-['Plus_Jakarta_Sans']">
@@ -1022,13 +1128,13 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
               </div>
               <button
                 onClick={() => setIsRegisterModalOpen(false)}
-                className="p-1 rounded text-slate-400 hover:text-slate-600"
+                className="p-1 rounded text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-3 bg-slate-50 rounded-xl space-y-2 text-xs border border-slate-100">
+            <div className="p-3 bg-slate-50 rounded-xl space-y-1.5 text-xs border border-slate-100">
               <div className="flex justify-between">
                 <span className="text-slate-500">Coach in Charge:</span>
                 <span className="font-semibold text-slate-800">{coach.name}</span>
@@ -1041,36 +1147,156 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Entry Fee:</span>
-                <span className="font-bold text-blue-700">{selectedTournament.fee}</span>
+                <span className="font-bold text-blue-700">{feeDisplay}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Sanction Status:</span>
-                <span className="text-emerald-700 font-semibold">{selectedTournament.tag}</span>
+                <span className="text-emerald-700 font-semibold">{sanctionDisplay}</span>
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="text-[10px] font-bold uppercase text-slate-400">Marked Event Location</div>
-              <LeafletEventMap singleEvent={selectedTournament} events={[]} heightClass="h-40" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Team / Squad Name *</label>
+                <input
+                  type="text"
+                  value={regTeamName}
+                  onChange={(e) => setRegTeamName(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Division / Category</label>
+                <input
+                  type="text"
+                  value={regCategory}
+                  onChange={(e) => setRegCategory(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-blue-500"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block font-bold text-slate-700 mb-1">Coach Contact Phone</label>
+                <input
+                  type="text"
+                  value={regPhone}
+                  onChange={(e) => setRegPhone(e.target.value)}
+                  placeholder="+91 98XXXXXXXX"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-blue-500"
+                />
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 pt-2">
+            {isPaid ? (
+              <div className="p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200 space-y-3 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-extrabold text-slate-900">Secured UPI Payment Gateway</span>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
+                    ₹{feeNum}
+                  </span>
+                </div>
+
+                <div className="bg-white rounded-xl border border-emerald-200/80 p-3 flex flex-col sm:flex-row items-center gap-3">
+                  {sel.paymentQrUrl ? (
+                    <img
+                      src={sel.paymentQrUrl}
+                      alt="Organizer Payment QR"
+                      className="w-24 h-24 object-contain rounded-lg border border-slate-200 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-24 h-24 rounded-lg bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center text-[10px] text-slate-500 text-center p-2 shrink-0">
+                      Pay via UPI
+                    </div>
+                  )}
+                  <div className="space-y-1 text-center sm:text-left min-w-0">
+                    <div className="text-[10px] font-bold uppercase text-slate-400">Payee</div>
+                    <div className="font-bold text-slate-900 truncate">{sel.paymentAccountName || sel.organizer}</div>
+                    {sel.paymentUpiId && (
+                      <div className="flex items-center justify-center sm:justify-start gap-1.5">
+                        <code className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-[11px]">
+                          {sel.paymentUpiId}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(sel.paymentUpiId);
+                            onShowToast('UPI ID Copied', sel.paymentUpiId, 'info');
+                          }}
+                          className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold cursor-pointer"
+                        >
+                          Copy
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-800 mb-1">
+                    UPI Transaction / UTR Reference ID *
+                  </label>
+                  <input
+                    type="text"
+                    value={regUtrRef}
+                    onChange={(e) => setRegUtrRef(e.target.value)}
+                    placeholder="e.g. 412895632104 (min 6 chars)"
+                    className="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Payment Screenshot Proof (Optional)
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => setRegProofFile(e.target.files?.[0] || null)}
+                    className="w-full px-3 py-1.5 rounded-xl border border-dashed border-emerald-300 bg-white text-[11px]"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium">
+                <strong>Free Registration:</strong> No payment required for this event.
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-bold uppercase text-slate-400">Marked Event Location</div>
+              <LeafletEventMap singleEvent={selectedTournament} events={[]} heightClass="h-36" />
+            </div>
+
+            <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={regWaiverChecked}
+                onChange={(e) => setRegWaiverChecked(e.target.checked)}
+                className="rounded text-blue-600"
+              />
+              <span>I confirm adherence to AIU medical eligibility and anti-doping regulations.</span>
+            </label>
+
+            <div className="flex items-center gap-2 pt-1">
               <button
+                type="button"
                 onClick={() => setIsRegisterModalOpen(false)}
-                className="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold"
+                className="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
               >
                 Back
               </button>
               <button
+                type="button"
+                disabled={regSubmitting}
                 onClick={handleRegisterConfirm}
-                className="flex-1 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"
+                className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
               >
-                Submit Application
+                {regSubmitting ? 'Submitting...' : 'Submit Application'}
               </button>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* Prep Drawer Modal */}
       {isPrepDrawerOpen && (

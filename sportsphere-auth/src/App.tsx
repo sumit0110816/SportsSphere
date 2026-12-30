@@ -177,7 +177,7 @@ export const App: React.FC = () => {
           return;
         }
 
-        // 3. Organizer & Coach: Verification Check
+        // 3. Organizer & Coach: Admin Verification Check
         if (statusData.status === 'approved') {
           newSession.verificationStatus = 'approved';
           setSession(newSession);
@@ -211,7 +211,7 @@ export const App: React.FC = () => {
       return;
     }
 
-    // Fallback: Gate as pending verification
+    // Fallback: Gate as pending verification (Coach, Organizer)
     newSession.verificationStatus = 'pending';
     setPendingVerificationStatus('pending');
     setSession(newSession);
@@ -235,6 +235,13 @@ export const App: React.FC = () => {
     setSelectedRole(assignedRole);
     if (result.user?.uid) {
       setCurrentUid(result.user.uid);
+    }
+
+    // If Google user hasn't completed role-specific profile setup yet, show Profile Setup first
+    if (!result.profile && assignedRole !== 'admin') {
+      setCredentials({ email: result.user?.email || '', password: '' });
+      setStep('profile');
+      return;
     }
 
     const derivedName =
@@ -275,7 +282,7 @@ export const App: React.FC = () => {
           return;
         }
 
-        // 3. Organizer & Coach: Verification Check
+        // 3. Organizer & Coach: Admin Verification Check
         if (statusData.status === 'approved') {
           newSession.verificationStatus = 'approved';
           setSession(newSession);

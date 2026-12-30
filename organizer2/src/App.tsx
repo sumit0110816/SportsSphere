@@ -51,11 +51,9 @@ export default function App() {
   // Core Data States
   const organizerSession = getLoggedInOrganizer();
   const [firebaseUid, setFirebaseUid] = useState<string>(() => auth?.currentUser?.uid || '');
-  const [events, setEvents] = useState<SportEvent[]>(() => (isFirebaseConfigured() ? [] : INITIAL_EVENTS));
-  const [registrations, setRegistrations] = useState<RegistrationApplicant[]>(() =>
-    isFirebaseConfigured() ? [] : INITIAL_REGISTRATIONS
-  );
-  const [activities, setActivities] = useState<ActivityItem[]>(INITIAL_ACTIVITIES);
+  const [events, setEvents] = useState<SportEvent[]>([]);
+  const [registrations, setRegistrations] = useState<RegistrationApplicant[]>([]);
+  const [activities, setActivities] = useState<ActivityItem[]>([]);
 
   // Selected event & modals
   const [selectedEventId, setSelectedEventId] = useState<string>('');
@@ -202,6 +200,8 @@ export default function App() {
           if (Array.isArray(data.registrations) && data.registrations.length > 0) {
             const mapped: RegistrationApplicant[] = data.registrations.map((r: any) => ({
               id: r.id,
+              registrationId: r.registrationId || r.id,
+              eventId: r.competitionId || r.eventId || '',
               name: r.athleteName || 'Student Athlete',
               email: r.athleteEmail || 'athlete@sportsphere.edu',
               teamOrCollege: r.teamOrCollege || 'Varsity Squad',
@@ -209,7 +209,13 @@ export default function App() {
               sport: r.category || 'Athletics',
               appliedDate: r.appliedDate || 'Just now',
               status: r.organizerStatus === 'Approved' ? 'Approved' : r.organizerStatus === 'Declined' ? 'Declined' : 'Pending',
-              feeStatus: 'Paid',
+              feeAmount: Number(r.feeAmount || 0),
+              feeStatus: r.feeStatus || (Number(r.feeAmount || 0) > 0 ? 'Paid' : 'Waived'),
+              paymentId: r.paymentId || '',
+              paymentProofUrl: r.paymentProofUrl || '',
+              paymentMethod: r.paymentMethod || '',
+              bibNumber: r.bibNumber || '',
+              laneInfo: r.laneInfo || '',
               waiverSigned: true,
               seedOrRank: r.bibNumber || 'Verified',
             }));
@@ -501,18 +507,6 @@ export default function App() {
         </button>
 
         <button
-          onClick={() => setCurrentView('fixtures')}
-          className={`flex flex-col items-center gap-0.5 p-1 rounded-lg transition-colors cursor-pointer ${
-            currentView === 'fixtures'
-              ? 'text-blue-600 font-bold'
-              : 'text-slate-500 hover:text-slate-900'
-          }`}
-        >
-          <CalendarRange className="w-5 h-5" />
-          <span className="text-[10px]">Fixtures</span>
-        </button>
-
-        <button
           onClick={() => setIsMobileSidebarOpen(true)}
           className="flex flex-col items-center gap-0.5 p-1 rounded-lg text-slate-500 hover:text-slate-900 cursor-pointer"
         >
@@ -568,6 +562,8 @@ export default function App() {
         onNavigate={setCurrentView}
         onOpenCreateModal={() => setIsCreateModalOpen(true)}
         pendingCount={pendingApprovalsCount}
+        registrations={registrations}
+        onSelectAthlete={(reg) => setReviewModalApplicant(reg)}
       />
 
       {/* Toast Feedback */}

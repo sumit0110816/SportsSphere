@@ -10,6 +10,7 @@ import {
   Users2,
   Radar,
   Newspaper,
+  ClipboardCheck,
   UserCheck,
   CheckCircle2,
   LogOut,
@@ -48,9 +49,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { key: 'overview', label: 'Overview', icon: LayoutDashboard, count: '' },
     { key: 'profile', label: 'Coach Profile', icon: UserCheck, count: 'LinkedIn' },
     { key: 'tournaments', label: 'Tournaments (Nearby)', icon: Trophy, count: '28' },
+    { key: 'registrations', label: 'Event Registrations', icon: ClipboardCheck, count: 'Live' },
     { key: 'news', label: 'Sports News', icon: Newspaper, count: 'Live' },
-    { key: 'radar', label: 'Performance Radar', icon: Radar, count: '6' },
-    { key: 'rankings', label: 'Rankings & Leaderboards', icon: BarChart3, count: 'Top 50' },
     { key: 'highlights', label: 'Highlights Hub', icon: Video, count: '4K' },
     { key: 'network', label: 'Scouting & Network', icon: Users2, count: '1.4k' },
   ];

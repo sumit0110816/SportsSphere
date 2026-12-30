@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, ArrowRight, Plus, Trophy, Users, Calendar, MapPin } from 'lucide-react';
-import { ViewId } from '../../types';
+import { ViewId, RegistrationApplicant } from '../../types';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -8,6 +8,8 @@ interface CommandPaletteProps {
   onNavigate: (view: ViewId) => void;
   onOpenCreateModal: () => void;
   pendingCount: number;
+  registrations?: RegistrationApplicant[];
+  onSelectAthlete?: (reg: RegistrationApplicant) => void;
 }
 
 export const CommandPalette: React.FC<CommandPaletteProps> = ({
@@ -16,6 +18,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onNavigate,
   onOpenCreateModal,
   pendingCount,
+  registrations = [],
+  onSelectAthlete,
 }) => {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -31,28 +35,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   if (!isOpen) return null;
 
   const actions = [
-    {
-      id: 'fixtures',
-      title: 'Go to Fixtures & Schedule',
-      desc: 'View knockout brackets, elimination tree, and timings',
-      action: () => {
-        onNavigate('fixtures');
-        onClose();
-      },
-      icon: Calendar,
-      type: 'Jump',
-    },
-    {
-      id: 'scores',
-      title: 'Go to Match Score Entry',
-      desc: 'Referee live scoreboard & points confirmation',
-      action: () => {
-        onNavigate('scores');
-        onClose();
-      },
-      icon: Trophy,
-      type: 'Jump',
-    },
     {
       id: 'registrations',
       title: `Review Pending Registrations (${pendingCount})`,
@@ -88,10 +70,25 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     },
   ];
 
+  const q = query.trim().toLowerCase();
   const filtered = actions.filter((item) =>
-    item.title.toLowerCase().includes(query.toLowerCase()) ||
-    item.desc.toLowerCase().includes(query.toLowerCase())
+    item.title.toLowerCase().includes(q) ||
+    item.desc.toLowerCase().includes(q)
   );
+
+  const matchedAthletes = q
+    ? registrations
+        .filter(
+          (r) =>
+            r.name.toLowerCase().includes(q) ||
+            (r.email || '').toLowerCase().includes(q) ||
+            (r.sport || '').toLowerCase().includes(q) ||
+            (r.teamOrCollege || '').toLowerCase().includes(q) ||
+            (r.tournament || '').toLowerCase().includes(q) ||
+            (r.registrationId || r.id).toLowerCase().includes(q)
+        )
+        .slice(0, 6)
+    : [];
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto">
@@ -109,7 +106,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               ref={inputRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Type a destination or action... (e.g. fixtures, scores, venues)"
+              placeholder="Search athletes, events, or actions... (e.g. fixtures, scores)"
               className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 outline-hidden focus:border-blue-500 focus:bg-white transition-all text-slate-900"
               onKeyDown={(e) => {
                 if (e.key === 'Escape') onClose();
@@ -121,7 +118,43 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           </div>
 
           <div className="space-y-1 max-h-72 overflow-y-auto">
-            {filtered.length === 0 ? (
+            {matchedAthletes.length > 0 && (
+              <div className="mb-2">
+                <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Athletes ({matchedAthletes.length})
+                </div>
+                {matchedAthletes.map((reg) => (
+                  <button
+                    key={reg.id}
+                    onClick={() => {
+                      if (onSelectAthlete) {
+                        onSelectAthlete(reg);
+                      } else {
+                        onNavigate('athletes');
+                      }
+                      onClose();
+                    }}
+                    className="w-full p-2.5 hover:bg-emerald-50/80 rounded-xl cursor-pointer flex justify-between items-center transition-colors text-left group"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold shrink-0">
+                        {reg.name.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-800 truncate">{reg.name}</div>
+                        <div className="text-[11px] text-slate-400 truncate">
+                          {reg.sport || 'Athletics'} • {reg.tournament} • {reg.teamOrCollege}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="text-emerald-700 font-semibold text-[11px] px-2 py-0.5 rounded bg-emerald-50 shrink-0">
+                      Athlete ↵
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {filtered.length === 0 && matchedAthletes.length === 0 ? (
               <div className="py-6 text-center text-slate-400">
                 No matching results found for "{query}"
               </div>

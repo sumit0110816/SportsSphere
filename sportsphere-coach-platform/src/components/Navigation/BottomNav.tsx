@@ -12,7 +12,6 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onTabChange })
     { key: 'overview', label: 'Overview', icon: LayoutDashboard },
     { key: 'tournaments', label: 'Tournaments', icon: Trophy },
     { key: 'news', label: 'News', icon: Newspaper },
-    { key: 'radar', label: 'Radar', icon: Radar },
     { key: 'profile', label: 'Profile', icon: UserCheck },
   ];
 

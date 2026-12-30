@@ -108,7 +108,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(4, 1fr)',
+                gridTemplateColumns: 'repeat(3, 1fr)',
                 gap: '4px',
                 background: '#F1F5F9',
                 padding: '4px',
@@ -184,29 +184,6 @@ export const AuthForm: React.FC<AuthFormProps> = ({
               >
                 <Dumbbell size={14} />
                 <span>Coach</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectRole('admin')}
-                style={{
-                  padding: '8px 4px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '5px',
-                  background: role === 'admin' ? '#FFFFFF' : 'transparent',
-                  color: role === 'admin' ? '#059669' : '#64748B',
-                  boxShadow: role === 'admin' ? '0 1px 3px rgba(15, 23, 42, 0.08)' : 'none',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <Shield size={14} />
-                <span>Admin</span>
               </button>
             </div>
           </div>
@@ -364,13 +341,29 @@ export const AuthForm: React.FC<AuthFormProps> = ({
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {/* Email input */}
           <div>
-            <label className="field-label">Varsity Email Address</label>
+            <label className="field-label">
+              {role === 'coach'
+                ? 'Coach Email Address'
+                : role === 'organizer'
+                ? 'Official Organizer Email'
+                : role === 'admin'
+                ? 'Admin Email Address'
+                : 'Athlete Email Address'}
+            </label>
             <div style={{ position: 'relative' }}>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="athlete@university.edu"
+                placeholder={
+                  role === 'coach'
+                    ? 'coach@academy.com'
+                    : role === 'organizer'
+                    ? 'organizer@college.edu'
+                    : role === 'admin'
+                    ? 'admin@sportsync.io'
+                    : 'athlete@university.edu'
+                }
                 className="auth-input"
                 style={{ paddingLeft: '38px' }}
                 autoComplete="email"
@@ -394,7 +387,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
                   href="#forgot"
                   onClick={(e) => {
                     e.preventDefault();
-                    setLocalError('Password reset link dispatched to varsity email.');
+                    setLocalError('Password reset link dispatched to your registered email.');
                   }}
                   style={{
                     fontSize: '11px',

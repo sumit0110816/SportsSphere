@@ -332,6 +332,20 @@ export function subscribeToEventRegistrations(
 export async function confirmEventRegistration(
   registrationId: string
 ): Promise<{ success: boolean; error?: string }> {
+  const isSyncRecord = registrationId.startsWith('reg-') || registrationId.startsWith('coach-reg-');
+  if (isSyncRecord) {
+    try {
+      const res = await fetch('/api/sync/update-registration-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: registrationId, decision: 'Approved', reason: '' }),
+      });
+      if (!res.ok) return { success: false, error: 'Failed to confirm synced registration.' };
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: err instanceof Error ? err.message : 'Confirm failed.' };
+    }
+  }
   if (!isFirebaseConfigured() || !db || !auth?.currentUser) {
     return { success: false, error: 'Authentication required.' };
   }
@@ -357,11 +371,25 @@ export async function rejectEventRegistration(
   registrationId: string,
   reason: string
 ): Promise<{ success: boolean; error?: string }> {
-  if (!isFirebaseConfigured() || !db || !auth?.currentUser) {
-    return { success: false, error: 'Authentication required.' };
-  }
   if (!reason.trim()) {
     return { success: false, error: 'Rejection reason is required.' };
+  }
+  const isSyncRecord = registrationId.startsWith('reg-') || registrationId.startsWith('coach-reg-');
+  if (isSyncRecord) {
+    try {
+      const res = await fetch('/api/sync/update-registration-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: registrationId, decision: 'Declined', reason: reason.trim() }),
+      });
+      if (!res.ok) return { success: false, error: 'Failed to reject synced registration.' };
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: err instanceof Error ? err.message : 'Rejection failed.' };
+    }
+  }
+  if (!isFirebaseConfigured() || !db || !auth?.currentUser) {
+    return { success: false, error: 'Authentication required.' };
   }
   try {
     await updateDoc(doc(db, 'registrations', registrationId), {
@@ -385,6 +413,20 @@ export async function toggleParticipantCheckIn(
   registrationId: string,
   checkedIn: boolean
 ): Promise<{ success: boolean; error?: string }> {
+  const isSyncRecord = registrationId.startsWith('reg-') || registrationId.startsWith('coach-reg-');
+  if (isSyncRecord) {
+    try {
+      const res = await fetch('/api/sync/update-registration-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: registrationId, checkedIn }),
+      });
+      if (!res.ok) return { success: false, error: 'Failed to update check-in.' };
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: err instanceof Error ? err.message : 'Check-in failed.' };
+    }
+  }
   if (!isFirebaseConfigured() || !db || !auth?.currentUser) {
     return { success: false, error: 'Authentication required.' };
   }

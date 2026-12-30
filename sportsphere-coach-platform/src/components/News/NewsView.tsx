@@ -30,6 +30,8 @@ interface NewsViewProps {
 
 export const NewsView: React.FC<NewsViewProps> = ({ onShowToast, onNavigate }) => {
   const [newsList, setNewsList] = useState<NewsBulletin[]>(NEWS_BULLETINS);
+  const [isLiveFeed, setIsLiveFeed] = useState<boolean>(false);
+  const [loadingFeed, setLoadingFeed] = useState<boolean>(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedScope, setSelectedScope] = useState<NewsScope | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -37,34 +39,35 @@ export const NewsView: React.FC<NewsViewProps> = ({ onShowToast, onNavigate }) =
   const [savedOnly, setSavedOnly] = useState<boolean>(false);
   const [likedArticles, setLikedArticles] = useState<Record<string, boolean>>({});
 
-  useEffect(() => {
-    if (!isFirebaseConfigured() || !db) return;
-    return onSnapshot(collection(db, 'announcements'), (snap) => {
-      const liveNews: NewsBulletin[] = snap.docs
-        .filter((d) => d.data().status === 'published')
-        .map((d) => {
-          const data = d.data();
-          return {
-            id: d.id,
-            title: data.title || 'Organizer Broadcast',
-            category: 'Scouting',
-            scope: 'national' as NewsScope,
-            summary: data.message || '',
-            content: `${data.eventTitle ? `Event: ${data.eventTitle}\n\n` : ''}${data.message || ''}`,
-            source: data.organizerName || 'SportSync Organizer',
-            timestamp: data.createdAt?.toDate ? data.createdAt.toDate().toLocaleDateString() : 'Live',
-            readTime: '1 min read',
-            image: data.attachmentUrl || 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=800&q=80',
-            isHot: true,
-          } as NewsBulletin;
-        });
-      if (liveNews.length > 0) {
-        setNewsList((prev) => {
-          const ids = new Set(liveNews.map((n) => n.id));
-          return [...liveNews, ...prev.filter((p) => !ids.has(p.id))];
-        });
+  const fetchLiveNews = async (manual = false) => {
+    setLoadingFeed(true);
+    try {
+      const res = await fetch('/api/live-news');
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.articles) && data.articles.length > 0) {
+          setNewsList(data.articles);
+          setIsLiveFeed(true);
+          if (manual) {
+            onShowToast('Live Sports News Updated', `Fetched ${data.articles.length} latest articles`, 'success');
+          }
+          return;
+        }
       }
-    });
+      if (manual) {
+        onShowToast('Using Cached Bulletins', 'Live feed unavailable right now', 'warning');
+      }
+    } catch {
+      if (manual) {
+        onShowToast('Using Cached Bulletins', 'Could not reach live news feed', 'warning');
+      }
+    } finally {
+      setLoadingFeed(false);
+    }
+  };
+
+  React.useEffect(() => {
+    fetchLiveNews(false);
   }, []);
 
   const categories = [
@@ -95,8 +98,8 @@ export const NewsView: React.FC<NewsViewProps> = ({ onShowToast, onNavigate }) =
       if (selectedCategory !== 'all') {
         const cat = selectedCategory.toLowerCase();
         if (
-          !item.category.toLowerCase().includes(cat) &&
-          !item.tag.toLowerCase().includes(cat)
+          !(item.category || '').toLowerCase().includes(cat) &&
+          !(item.tag || '').toLowerCase().includes(cat)
         ) {
           return false;
         }
@@ -104,10 +107,10 @@ export const NewsView: React.FC<NewsViewProps> = ({ onShowToast, onNavigate }) =
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         return (
-          item.title.toLowerCase().includes(q) ||
-          item.summary.toLowerCase().includes(q) ||
-          item.category.toLowerCase().includes(q) ||
-          item.tag.toLowerCase().includes(q)
+          (item.title || '').toLowerCase().includes(q) ||
+          (item.summary || '').toLowerCase().includes(q) ||
+          (item.category || '').toLowerCase().includes(q) ||
+          (item.tag || '').toLowerCase().includes(q)
         );
       }
       return true;
@@ -269,16 +272,18 @@ export const NewsView: React.FC<NewsViewProps> = ({ onShowToast, onNavigate }) =
       {!savedOnly && !searchQuery && selectedCategory === 'all' && heroArticle && (
         <section className="relative rounded-3xl overflow-hidden bg-slate-900 text-white shadow-lg border border-slate-800">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-0">
-            <div className="lg:col-span-7 relative h-64 lg:h-auto min-h-[280px]">
-              <img
-                src={heroArticle.image || 'https://lh3.googleusercontent.com/aida-public/AB6AXuADjkkyc8d7A33bLPtrhXHPgWXliY_vDkZZzEMSblj1mzvU82v-EOxeeOgi_ZXj8xVj1nZnBP4h3BXQbzEeupPEcT4FbKQLysm7AbqBaxPb7cJxPrnnsijSY5nBk3EAdF0brD_DcM1bxli1j2NHOxZKrg1AfucuSzTbF7A7ZpP8bHqyc-MwOfNjwG-bAsexCt1jylepwy4vtzX2PbUmbQ7kDRjCWPhS4WLACNntEgqC9665hfQSbKiHSg'}
-                alt={heroArticle.title}
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent lg:hidden" />
-            </div>
+            {heroArticle.image && (
+              <div className="lg:col-span-7 relative h-64 lg:h-auto min-h-[280px]">
+                <img
+                  src={heroArticle.image}
+                  alt={heroArticle.title}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent lg:hidden" />
+              </div>
+            )}
 
-            <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between bg-slate-950/90 backdrop-blur-md">
+            <div className={`${heroArticle.image ? 'lg:col-span-5' : 'lg:col-span-12'} p-6 sm:p-8 flex flex-col justify-between bg-slate-950/90 backdrop-blur-md`}>
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
                   <span className="px-2.5 py-1 rounded-full bg-blue-600 text-white text-[10px] font-extrabold uppercase tracking-wider font-['Plus_Jakarta_Sans']">
@@ -333,12 +338,23 @@ export const NewsView: React.FC<NewsViewProps> = ({ onShowToast, onNavigate }) =
 
       {/* Main Articles Grid */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-2">
           <h3 className="text-base font-bold text-slate-900 font-['Plus_Jakarta_Sans'] flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-blue-600" />
             <span>Latest News & Scouting Reports ({filteredNews.length})</span>
+            {isLiveFeed && (
+              <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                LIVE FEED
+              </span>
+            )}
           </h3>
-          <span className="text-xs text-slate-500 font-medium">Updated every 15 minutes</span>
+          <button
+            onClick={() => fetchLiveNews(true)}
+            disabled={loadingFeed}
+            className="text-xs font-bold text-blue-600 hover:underline cursor-pointer disabled:opacity-50"
+          >
+            {loadingFeed ? 'Refreshing...' : '↻ Refresh Live News'}
+          </button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -351,37 +367,53 @@ export const NewsView: React.FC<NewsViewProps> = ({ onShowToast, onNavigate }) =
                 onClick={() => setActiveArticle(article)}
                 className="flex flex-col bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200/80 hover:shadow-md hover:border-blue-300 transition-all cursor-pointer group"
               >
-                {/* Media Image */}
-                <div className="relative h-44 bg-slate-900 overflow-hidden">
-                  <img
-                    src={
-                      article.image ||
-                      'https://lh3.googleusercontent.com/aida-public/AB6AXuDB75JciHHWikOZrNjhw0YAGatvturcJrZfq66hH5EVv-yyn8NIMrRseyTgeRSUkp1pWHc9Xf-ZqqGgsmK1_S2ZAFm1hFHTPNkNFq_x8FCMBh75A2pNyhdG-UP_bwR6Pvt0ihf35y_RfSOtMQp2P5BcHn_rnwPIRi3hlUjJKRFgz5GnJB4YGUF63Fbpmp-CC86s6cauFGe7xk81ojhff5BU362JL4LXjg87xLt8PaN-KP4_UHGd0J1LiA'
-                    }
-                    alt={article.title}
-                    className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
+                {/* Media Image (only when article has an image) */}
+                {article.image ? (
+                  <div className="relative h-44 bg-slate-900 overflow-hidden">
+                    <img
+                      src={article.image}
+                      alt={article.title}
+                      className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
 
-                  <div className="absolute top-3 inset-x-3 flex items-center justify-between">
-                    <span className="px-2.5 py-0.5 rounded-md bg-white/95 backdrop-blur-md text-slate-900 text-[10px] font-bold font-['Plus_Jakarta_Sans'] uppercase tracking-wider shadow-sm">
-                      {article.tag}
-                    </span>
+                    <div className="absolute top-3 inset-x-3 flex items-center justify-between">
+                      <span className="px-2.5 py-0.5 rounded-md bg-white/95 backdrop-blur-md text-slate-900 text-[10px] font-bold font-['Plus_Jakarta_Sans'] uppercase tracking-wider shadow-sm">
+                        {article.tag}
+                      </span>
+                      <button
+                        onClick={(e) => toggleBookmark(article.id, e)}
+                        className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/70 transition-colors"
+                      >
+                        <Bookmark
+                          className={`w-4 h-4 ${article.isBookmarked ? 'fill-blue-400 text-blue-400' : ''}`}
+                        />
+                      </button>
+                    </div>
+
+                    <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white text-[11px]">
+                      <span className="font-semibold truncate opacity-90">{article.category}</span>
+                      <span className="shrink-0 opacity-80">{article.timestamp}</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="px-4 pt-4 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold font-['Plus_Jakarta_Sans'] uppercase tracking-wider truncate">
+                        {article.tag}
+                      </span>
+                      <span className="text-[11px] text-slate-400 shrink-0">{article.timestamp}</span>
+                    </div>
                     <button
                       onClick={(e) => toggleBookmark(article.id, e)}
-                      className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/70 transition-colors"
+                      className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200 transition-colors shrink-0"
                     >
                       <Bookmark
-                        className={`w-4 h-4 ${article.isBookmarked ? 'fill-blue-400 text-blue-400' : ''}`}
+                        className={`w-4 h-4 ${article.isBookmarked ? 'fill-blue-500 text-blue-600' : ''}`}
                       />
                     </button>
                   </div>
-
-                  <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white text-[11px]">
-                    <span className="font-semibold truncate opacity-90">{article.category}</span>
-                    <span className="shrink-0 opacity-80">{article.timestamp}</span>
-                  </div>
-                </div>
+                )}
 
                 {/* Body Content */}
                 <div className="p-4 flex-1 flex flex-col justify-between gap-3">

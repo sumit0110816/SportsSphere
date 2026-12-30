@@ -268,6 +268,29 @@ export const saveProfileToFirestore = async (
       updatedAt: serverTimestamp(),
     });
 
+    // Submit verification application to Firestore for Admin review (Athlete, Coach & Organizer)
+    const appCollection =
+      role === 'student'
+        ? 'athleteApplications'
+        : role === 'coach'
+        ? 'coachApplications'
+        : role === 'organizer'
+        ? 'organizerApplications'
+        : '';
+    if (appCollection) {
+      await setDoc(
+        doc(db, appCollection, uid),
+        {
+          uid,
+          role,
+          ...profile,
+          status: 'pending',
+          submittedAt: serverTimestamp(),
+        },
+        { merge: true }
+      ).catch(() => {});
+    }
+
     return { success: true };
   } catch (error) {
     return {

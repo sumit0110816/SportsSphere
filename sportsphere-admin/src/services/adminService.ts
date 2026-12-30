@@ -8,6 +8,7 @@ import {
 import { auth, db, isFirebaseConfigured } from '../firebase/config';
 import type {
   AdminUser,
+  AthleteApplication,
   CoachApplication,
   OrganizerApplication,
   TournamentEvent,
@@ -24,510 +25,17 @@ import type {
 import type { UserRole } from '../types/auth';
 
 // In-Memory fallback & initial seed storage for instant responsive UI
-let cachedUsers: AdminUser[] = [
-  {
-    uid: 'usr_001',
-    email: 'rohit.sharma@iitd.ac.in',
-    fullName: 'Rohit Sharma',
-    college: 'IIT Delhi',
-    roles: ['student', 'coach'],
-    status: 'active',
-    createdAt: '2026-09-12T10:30:00Z',
-    phone: '+91 98765 43210',
-    bio: 'Varsity Sprinter and Junior Track Coach',
-    lastLogin: '2026-11-24T08:15:00Z',
-  },
-  {
-    uid: 'usr_002',
-    email: 'ananya.iyer@bits-pilani.ac.in',
-    fullName: 'Ananya Iyer',
-    college: 'BITS Pilani',
-    roles: ['student', 'organizer'],
-    status: 'active',
-    createdAt: '2026-08-20T14:45:00Z',
-    phone: '+91 98111 22334',
-    bio: 'Sports Council Secretary & Tournament Director',
-    lastLogin: '2026-11-23T19:40:00Z',
-  },
-  {
-    uid: 'usr_003',
-    email: 'vikram.singh@delhiathletics.org',
-    fullName: 'Vikram Singh',
-    college: 'Delhi University',
-    roles: ['coach'],
-    status: 'active',
-    createdAt: '2026-07-15T09:00:00Z',
-    phone: '+91 99223 34455',
-    bio: 'Certified AFI Level-2 Track & Field Head Coach',
-    lastLogin: '2026-11-24T06:50:00Z',
-  },
-  {
-    uid: 'usr_004',
-    email: 'priya.nair@annauniv.edu',
-    fullName: 'Priya Nair',
-    college: 'Anna University',
-    roles: ['student'],
-    status: 'active',
-    createdAt: '2026-10-02T11:20:00Z',
-    phone: '+91 97444 55667',
-    bio: 'National 400m Hurdler',
-    lastLogin: '2026-11-22T16:10:00Z',
-  },
-  {
-    uid: 'usr_005',
-    email: 'karan.malhotra@spit.ac.in',
-    fullName: 'Karan Malhotra',
-    college: 'SPIT Mumbai',
-    roles: ['student', 'coach', 'organizer'],
-    status: 'active',
-    createdAt: '2026-06-11T16:15:00Z',
-    phone: '+91 98333 44556',
-    bio: 'Badminton Captain & Inter-collegiate Fest Head',
-    lastLogin: '2026-11-24T07:22:00Z',
-  },
-  {
-    uid: 'usr_006',
-    email: 'tarun.verma@spammed.org',
-    fullName: 'Tarun Verma',
-    college: 'Apex Tech Institute',
-    roles: ['organizer'],
-    status: 'suspended',
-    createdAt: '2026-11-01T12:00:00Z',
-    phone: '+91 91234 56789',
-    bio: 'Unverified unofficial sports committee account',
-    verificationNotes: 'Flagged for fraudulent fee collection claim',
-    lastLogin: '2026-11-18T10:00:00Z',
-  },
-  {
-    uid: 'usr_007',
-    email: 'meera.patel@nirmauni.ac.in',
-    fullName: 'Meera Patel',
-    college: 'Nirma University',
-    roles: ['student'],
-    status: 'pending',
-    createdAt: '2026-11-22T15:00:00Z',
-    phone: '+91 98777 88990',
-    bio: 'State level Table Tennis player',
-    lastLogin: '2026-11-22T15:00:00Z',
-  },
-];
-
-let cachedCoachApps: CoachApplication[] = [
-  {
-    id: 'capp_101',
-    uid: 'usr_101',
-    fullName: 'Arjun Rathore',
-    email: 'arjun.rathore@sportsauthority.in',
-    sport: 'Track & Field / Athletics',
-    collegeOrOrg: 'National Institute of Sports (NIS) Patiala',
-    experienceYears: '8 years',
-    certification: 'AFI Level-2 & World Athletics Certified Coach',
-    licenseNo: 'WA-IND-2022-891',
-    documents: [
-      { name: 'NIS_Patiala_Diploma.pdf', url: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80', type: 'pdf', size: '2.4 MB' },
-      { name: 'AFI_Level2_Credential.pdf', url: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80', type: 'pdf', size: '1.8 MB' },
-    ],
-    status: 'pending',
-    submittedAt: '2026-11-22T14:30:00Z',
-  },
-  {
-    id: 'capp_102',
-    uid: 'usr_102',
-    fullName: 'Sunita D Souza',
-    email: 'sunita.dsouza@stxaviers.edu',
-    sport: 'Basketball',
-    collegeOrOrg: "St. Xavier's College, Mumbai",
-    experienceYears: '6 years',
-    certification: 'FIBA Coach Level 1 Certification',
-    licenseNo: 'FIBA-ASIA-2023-412',
-    documents: [
-      { name: 'FIBA_Coaching_Certificate.pdf', url: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80', type: 'pdf', size: '3.1 MB' },
-      { name: 'College_Deputation_Letter.pdf', url: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80', type: 'pdf', size: '1.2 MB' },
-    ],
-    status: 'pending',
-    submittedAt: '2026-11-23T09:15:00Z',
-  },
-  {
-    id: 'capp_103',
-    uid: 'usr_003',
-    fullName: 'Vikram Singh',
-    email: 'vikram.singh@delhiathletics.org',
-    sport: 'Sprints & Relays',
-    collegeOrOrg: 'Delhi University Sports Board',
-    experienceYears: '11 years',
-    certification: 'AFI Senior Coach & Masters in Physical Education',
-    licenseNo: 'AFI-DL-2018-099',
-    documents: [
-      { name: 'AFI_Master_Coach.pdf', url: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80', type: 'pdf', size: '4.5 MB' },
-    ],
-    status: 'approved',
-    submittedAt: '2026-07-15T09:00:00Z',
-    reviewedAt: '2026-07-16T11:00:00Z',
-  },
-];
-
-let cachedOrgApps: OrganizerApplication[] = [
-  {
-    id: 'orgapp_201',
-    uid: 'usr_201',
-    fullName: 'Kavita Sundaram',
-    email: 'kavita.s@iitm.ac.in',
-    phone: '+91 94440 12345',
-    collegeName: 'IIT Madras',
-    studentId: 'ED22B045',
-    collegeEmail: 'kavita.sundaram@smail.iitm.ac.in',
-    department: 'Sports Organizing Committee (Saarang Sports)',
-    nocLetterUrl: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80',
-    documents: [
-      { name: 'IITM_Dean_NOC_Authorization.pdf', url: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80', type: 'pdf', size: '2.1 MB' },
-      { name: 'Student_ID_Scan.jpg', url: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80', type: 'image', size: '950 KB' },
-    ],
-    status: 'pending',
-    submittedAt: '2026-11-23T11:00:00Z',
-  },
-  {
-    id: 'orgapp_202',
-    uid: 'usr_202',
-    fullName: 'Rohan Deshmukh',
-    email: 'rohan.d@coep.ac.in',
-    phone: '+91 97654 32109',
-    collegeName: 'COEP Technological University Pune',
-    studentId: '112103042',
-    collegeEmail: 'deshmukhr21.mech@coep.ac.in',
-    department: 'COEP Zest Annual Sports Festival',
-    nocLetterUrl: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80',
-    documents: [
-      { name: 'Sports_Advisor_Signed_NOC.pdf', url: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80', type: 'pdf', size: '1.9 MB' },
-    ],
-    status: 'pending',
-    submittedAt: '2026-11-22T17:45:00Z',
-  },
-  {
-    id: 'orgapp_203',
-    uid: 'usr_002',
-    fullName: 'Ananya Iyer',
-    email: 'ananya.iyer@bits-pilani.ac.in',
-    phone: '+91 98111 22334',
-    collegeName: 'BITS Pilani',
-    studentId: '2023A7PS0102P',
-    collegeEmail: 'f20230102@pilani.bits-pilani.ac.in',
-    department: 'BOSM Sports Council',
-    nocLetterUrl: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80',
-    documents: [
-      { name: 'BITS_BOSM_Authorization.pdf', url: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80', type: 'pdf', size: '3.4 MB' },
-    ],
-    status: 'approved',
-    submittedAt: '2026-08-20T14:45:00Z',
-    reviewedAt: '2026-08-21T10:00:00Z',
-  },
-];
-
-let cachedEvents: TournamentEvent[] = [
-  {
-    id: 'evt_301',
-    title: 'All-India Inter-University Athletics Championship 2026',
-    sport: 'Track & Field / Athletics',
-    organizerId: 'usr_002',
-    organizerName: 'Ananya Iyer (BITS Pilani)',
-    college: 'BITS Pilani',
-    venue: 'BITS Central Sports Complex Stadium',
-    city: 'Pilani, Rajasthan',
-    dates: { start: '2026-12-10', end: '2026-12-14' },
-    circuitTier: 'National',
-    registrationFee: 1500,
-    prizePool: '₹2,50,000',
-    maxTeams: 64,
-    registeredCount: 48,
-    posterUrl: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=800&q=80',
-    status: 'published',
-    submittedAt: '2026-10-15T10:00:00Z',
-    isAiSanctioned: true,
-  },
-  {
-    id: 'evt_302',
-    title: 'Inter-Collegiate Invitational Basketball Cup 2026',
-    sport: 'Basketball',
-    organizerId: 'usr_005',
-    organizerName: 'Karan Malhotra',
-    college: 'SPIT Mumbai',
-    venue: 'Andheri Sports Arena Court 1',
-    city: 'Mumbai, Maharashtra',
-    dates: { start: '2026-12-18', end: '2026-12-20' },
-    circuitTier: 'University',
-    registrationFee: 2000,
-    prizePool: '₹1,00,000',
-    maxTeams: 32,
-    registeredCount: 16,
-    posterUrl: 'https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=800&q=80',
-    status: 'pending',
-    submittedAt: '2026-11-23T14:00:00Z',
-    isAiSanctioned: false,
-  },
-  {
-    id: 'evt_303',
-    title: 'Delhi State Inter-College Badminton Smashdown',
-    sport: 'Badminton',
-    organizerId: 'usr_001',
-    organizerName: 'Rohit Sharma',
-    college: 'IIT Delhi',
-    venue: 'Mittal Indoor Sports Complex',
-    city: 'New Delhi',
-    dates: { start: '2026-12-05', end: '2026-12-07' },
-    circuitTier: 'State',
-    registrationFee: 800,
-    prizePool: '₹75,000',
-    maxTeams: 64,
-    registeredCount: 64,
-    posterUrl: 'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=800&q=80',
-    status: 'published',
-    submittedAt: '2026-10-20T08:00:00Z',
-    isAiSanctioned: true,
-  },
-  {
-    id: 'evt_304',
-    title: 'South Zone Collegiate Football Trophy',
-    sport: 'Football',
-    organizerId: 'usr_201',
-    organizerName: 'Kavita Sundaram',
-    college: 'IIT Madras',
-    venue: 'IITM Main Football Ground',
-    city: 'Chennai, Tamil Nadu',
-    dates: { start: '2026-12-22', end: '2026-12-27' },
-    circuitTier: 'National',
-    registrationFee: 2500,
-    prizePool: '₹1,50,000',
-    maxTeams: 24,
-    registeredCount: 0,
-    posterUrl: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80',
-    status: 'pending',
-    submittedAt: '2026-11-24T05:30:00Z',
-    isAiSanctioned: false,
-  },
-];
-
-let cachedModeration: ModerationItem[] = [
-  {
-    id: 'mod_401',
-    type: 'video',
-    authorId: 'usr_004',
-    authorName: 'Priya Nair',
-    authorRole: 'student',
-    mediaUrl: 'https://assets.mixkit.co/videos/preview/mixkit-running-on-a-running-track-40348-large.mp4',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=800&q=80',
-    caption: '100m sprint training round - Clocked 11.2s at morning trials!',
-    flagReason: 'Suspicious timing claim without official electronic FAT timing sensor proof',
-    reportedBy: 'Coach Vikram Singh',
-    reportedCount: 3,
-    status: 'pending',
-    createdAt: '2026-11-23T18:20:00Z',
-  },
-  {
-    id: 'mod_402',
-    type: 'comment',
-    authorId: 'usr_999',
-    authorName: 'Anonymous_User',
-    authorRole: 'student',
-    mediaUrl: '',
-    caption: 'Fake tournament alert! Do not pay registration fees to Tarun Verma.',
-    flagReason: 'Targeted harassment and unverified allegations',
-    reportedBy: 'Tarun Verma',
-    reportedCount: 1,
-    status: 'pending',
-    createdAt: '2026-11-22T21:10:00Z',
-  },
-];
-
-let cachedClaims: PerformanceClaim[] = [
-  {
-    id: 'clm_501',
-    athleteId: 'usr_001',
-    athleteName: 'Rohit Sharma',
-    college: 'IIT Delhi',
-    sport: 'Track & Field',
-    event: '100m Men Senior Sprint',
-    claimedValue: '10.58s',
-    timingMethod: 'FAT',
-    windAssist: '+1.4 m/s (Legal)',
-    coachSignoffId: 'usr_003',
-    coachName: 'Coach Vikram Singh',
-    venue: 'Jawaharlal Nehru Stadium, Delhi',
-    date: '2026-11-10',
-    status: 'pending',
-  },
-  {
-    id: 'clm_502',
-    athleteId: 'usr_004',
-    athleteName: 'Priya Nair',
-    college: 'Anna University',
-    sport: 'Track & Field',
-    event: '400m Hurdles Women',
-    claimedValue: '57.82s',
-    timingMethod: 'FAT',
-    windAssist: 'N/A',
-    coachSignoffId: 'usr_003',
-    coachName: 'Coach Vikram Singh',
-    venue: 'Jawaharlal Nehru Stadium, Chennai',
-    date: '2026-10-28',
-    status: 'verified',
-    verifiedAt: '2026-10-29T14:00:00Z',
-  },
-  {
-    id: 'clm_503',
-    athleteId: 'usr_789',
-    athleteName: 'Aditya Roy',
-    college: 'SRM Institute',
-    sport: 'Swimming',
-    event: '50m Freestyle Men',
-    claimedValue: '22.10s',
-    timingMethod: 'Hand-Timed',
-    coachSignoffId: 'unverified_coach',
-    coachName: 'Self-Claimed',
-    venue: 'Local Gym Pool',
-    date: '2026-11-20',
-    status: 'disputed',
-    disputeReason: 'National record level time claimed with stop-watch hand-timing without referee',
-  },
-];
-
-let cachedReports: ReportComplaint[] = [
-  {
-    id: 'rep_601',
-    category: 'fraudulent_organizer',
-    priority: 'urgent',
-    reporterName: 'Manish Kumar',
-    reporterEmail: 'manish.k@iitd.ac.in',
-    targetEntityId: 'usr_006',
-    targetEntityName: 'Tarun Verma (Apex Tech)',
-    description: 'Organizer posted unofficial Inter-University Cup and accepted ₹20,000 in personal UPI without college sports director permission.',
-    evidenceUrls: ['https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=800&q=80'],
-    status: 'investigating',
-    adminNotes: 'Contacted Apex Tech sports dean. Dean confirmed no authorization was granted.',
-    createdAt: '2026-11-19T09:40:00Z',
-  },
-  {
-    id: 'rep_602',
-    category: 'misleading_record',
-    priority: 'medium',
-    reporterName: 'Coach Sunita D Souza',
-    reporterEmail: 'sunita.dsouza@stxaviers.edu',
-    targetEntityId: 'clm_503',
-    targetEntityName: 'Aditya Roy 50m Free Record',
-    description: 'Suspicious 22.10s hand-clocked time submitted to platform leaderboard without certified timekeepers.',
-    status: 'open',
-    createdAt: '2026-11-21T13:15:00Z',
-  },
-];
-
-let cachedPayments: PaymentRecord[] = [
-  {
-    id: 'pay_701',
-    gatewayId: 'pay_rzp_live_992182741',
-    payerName: 'Rohit Sharma (IIT Delhi Team)',
-    payerEmail: 'rohit.sharma@iitd.ac.in',
-    eventId: 'evt_301',
-    eventTitle: 'All-India Inter-University Athletics Championship 2026',
-    amount: 1500,
-    currency: 'INR',
-    platformFee: 75,
-    organizerPayout: 1425,
-    status: 'captured',
-    method: 'upi',
-    createdAt: '2026-11-20T11:22:10Z',
-  },
-  {
-    id: 'pay_702',
-    gatewayId: 'pay_rzp_live_992182855',
-    payerName: 'Karan Malhotra (SPIT Mumbai)',
-    payerEmail: 'karan.malhotra@spit.ac.in',
-    eventId: 'evt_303',
-    eventTitle: 'Delhi State Inter-College Badminton Smashdown',
-    amount: 800,
-    currency: 'INR',
-    platformFee: 40,
-    organizerPayout: 760,
-    status: 'captured',
-    method: 'card',
-    createdAt: '2026-11-21T14:45:00Z',
-  },
-  {
-    id: 'pay_703',
-    gatewayId: 'pay_rzp_live_992183102',
-    payerName: 'Aakash Verma',
-    payerEmail: 'aakash.v@gmail.com',
-    eventId: 'evt_301',
-    eventTitle: 'All-India Inter-University Athletics Championship 2026',
-    amount: 1500,
-    currency: 'INR',
-    platformFee: 75,
-    organizerPayout: 1425,
-    status: 'refunded',
-    method: 'upi',
-    refundReason: 'Event schedule conflict reported before cutoff date',
-    createdAt: '2026-11-18T16:00:00Z',
-  },
-];
-
-let cachedNotifications: AdminNotification[] = [
-  {
-    id: 'notif_801',
-    title: 'Winter 2026 National Inter-University Circuit Registration Open',
-    body: 'Registrations are now live for the All-India Athletics and Badminton tournaments. All student athletes are invited to sign up through their verified institution IDs.',
-    targetAudience: 'all',
-    type: 'announcement',
-    sentAt: '2026-11-20T10:00:00Z',
-    sentBy: 'admin_master@sportsync.io',
-    readCount: 1420,
-  },
-  {
-    id: 'notif_802',
-    title: 'New AFI Electronic FAT Timing Mandate for Records',
-    body: 'Effective December 1st 2026, all track and field performance claims exceeding state standards must be validated with FAT electronic telemetry and certified coach signoff.',
-    targetAudience: 'coaches',
-    type: 'security',
-    sentAt: '2026-11-22T14:30:00Z',
-    sentBy: 'admin_master@sportsync.io',
-    readCount: 84,
-  },
-];
-
-let cachedAuditLogs: AuditLog[] = [
-  {
-    id: 'log_901',
-    adminUid: 'admin_root_1',
-    adminEmail: 'admin@sportsync.io',
-    action: 'COACH_APPROVAL',
-    targetType: 'Coach',
-    targetId: 'usr_003',
-    targetName: 'Coach Vikram Singh',
-    timestamp: '2026-11-20T15:30:00Z',
-    details: 'Verified AFI Level-2 certificate & Delhi University sports board affiliation',
-    ipAddress: '103.21.244.18',
-  },
-  {
-    id: 'log_902',
-    adminUid: 'admin_root_1',
-    adminEmail: 'admin@sportsync.io',
-    action: 'EVENT_APPROVAL',
-    targetType: 'Event',
-    targetId: 'evt_301',
-    targetName: 'All-India Inter-University Athletics Championship 2026',
-    timestamp: '2026-11-21T09:12:00Z',
-    details: 'Verified BITS Pilani venue contract and authorized tournament budget of ₹2.5L',
-    ipAddress: '103.21.244.18',
-  },
-  {
-    id: 'log_903',
-    adminUid: 'admin_root_1',
-    adminEmail: 'admin@sportsync.io',
-    action: 'ACCOUNT_SUSPENSION',
-    targetType: 'User',
-    targetId: 'usr_006',
-    targetName: 'Tarun Verma',
-    timestamp: '2026-11-22T17:40:00Z',
-    details: 'Suspended organizer role pending official college inquiry regarding unverified payment collections',
-    ipAddress: '103.21.244.18',
-  },
-];
+let cachedUsers: AdminUser[] = [];
+let cachedAthleteApps: AthleteApplication[] = [];
+let cachedCoachApps: CoachApplication[] = [];
+let cachedOrgApps: OrganizerApplication[] = [];
+let cachedEvents: TournamentEvent[] = [];
+let cachedModeration: ModerationItem[] = [];
+let cachedClaims: PerformanceClaim[] = [];
+let cachedReports: ReportComplaint[] = [];
+let cachedPayments: PaymentRecord[] = [];
+let cachedNotifications: AdminNotification[] = [];
+let cachedAuditLogs: AuditLog[] = [];
 
 // Helper to log admin actions
 export const logAdminAudit = async (
@@ -565,6 +73,17 @@ export const syncWithSharedDb = async (): Promise<void> => {
     const res = await fetch('/api/sync/all');
     if (res.ok) {
       const data = await res.json();
+      if (Array.isArray(data.athleteApplications)) {
+        for (const app of data.athleteApplications) {
+          const existing = cachedAthleteApps.find((a) => a.id === app.id);
+          if (existing) {
+            existing.status = app.status;
+            existing.rejectionReason = app.rejectionReason;
+          } else {
+            cachedAthleteApps.unshift(app);
+          }
+        }
+      }
       if (Array.isArray(data.coachApplications)) {
         for (const app of data.coachApplications) {
           const existing = cachedCoachApps.find((c) => c.id === app.id);
@@ -799,6 +318,108 @@ export const updateUserRoles = async (
 };
 
 // 3. COACH VERIFICATION
+export const getAthleteApplications = async (): Promise<AthleteApplication[]> => {
+  if (isFirebaseConfigured() && db) {
+    try {
+      const snap = await getDocs(collection(db, 'athleteApplications'));
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const existing = cachedAthleteApps.find((a) => a.id === docSnap.id);
+        if (!existing) {
+          cachedAthleteApps.unshift({
+            id: docSnap.id,
+            uid: d.uid || docSnap.id,
+            fullName: d.fullName || 'Athlete Applicant',
+            email: d.email || '',
+            username: d.username || '',
+            institution: d.institution || 'Collegiate Varsity',
+            sport: d.sport || d.primarySport || 'Athletics',
+            positionOrEvent: d.positionOrEvent || '',
+            experienceLevel: d.experienceLevel || 'District Level Competitor',
+            city: d.city || '',
+            status: d.status || 'pending',
+            submittedAt: d.submittedAt?.toDate ? d.submittedAt.toDate().toISOString() : new Date().toISOString(),
+          });
+        }
+      });
+    } catch {}
+  }
+  await syncWithSharedDb();
+  return cachedAthleteApps;
+};
+
+export const approveAthleteApplication = async (id: string, notes?: string): Promise<boolean> => {
+  const app = cachedAthleteApps.find((a) => a.id === id);
+  if (app) {
+    app.status = 'approved';
+    app.reviewedAt = new Date().toISOString();
+
+    const user = cachedUsers.find((u) => u.uid === app.uid || (u.email && u.email.toLowerCase() === app.email?.toLowerCase()));
+    if (user) {
+      user.status = 'active';
+      if (!user.roles.includes('student')) user.roles.push('student');
+    }
+
+    if (isFirebaseConfigured() && db) {
+      updateDoc(doc(db, 'athleteApplications', id), {
+        status: 'approved',
+        reviewedAt: new Date().toISOString(),
+      }).catch(() => {});
+    }
+
+    try {
+      await fetch('/api/sync/approve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, type: 'athlete', notes }),
+      });
+    } catch {}
+
+    await logAdminAudit(
+      'ROLE_CHANGE',
+      'User',
+      app.uid,
+      app.fullName,
+      `Athlete profile verified & approved. ${notes || ''}`
+    );
+  }
+  return true;
+};
+
+export const rejectAthleteApplication = async (id: string, reason: string): Promise<boolean> => {
+  const app = cachedAthleteApps.find((a) => a.id === id);
+  if (app) {
+    app.status = 'rejected';
+    app.reviewedAt = new Date().toISOString();
+    app.rejectionReason = reason;
+
+    if (isFirebaseConfigured() && db) {
+      updateDoc(doc(db, 'athleteApplications', id), {
+        status: 'rejected',
+        rejectionReason: reason,
+        reviewedAt: new Date().toISOString(),
+      }).catch(() => {});
+    }
+
+    try {
+      await fetch('/api/sync/reject', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, type: 'athlete', reason }),
+      });
+    } catch {}
+
+    await logAdminAudit(
+      'ACCOUNT_SUSPENSION',
+      'User',
+      app.uid,
+      app.fullName,
+      `Athlete verification rejected: ${reason}`
+    );
+  }
+  return true;
+};
+
 export const getCoachApplications = async (): Promise<CoachApplication[]> => {
   if (isFirebaseConfigured() && db) {
     try {
@@ -1338,21 +959,39 @@ export const updateReportStatus = async (
 
 // 9. PAYMENT MANAGEMENT
 export const getPayments = async (): Promise<PaymentRecord[]> => {
+  const eventMetaMap = new Map<string, { title: string; organizerName: string }>();
+  const merged: PaymentRecord[] = [];
+  const seenKeys = new Set<string>();
+
   if (isFirebaseConfigured() && db) {
     try {
+      const evSnap = await getDocs(collection(db, 'events')).catch(() => null);
+      evSnap?.forEach((docSnap) => {
+        const ev = docSnap.data();
+        eventMetaMap.set(docSnap.id, {
+          title: ev.title || 'Tournament Entry',
+          organizerName: ev.organizerName || ev.organizationId || 'Verified Organizer',
+        });
+      });
+
       const snap = await getDocs(collection(db, 'registrations'));
-      const fsPayments: PaymentRecord[] = [];
       snap.forEach((docSnap) => {
         const d = docSnap.data();
         const fee = Number(d.feeAmount || 0);
-        const st = String(d.paymentStatus || 'Pending').toLowerCase();
-        fsPayments.push({
+        const st = String(d.paymentStatus || d.feeStatus || 'Pending').toLowerCase();
+        const evMeta = eventMetaMap.get(String(d.eventId || ''));
+        const gatewayId = d.paymentId || d.registrationId || docSnap.id;
+        seenKeys.add(docSnap.id);
+        seenKeys.add(String(gatewayId));
+        merged.push({
           id: docSnap.id,
-          gatewayId: d.paymentId || d.registrationId || docSnap.id,
+          gatewayId,
           payerName: d.athleteName || 'Athlete',
           payerEmail: d.email || '',
           eventId: d.eventId || '',
-          eventTitle: d.eventTitle || 'Tournament Entry',
+          eventTitle: d.eventTitle || evMeta?.title || 'Tournament Entry',
+          organizerName: d.organizerName || evMeta?.organizerName || 'Verified Organizer',
+          paymentProofUrl: d.paymentProofUrl || '',
           amount: fee,
           currency: 'INR',
           platformFee: Math.round(fee * 0.05),
@@ -1362,10 +1001,56 @@ export const getPayments = async (): Promise<PaymentRecord[]> => {
           createdAt: d.registeredAt?.toDate ? d.registeredAt.toDate().toISOString() : new Date().toISOString(),
         });
       });
-      if (fsPayments.length > 0) {
-        cachedPayments = fsPayments;
-      }
     } catch {}
+  }
+
+  try {
+    const res = await fetch('/api/sync/all');
+    if (res.ok) {
+      const syncData = await res.json();
+      const syncEvents = Array.isArray(syncData.events) ? syncData.events : [];
+      syncEvents.forEach((ev: any) => {
+        if (ev?.id && !eventMetaMap.has(ev.id)) {
+          eventMetaMap.set(ev.id, {
+            title: ev.title || 'Tournament Entry',
+            organizerName: ev.organizerName || ev.college || 'Verified Organizer',
+          });
+        }
+      });
+
+      const syncRegs = Array.isArray(syncData.registrations) ? syncData.registrations : [];
+      syncRegs.forEach((r: any) => {
+        const keyId = String(r.id || '');
+        const payId = String(r.paymentId || r.registrationId || r.id || '');
+        if ((keyId && seenKeys.has(keyId)) || (payId && seenKeys.has(payId))) return;
+        const fee = Number(r.feeAmount ?? (typeof r.fee === 'string' ? Number(r.fee.replace(/[^\d.]/g, '')) || 0 : 0));
+        const st = String(r.feeStatus || r.paymentStatus || '').toLowerCase();
+        const isPaid = st === 'paid' || (typeof r.fee === 'string' && r.fee.toLowerCase().includes('paid'));
+        const evId = String(r.competitionId || r.eventId || '');
+        const evMeta = eventMetaMap.get(evId);
+        merged.push({
+          id: keyId || `sync-${Date.now()}`,
+          gatewayId: payId || keyId,
+          payerName: r.athleteName || 'Athlete',
+          payerEmail: r.athleteEmail || '',
+          eventId: evId,
+          eventTitle: r.competitionTitle || evMeta?.title || 'Tournament Entry',
+          organizerName: r.organizerName || evMeta?.organizerName || 'Verified Organizer',
+          paymentProofUrl: r.paymentProofUrl || '',
+          amount: fee,
+          currency: 'INR',
+          platformFee: Math.round(fee * 0.05),
+          organizerPayout: Math.round(fee * 0.95),
+          status: st === 'refunded' ? 'refunded' : isPaid ? 'captured' : 'pending',
+          method: r.paymentId || r.paymentMethod?.toLowerCase().includes('upi') ? 'upi' : 'netbanking',
+          createdAt: r.createdAt || new Date().toISOString(),
+        });
+      });
+    }
+  } catch {}
+
+  if (merged.length > 0) {
+    cachedPayments = merged;
   }
   return cachedPayments;
 };

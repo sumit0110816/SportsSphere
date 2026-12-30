@@ -76,7 +76,9 @@ function sharedSyncPlugin(): Plugin {
               (o: any) => o.email?.toLowerCase() === email || o.collegeEmail?.toLowerCase() === email
             );
           } else if (role === 'coach') {
-            app = db.coachApplications.find((c: any) => c.email?.toLowerCase() === email);
+            app = (db.coachApplications || []).find((c: any) => c.email?.toLowerCase() === email);
+          } else if (role === 'student' || role === 'athlete') {
+            app = (db.athleteApplications || []).find((a: any) => a.email?.toLowerCase() === email);
           }
 
           if (user?.status === 'suspended') {
@@ -159,6 +161,49 @@ function sharedSyncPlugin(): Plugin {
                 }
 
                 db.organizerApplications.unshift(newApp);
+                writeDb(db);
+                res.end(JSON.stringify({ success: true, application: newApp }));
+                return;
+              }
+
+              if (req.url === '/api/sync/submit-athlete') {
+                if (!Array.isArray(db.athleteApplications)) {
+                  db.athleteApplications = [];
+                }
+                const newApp = {
+                  id: `aapp_${Date.now()}`,
+                  uid: payload.uid || `usr_${Date.now()}`,
+                  fullName: payload.fullName,
+                  email: payload.email,
+                  username: payload.username || '',
+                  sport: payload.sport || payload.primarySport || 'Athletics',
+                  institution: payload.institution || 'Collegiate Varsity',
+                  positionOrEvent: payload.positionOrEvent || '',
+                  experienceLevel: payload.experienceLevel || 'District Level Competitor',
+                  city: payload.city || '',
+                  status: 'pending',
+                  submittedAt: new Date().toISOString(),
+                };
+
+                const existingUser = db.users.find(
+                  (u: any) => u.email?.toLowerCase() === payload.email?.toLowerCase()
+                );
+                if (existingUser) {
+                  existingUser.status = 'pending';
+                  if (!existingUser.roles.includes('student')) existingUser.roles.push('student');
+                } else {
+                  db.users.push({
+                    uid: newApp.uid,
+                    email: payload.email,
+                    fullName: payload.fullName,
+                    college: payload.institution || 'Collegiate Varsity',
+                    roles: ['student'],
+                    status: 'pending',
+                    createdAt: new Date().toISOString(),
+                  });
+                }
+
+                db.athleteApplications.unshift(newApp);
                 writeDb(db);
                 res.end(JSON.stringify({ success: true, application: newApp }));
                 return;

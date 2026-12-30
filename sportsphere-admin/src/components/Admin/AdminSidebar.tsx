@@ -5,14 +5,9 @@ import {
   UserCheck,
   Building2,
   Trophy,
-  ShieldAlert,
-  Activity,
   AlertTriangle,
-  CreditCard,
   Bell,
-  BarChart3,
   FileText,
-  Settings,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -89,15 +84,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       category: 'COMPETITIONS'
     },
     {
-      id: 'moderation',
-      label: 'Content Moderation',
-      icon: ShieldAlert,
-      badge: pendingBadges.moderation,
-      badgeColor: '#EF4444',
-      category: 'COMPETITIONS'
-    },
-    { id: 'performance', label: 'Performance Verification', icon: Activity, category: 'COMPETITIONS' },
-    {
       id: 'reports',
       label: 'Reports & Complaints',
       icon: AlertTriangle,
@@ -105,11 +91,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       badgeColor: '#DC2626',
       category: 'INTEGRITY'
     },
-    { id: 'payments', label: 'Payment Gateway', icon: CreditCard, category: 'FINANCIAL' },
     { id: 'notifications', label: 'Announcements', icon: Bell, category: 'ENGAGEMENT' },
-    { id: 'analytics', label: 'Analytics & Insights', icon: BarChart3, category: 'INTELLIGENCE' },
     { id: 'audit-logs', label: 'Security & Audit Logs', icon: FileText, category: 'SECURITY' },
-    { id: 'settings', label: 'Platform Settings', icon: Settings, category: 'SYSTEM' },
   ];
 
   return (
@@ -340,121 +323,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           );
         })}
       </div>
-
-      {/* Cross-Port Live Ecosystem Jump Links */}
-      {!isCollapsed && (
-        <div
-          style={{
-            margin: '0 12px 10px 12px',
-            padding: '10px 12px',
-            borderRadius: '10px',
-            background: 'rgba(30, 41, 59, 0.35)',
-            border: '1px solid #1E293B',
-          }}
-        >
-          <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748B', letterSpacing: '0.06em', marginBottom: '8px', textTransform: 'uppercase' }}>
-            Live Portals Access
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '4px' }}>
-            <a
-              href="http://localhost:3000"
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Open Athlete Portal (:3000)"
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '6px 2px',
-                borderRadius: '6px',
-                background: '#131B2E',
-                color: '#93C5FD',
-                textDecoration: 'none',
-                fontSize: '10px',
-                fontWeight: 600,
-                border: '1px solid #1E293B',
-                gap: '2px',
-                transition: 'border-color 0.15s, background 0.15s',
-              }}
-            >
-              <span>:3000</span>
-            </a>
-            <a
-              href="http://localhost:3001"
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Open Organizer Studio (:3001)"
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '6px 2px',
-                borderRadius: '6px',
-                background: '#131B2E',
-                color: '#FCD34D',
-                textDecoration: 'none',
-                fontSize: '10px',
-                fontWeight: 600,
-                border: '1px solid #1E293B',
-                gap: '2px',
-                transition: 'border-color 0.15s, background 0.15s',
-              }}
-            >
-              <span>:3001</span>
-            </a>
-            <a
-              href="http://localhost:3002"
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Open Coach Hub (:3002)"
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '6px 2px',
-                borderRadius: '6px',
-                background: '#131B2E',
-                color: '#C4B5FD',
-                textDecoration: 'none',
-                fontSize: '10px',
-                fontWeight: 600,
-                border: '1px solid #1E293B',
-                gap: '2px',
-                transition: 'border-color 0.15s, background 0.15s',
-              }}
-            >
-              <span>:3002</span>
-            </a>
-            <a
-              href="http://localhost:3004"
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Open Login / Auth Portal (:3004)"
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '6px 2px',
-                borderRadius: '6px',
-                background: '#131B2E',
-                color: '#34D399',
-                textDecoration: 'none',
-                fontSize: '10px',
-                fontWeight: 600,
-                border: '1px solid #1E293B',
-                gap: '2px',
-                transition: 'border-color 0.15s, background 0.15s',
-              }}
-            >
-              <span>:3004</span>
-            </a>
-          </div>
-        </div>
-      )}
 
       {/* Footer Controls */}
       <div

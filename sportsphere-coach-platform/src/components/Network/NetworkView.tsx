@@ -198,27 +198,7 @@ export const NetworkView: React.FC<NetworkViewProps> = ({ onShowToast }) => {
       </div>
 
       {/* Network Category Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 text-xs">
-        {[
-          { key: 'all', label: 'All (1.4k)' },
-          { key: 'athlete', label: 'Athletes & Prospects' },
-          { key: 'coach', label: 'Coaches' },
-          { key: 'scout', label: 'Scouts & Evaluators' },
-          { key: 'academy', label: 'Sports Academies' },
-        ].map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key as any)}
-            className={`px-3.5 py-1.5 rounded-full font-semibold shrink-0 transition-all ${
-              activeTab === tab.key
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      {/* Filter Pills removed */}
 
       {/* Search & Quick Filter Bar */}
       <div className="bg-white p-3 rounded-2xl shadow-xs border border-slate-200/80 space-y-2.5">

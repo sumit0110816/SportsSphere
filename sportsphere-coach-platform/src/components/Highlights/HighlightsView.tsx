@@ -171,11 +171,11 @@ export const HighlightsView: React.FC<HighlightsViewProps> = ({
                 <Flame className="w-4 h-4 text-orange-500" />
                 Live Athlete Highlights & Posts ({athletePosts.length})
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="max-w-xl mx-auto flex flex-col gap-5">
                 {athletePosts
                   .filter((p) => selectedSport === 'all' || p.sport.toLowerCase().includes(selectedSport))
                   .map((post) => (
-                    <div key={post.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs flex flex-col">
+                    <div key={post.id} className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow flex flex-col">
                       <div className="p-3.5 flex items-center justify-between border-b border-slate-100">
                         <button
                           type="button"
@@ -218,11 +218,11 @@ export const HighlightsView: React.FC<HighlightsViewProps> = ({
                       </div>
 
                       {post.mediaUrl && (
-                        <div className="bg-slate-950 max-h-60 flex items-center justify-center overflow-hidden">
+                        <div className="w-full aspect-[4/5] max-h-[520px] bg-slate-950 flex items-center justify-center overflow-hidden">
                           {post.mediaType === 'video' ? (
-                            <video src={post.mediaUrl} controls className="w-full max-h-60 object-contain" />
+                            <video src={post.mediaUrl} controls playsInline className="w-full h-full object-contain" />
                           ) : (
-                            <img src={post.mediaUrl} alt={post.title} className="w-full max-h-60 object-cover" />
+                            <img src={post.mediaUrl} alt={post.title} className="w-full h-full object-cover" />
                           )}
                         </div>
                       )}
